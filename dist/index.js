@@ -1,12 +1,3 @@
-/**
-* PixelWizardsCharachters — a framework-agnostic library of animated, "actable"
- * children's characters.
- *
- * A character is a puppet; an {@link ActorFrame} is one moment of performance.
- * A connected AI (or a timeline, or UI controls) emits frames and the rig
- * performs them: emotion, Persian and English viseme lip-sync, gaze, brows, gestures and
- * locomotion. See the README for the full contract.
- */
 export { defaultFrame, LAYER_ORDER, LOCOMOTIONS, FACINGS } from './types.js';
 export { EMOTIONS, EMOTION_LABELS, resolveEmotion } from './emotions.js';
 export { POSTURES, resolvePosture, posturePoses } from './posture.js';

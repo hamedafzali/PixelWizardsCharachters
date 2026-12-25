@@ -1,49 +1,18 @@
-/**
- * What a gesture looks like in 3D.
- *
- * The shared planner (`planGesture`) still decides *whether* a gesture plays as
- * its parts, its fallback or not at all; this table only changes what is played
- * once that is decided. Anything not listed here plays the 2D poses, which mean
- * the same thing in both renderers.
- *
- * Duration always comes from the 2D plan, so `onEnd` fires at the same moment
- * whichever renderer is drawing.
- */
 import { armPose, armRig } from './arms.js';
-/**
- * Anticipation and settle strength for a part that must not squash. Not 0: that
- * would also remove the two time windows, and the part would drift out of step
- * with the ones it moves with. Squash on every nested joint multiplies.
- */
 export const QUIET = 0.001;
 const quiet = { anticipation: QUIET, settle: QUIET };
-// ── arm keys ────────────────────────────────────────────────────────────────
-//
-// `stubby` is what a flipper does instead: it cannot meet the other hand or
-// cross the chest, so it swings wide and clear of the body.
 const flipUp = { out: 135, lift: 16, slide: 32, stretch: 1.5 };
 const flipMid = { out: 90, lift: 7, slide: 30, stretch: 1.5 };
 const flipIn = { out: 5, fwd: 60, across: 55, slide: 34 };
-// Palms together just below the shoulders, in front of the chest. Open is wide
-// enough that the beat shows from across a room.
 const clapOpen = { reach: [34, -4, 10], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } };
 const clapShut = { reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } };
-// Beside the head and a little forward; the two differ only in how far out.
-// Raised arms stop well short of vertical throughout: ava's shoulders are so
-// close together under her head that a steeper arm crosses her face.
 const waveOut = { out: 110, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipMid };
 const waveIn = { out: 140, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipUp };
-// Forearms out and forward, shoulders up: "who knows?"
 const shrugArms = { out: 55, fwd: 55, across: -40, lift: 9, slide: 4, stubby: { out: 95, lift: 14, slide: 30, stretch: 1.5 } };
-// To its own side, swung round toward the viewer so it does not lie flat.
 const pointArm = { out: 96, across: 38, slide: 5, stretch: 1.3, stubby: { out: 105, across: 25, lift: 9, slide: 34, stretch: 1.5 } };
-// Raised beside the head, then pushed at the viewer's hand. A direction with
-// only part of its swing forward, not a point straight ahead: a flat wing
-// pitched all the way to the viewer turns edge-on and all but vanishes.
 const fiveUp = { out: 132, fwd: -18, lift: 7, slide: 4, stretch: 1.4 };
 const fivePush = { out: 132, fwd: -44, lift: 10, slide: 16, stretch: 1.5 };
 const hugOpen = { out: 96, fwd: 25, across: -15, stretch: 1.15, stubby: flipMid };
-// Crossed, one above the other, so the two arms do not run through each other.
 const hugFar = { reach: [-15, 0, 7], stubby: flipIn, broad: { out: -76, fwd: 30, slide: 30, lift: -5, stretch: 1.15 } };
 const hugNear = { reach: [-15, -17, 11], stubby: flipIn, broad: { out: -72, fwd: 36, slide: 26, lift: -14, stretch: 1.15 } };
 const armsUp = { out: 130, fwd: -28, lift: 5, slide: 8, stretch: 1.35 };
@@ -53,31 +22,22 @@ const armsFling = { out: 102, fwd: -12, lift: 3, slide: 4, stretch: 1.2 };
 const armsLoose = { out: 55, fwd: 30 };
 const danceHigh = { out: 130, fwd: -30, slide: 6, stretch: 1.25, stubby: flipUp };
 const danceLow = { out: 45, fwd: 55, across: 15, stubby: { out: 20, slide: 20 } };
-// Little fists on the tummy, shaken up and down. Any higher and a wing is a bar
-// across the face.
 const giggleA = { reach: [11, -9, 12], broad: { out: -53, fwd: 30, slide: 20 } };
 const giggleB = { reach: [13, -17, 12], broad: { out: -38, fwd: 34, slide: 22 } };
-// Peekaboo: hands up in front while ducked, thrown wide on the pop.
 const peekHide = { reach: [20, -4, 13] };
-// ── pose helpers ────────────────────────────────────────────────────────────
-/** Pitch keys as poses, for a joint that only tips. */
 const pitch = (...deg) => deg.map((rotX) => ({ rotX }));
-/** An optional layer that moves without squashing. */
 const add = (on, poses) => ({ on, poses, ...quiet });
 const addArms = (on, keys) => ({ on, keys, ...quiet });
-/** Pitch the torso, and pitch the legs (its children) back so the feet stay put. */
 const lean = (...deg) => [
     add('torso', pitch(...deg)),
     add('nearLeg', pitch(...deg.map((d) => -d))),
     add('farLeg', pitch(...deg.map((d) => -d))),
 ];
-/** The same for a turn of the torso. */
 const twist = (...deg) => [
     add('torso', deg.map((rotY) => ({ rotY }))),
     add('nearLeg', deg.map((rotY) => ({ rotY: -rotY }))),
     add('farLeg', deg.map((rotY) => ({ rotY: -rotY }))),
 ];
-/** A tail wagging for `beats` swings, then still. */
 const wag = (beats) => add('tail', [...Array.from({ length: beats }, (_, i) => {
         const s = i % 2 ? -1 : 1;
         return { rot: 13 * s, rotY: 30 * s };
@@ -114,7 +74,6 @@ export const GESTURES_3D = {
     point: {
         parts: [{ on: 'nearArm', keys: [pointArm, pointArm, pointArm, 'rest'] }],
         extras: [
-            // Only a little turn: from 40° on the far side any more hides an eye.
             ...twist(2, 3, 2, 0),
             add('head', [{ rot: 7 }, { rot: 8 }, { rot: 7 }, {}]),
         ],
@@ -224,7 +183,6 @@ export const GESTURES_3D = {
             wag(6),
         ],
     },
-    // The body does in both renderers what it does in 2D; the arms sell it.
     jump: {
         extras: [addArms('arms', [armsHigh, armsUp, 'rest']), add('head', pitch(-12, -6, 0))],
     },
@@ -246,7 +204,6 @@ export const GESTURES_3D = {
             ]),
         ],
     },
-    // A twist about the upright axis, which the drawing could only fake as a sway.
     wiggle: {
         parts: [{
                 on: 'body',
@@ -272,7 +229,6 @@ export const GESTURES_3D = {
                 ],
             },
             {
-                // The head leads each side; chin kept up, since peeking means still looking.
                 on: 'head',
                 poses: [
                     { rot: -6, rotX: -5 }, { rot: -10, rotX: -6 }, { rot: 10, rotX: -6 }, { rot: 7, rotX: -5 }, { rotX: -4 }, {},
@@ -280,7 +236,6 @@ export const GESTURES_3D = {
             },
         ],
         extras: [addArms('arms', [peekHide, peekHide, peekHide, peekHide, armsFling, 'rest'])],
-        // Laki, whose head cannot dip into the shell, still peeks with everything else.
         fallback: [
             {
                 on: 'body',
@@ -349,7 +304,6 @@ export const GESTURES_3D = {
             wag(4),
         ],
     },
-    // Two breaths going back, then everything comes forward at once.
     sneeze: {
         parts: [{
                 on: 'head',
@@ -372,15 +326,11 @@ export const GESTURES_3D = {
             },
         ],
     },
-    // The bow hinges at the waist, so it lives on the torso. `body` — the one 2D
-    // layer — only dips, and legs (children of the torso) are pitched back by the
-    // same amount so the feet stay planted.
     bow: {
         parts: [{ on: 'body', poses: [{ y: 1 }, { y: 2 }, { y: 2 }, { y: 1.5 }, {}] }],
         extras: [...lean(22, 30, 30, 27, 0), add('head', pitch(7, 10, 10, 9, 0))],
     },
 };
-/** `'lyr-head'` → `'head'`, `'rig-body'` → `'body'`, as the SVG rig reads gesture layers. */
 export function gestureTarget(cls) {
     if (cls === 'rig-body')
         return 'body';
@@ -388,10 +338,6 @@ export function gestureTarget(cls) {
         return 'root';
     return cls.startsWith('lyr-') ? cls.slice(4) : null;
 }
-/**
- * The actions a planned gesture plays on a 3D model. `gaitLayers` are the layer
- * classes a running gait drives (`gaitDrivenLayers`).
- */
 export function resolveGesture3D(g, plan, spec, has, gaitLayers) {
     if (plan.mode === 'blocked')
         return [];
@@ -426,7 +372,6 @@ export function resolveGesture3D(g, plan, spec, has, gaitLayers) {
             return flat.map((p) => ({ ...p, extra: false }));
         return [...expand([main], false), ...expand(rest, true)];
     }
-    // An optional part the plan left out stays out here too.
     const main = def?.parts
         ? expand(def.parts, false).filter((m) => flat.some((p) => p.target === m.target))
         : flat.map((p) => ({ ...p, extra: false }));
@@ -435,7 +380,6 @@ export function resolveGesture3D(g, plan, spec, has, gaitLayers) {
             return false;
         if (gaitLayers?.has(`lyr-${target}`) && /(Arm|Leg)$/.test(target))
             return false;
-        // A character that opted out of a nod or a cheer cannot move that part well.
         if (target === 'head')
             return !spec.gestureFallback?.includes('nod');
         if (target === 'nearArm' || target === 'farArm')

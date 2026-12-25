@@ -1,22 +1,5 @@
-/**
- * Timing & spacing — the animation-principles layer.
- *
- * Every action the rig plays is described as a list of key {@link Pose}s. This
- * module compiles that into a CSS `@keyframes` rule and, in the process, adds
- * the two principles a raw pose list is missing:
- *
- *   1. **Anticipation** — a brief counter-move + load-up squash before the
- *      action, derived from the action's own peak pose (lean back before you
- *      lunge, crouch before you jump).
- *   2. **Squash & stretch on the settle** — an impact squash, a rebound
- *      stretch, a diminishing counter, then rest.
- *
- * Both are *derived*, not authored, so a new gesture gets them for free: it
- * only declares what it does, never how it loads up or lands.
- */
 import { inlineStylesBlocked } from './csp.js';
 const round = (n) => Math.round(n * 1000) / 1000;
-/** Serialise a pose to a CSS `transform` value. */
 export function poseToTransform(p) {
     const { x = 0, y = 0, rot = 0, rotY = 0, sx = 1, sy = 1 } = p;
     const parts = [];
@@ -30,11 +13,6 @@ export function poseToTransform(p) {
         parts.push(`scale(${round(sx)},${round(sy)})`);
     return parts.length > 0 ? parts.join(' ') : 'none';
 }
-/**
- * Combine contributions from independent sources onto one element: offsets and
- * angles add, scales multiply. Without this, posture and idle breathing both
- * want `lyr-torso`'s `transform` and the last writer silently wins.
- */
 export function composePoses(poses) {
     const out = { x: 0, y: 0, rot: 0, rotY: 0, sx: 1, sy: 1, rotX: 0, z: 0 };
     for (const p of poses) {
@@ -49,9 +27,7 @@ export function composePoses(poses) {
     }
     return out;
 }
-/** How long a stopped gesture takes to ease to rest, ms. @internal */
 export const STOP_EASE = 200;
-/** A part of the way from rest to `p`: what is left of a pose being eased out. @internal */
 export function fadePose(p, w) {
     return {
         x: (p.x ?? 0) * w, y: (p.y ?? 0) * w, z: (p.z ?? 0) * w,
@@ -59,7 +35,6 @@ export function fadePose(p, w) {
         sx: 1 + ((p.sx ?? 1) - 1) * w, sy: 1 + ((p.sy ?? 1) - 1) * w,
     };
 }
-/** Call every one of `ends`, even past one that throws, until `gone()`. @internal */
 export function reportAll(ends, how, gone) {
     for (let i = 0; i < ends.length && !gone(); i++) {
         let ok = false;
@@ -68,13 +43,11 @@ export function reportAll(ends, how, gone) {
             ok = true;
         }
         finally {
-            // The throw still reaches the caller, once the others have been told.
             if (!ok)
                 reportAll(ends.slice(i + 1), how, gone);
         }
     }
 }
-/** Weighted magnitude — how "big" a pose is, so we can find the action's peak. */
 function magnitude(p) {
     return (Math.abs(p.x ?? 0) +
         Math.abs(p.y ?? 0) +
@@ -85,7 +58,6 @@ function magnitude(p) {
         Math.abs(p.rotX ?? 0) * 0.6 +
         Math.abs(p.z ?? 0));
 }
-/** The most extreme pose in the action — what the anticipation loads against. */
 function peakOf(poses) {
     let best = poses[0] ?? {};
     let bestMag = -1;
@@ -98,16 +70,10 @@ function peakOf(poses) {
     }
     return best;
 }
-/** Counter-move, capped so a 360° spin doesn't wind up a full half-turn. */
 function counter(v, ratio, cap, k) {
     const c = Math.min(Math.abs(v) * ratio, cap) * k;
     return v > 0 ? -c : v < 0 ? c : 0;
 }
-/**
- * Derive the anticipation pose from the action's peak: move against it, and
- * always load downward with a squash — anticipation is a wind-up, so it
- * compresses regardless of which way the action goes.
- */
 function anticipationPose(peak, k) {
     const up = Math.max(0, -(peak.y ?? 0));
     return {
@@ -121,10 +87,6 @@ function anticipationPose(peak, k) {
         z: counter(peak.z ?? 0, 0.16, 6, k),
     };
 }
-/**
- * The landing: impact squash → rebound stretch → diminishing counter → rest.
- * Returned as `[localT 0..1, pose]` within the settle window.
- */
 function settleBeats(k) {
     return [
         [0, { y: 2 * k, sx: 1 + 0.13 * k, sy: 1 - 0.16 * k }],
@@ -133,19 +95,6 @@ function settleBeats(k) {
         [1, {}],
     ];
 }
-/**
- * The compiled keyframe table: `[t, pose]` pairs sorted by `t ∈ [0,1]`, where
- * `t` is a fraction of the action's total `dur`.
- *
- * This is the *whole* action — the authored poses plus the derived anticipation
- * and settle beats — and it is the single source of truth for what an action
- * does. {@link buildAction} serialises it to CSS; `sampleAction` evaluates it
- * at a moment. Neither re-derives it, so the two cannot disagree about what a
- * gesture is, only about how they interpolate between stops.
- *
- * Exported because "what does this action look like at t?" is a question the
- * preview tooling has to answer without a browser to run the animation.
- */
 export function actionStops(a) {
     const ant = Math.max(0, Math.min(1, a.anticipation ?? 0.8));
     const set = Math.max(0, Math.min(1, a.settle ?? 0.8));
@@ -159,9 +108,6 @@ export function actionStops(a) {
         stops.set(antT, anticipationPose(peakOf(a.poses), ant));
     const n = a.poses.length;
     a.poses.forEach((p, i) => {
-        // Strictly inside (actStart, actEnd): headroom at both ends so no pose
-        // lands on — and silently replaces — the anticipation stop or the settle's
-        // first beat. Every authored pose survives compilation.
         const t = n === 0 ? actEnd : actStart + (actEnd - actStart) * ((i + 1) / (n + 1));
         stops.set(t, p);
     });
@@ -172,10 +118,6 @@ export function actionStops(a) {
     stops.set(1, stops.get(1) ?? {});
     return [...stops.entries()].sort((l, r) => l[0] - r[0]);
 }
-/**
- * Compile a {@link TimedAction} into a `@keyframes` rule body plus the
- * `animation` shorthand that plays it once.
- */
 export function buildAction(name, a) {
     const body = actionStops(a)
         .map(([t, p]) => `${round(t * 100)}%{transform:${poseToTransform(p)}}`)
@@ -185,33 +127,19 @@ export function buildAction(name, a) {
         animation: `${name} ${round(a.dur)}s ${a.ease ?? 'ease-in-out'} 1`,
     };
 }
-/**
- * The {@link StyleRoot} for `node`. Each document has its own stylesheets, and
- * a shadow root sees none of its document's — `@keyframes` included — so rules
- * are injected, and their injection remembered, per root. A node not attached
- * anywhere yet falls back to its own document.
- */
 export function styleRootOf(node) {
     const root = node.getRootNode();
-    // nodeType, not instanceof: an iframe's Document is another realm's class.
     if (root.nodeType === 9)
         return root;
     if (root.nodeType === 11 && 'host' in root)
         return root;
     return node.ownerDocument;
 }
-/** The constructed sheets standing in for `<style>` elements a policy would refuse. */
 const adopted = new WeakMap();
-/** Whether the rules {@link appendStyle} added are still in `root`. */
 export function styleLive(root, style) {
     const sheet = adopted.get(style);
     return sheet ? root.adoptedStyleSheets.includes(sheet) : style.getRootNode() === root;
 }
-/**
- * A `<style>` appended to `root`: a document's head, or the shadow root itself.
- * Under a policy that refuses inline styles, a constructed stylesheet is adopted
- * instead and the returned element is only the handle {@link styleLive} takes.
- */
 export function appendStyle(root, css, attr, value = '') {
     const isDoc = root.nodeType === 9;
     const doc = (isDoc ? root : root.ownerDocument);
@@ -230,14 +158,7 @@ export function appendStyle(root, css, attr, value = '') {
     (isDoc ? (doc.head ?? doc.documentElement) : root).appendChild(style);
     return style;
 }
-/**
- * Compile-and-inject, memoised by rule name per {@link StyleRoot}. Actions are
- * static per gesture, so the first play in a root pays the cost and every
- * later one is a class-free `style.animation` assignment. A rule whose
- * `<style>` was removed from the root (HMR, a head reset) is injected again.
- */
 const injected = new WeakMap();
-/** `buildAction(name, a)`, injected into `root` as a `<style>` once per `name`; returns the `animation` shorthand to assign. */
 export function ensureAction(root, name, a) {
     let names = injected.get(root);
     if (!names)

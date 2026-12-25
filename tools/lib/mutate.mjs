@@ -41,6 +41,7 @@
  *                   broken: a mutation that changes nothing cannot be caught.
  */
 
+import { stripDir } from '../../scripts/strip-comments.mjs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -116,12 +117,14 @@ export function runTests(files) {
 
 /** `npm run build`, as a promise. Mutations edit `src/`; tests read `dist/`. */
 export function build() {
-  return new Promise((resolve, reject) => {
+  const compiled = new Promise((resolve, reject) => {
     const p = spawn(process.execPath, ['node_modules/typescript/bin/tsc'], { stdio: 'pipe' })
     let out = ''
     p.stdout.on('data', (d) => { out += d })
     p.on('close', (c) => (c === 0 ? resolve() : reject(new Error(`tsc failed:\n${out}`))))
   })
+  // As `npm run build` does, so a run leaves `dist/` as it found it.
+  return compiled.then(() => stripDir('dist'))
 }
 
 /**

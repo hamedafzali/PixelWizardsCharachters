@@ -80,7 +80,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/strip-comments.mjs dist",
     "dev": "tsc --watch",
     "demo": "npm run build && node scripts/serve.mjs",
     "demo:3d": "npm run demo",

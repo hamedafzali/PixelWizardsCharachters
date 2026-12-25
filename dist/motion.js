@@ -1,58 +1,11 @@
-/**
- * The motion engine — procedural secondary motion that every character shares.
- *
- * The rig already knows *where* each part should be: posture, gaits, gestures
- * and micro-motion all compose into one target pose per layer. What it lacked
- * was any notion of how a body *gets* there. Everything arrived on a curve
- * fixed in advance and stopped dead. This module adds the physics in between,
- * in four independent drivers:
- *
- *   1. **secondary** — soft parts (ears, tails, antennae) hang on springs and
- *      lag their parents, so a head turn or a stride makes them follow through
- *      and settle instead of moving rigidly with the skull;
- *   2. **attention** — the head turns toward where the eyes look, behind them,
- *      so the eyes lead and the head follows the way a real look does;
- *   3. **body** — lean into movement, an overshooting settle when stopping,
- *      a squash-and-stretch pop on an emotion change, a landing squash;
- *   4. **depth** — a 2.5D turn: layers slide by their depth as the character
- *      yaws, the face slides across the head, and the shading moves against it.
- *
- * ## Settings, not code
- *
- * The engine contains **no character-specific code**. Everything a character
- * does differently — which layers are soft, how stiff they are, how far the
- * head turns, how deep each layer sits — is a {@link MotionSettings} value,
- * merged from four places, later winning:
- *
- *     DEFAULT_MOTION  <  CharacterSpec.motion  <  RigOptions.motion  <  rig.setMotion()
- *
- * Any driver can be switched off with `false` at any of those levels, and a
- * single soft layer can be switched off the same way. A character file that
- * wants floppier ears says so in data; it never touches the engine.
- *
- * ## No DOM
- *
- * Like the interpolator, this module owns no timer and touches no element. The
- * rig hands it the composed poses each tick and writes back what it returns, so
- * every driver is testable with plain numbers.
- */
-/** Largest integration step, seconds. Keeps stiff springs stable at low fps. */
 const REST = 1e-4;
 const MAX_H = 1 / 240;
-/**
- * One damped spring on one scalar.
- *
- * Integrated with semi-implicit Euler at a fixed maximum substep, so a 100ms
- * frame hitch is eight small steps rather than one large one — the large one
- * is what makes a stiff spring explode.
- */
 export class Spring {
     constructor(spec, value = 0) {
         this.velocity = 0;
         this.spec = spec;
         this.value = value;
     }
-    /** Advance `dt` seconds toward `target`; returns the new value. */
     step(target, dt) {
         if (!(dt > 0) || !Number.isFinite(target))
             return this.value;
@@ -65,23 +18,17 @@ export class Spring {
             this.velocity += a * h;
             this.value += this.velocity * h;
         }
-        // An exponential decay never reaches zero; land exactly once it is far
-        // below a visible pixel, so a settled rig writes the authored transforms
-        // back verbatim instead of `translate(0.000 0)` forever.
         if (Math.abs(this.value - target) < REST && Math.abs(this.velocity) < REST * 10)
             this.snap(target);
         return this.value;
     }
-    /** Land on `v` with no velocity — scene cuts, reduced motion, scrubbing. */
     snap(v) {
         this.value = v;
         this.velocity = 0;
     }
-    /** Add an impulse, in value-units per second. */
     kick(v) {
         this.velocity += v;
     }
-    /** At rest on `target`, within `eps`. */
     settled(target, eps = 1e-3) {
         return Math.abs(this.value - target) < eps && Math.abs(this.velocity) < eps;
     }
@@ -93,15 +40,9 @@ const ear = (side) => ({
     drag: 0.6 * side,
     limit: 28,
 });
-/**
- * The defaults every character starts from. Moderate on purpose: a character
- * with no `motion` block should look alive, not rubbery — floppier is a
- * per-character decision.
- */
 export const DEFAULT_MOTION = {
     secondary: {
         layers: {
-            // `ears` posture is mirrored (earL −, earR +), and so is the flop.
             earL: ear(-1),
             earR: ear(1),
             tail: { spring: { freq: 2.2, damping: 0.35 }, inertia: 0.9, lift: 1.4, drag: -0.8, limit: 32 },
@@ -142,11 +83,6 @@ export const DEFAULT_MOTION = {
     },
 };
 const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
-/**
- * Merge `over` onto `base`. `false` replaces; an object over a `false` (or a
- * missing value) is merged onto `fallback`, so re-enabling a driver that an
- * earlier level switched off starts from its defaults, not from nothing.
- */
 function merge(base, over, fallback) {
     if (over === undefined)
         return base;
@@ -160,11 +96,6 @@ function merge(base, over, fallback) {
     }
     return out;
 }
-/**
- * Resolve the effective settings from any number of override levels, applied
- * in order onto {@link DEFAULT_MOTION}. Returns a fresh object; the inputs and
- * the defaults are never mutated.
- */
 export function resolveMotion(...levels) {
     let out = structuredCloneish(DEFAULT_MOTION);
     for (const l of levels)
@@ -175,11 +106,6 @@ export function resolveMotion(...levels) {
 function structuredCloneish(v) {
     return JSON.parse(JSON.stringify(v));
 }
-/**
- * The structural parent of each target, as `buildLayers` nests them. This is
- * the tree itself — the same for every character — not anyone's tuning. Ears
- * hang off the head when there is one and off the torso when there is not.
- */
 export function parentOf(t, has) {
     switch (t) {
         case 'root': return null;
@@ -194,14 +120,6 @@ export function parentOf(t, has) {
     }
 }
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-/**
- * Runs the four drivers. One instance per rig.
- *
- * `tick(dt, input)` integrates; `tick(0, input, true)` — **snap** — puts every
- * spring on its target with no velocity and returns the at-rest result. The rig
- * snaps whenever motion must be deterministic or must not be seen moving:
- * reduced motion, no animation loop, a pinned gait phase, an active scrub.
- */
 export class MotionEngine {
     constructor(settings) {
         this.soft = new Map();
@@ -222,7 +140,6 @@ export class MotionEngine {
     get settings() {
         return this.s;
     }
-    /** Swap settings live. Spring state carries over, so nothing jumps. */
     set settings(next) {
         this.s = next;
         if (next.attention)
@@ -241,7 +158,6 @@ export class MotionEngine {
                 this.soft.delete(l);
         }
     }
-    /** The soft layers that are active for a character with these layers. */
     softLayers(has) {
         const sec = this.s.secondary;
         if (!sec)
@@ -274,7 +190,6 @@ export class MotionEngine {
         };
         const f = input.frame;
         this.blinkCool = Math.max(0, this.blinkCool - (snap ? 0 : dt));
-        // --- attention -------------------------------------------------------
         const a = this.s.attention;
         if (a) {
             const gx = step(this.headX, input.gaze.x);
@@ -294,14 +209,11 @@ export class MotionEngine {
                 }
             }
         }
-        // --- body dynamics ---------------------------------------------------
         const b = this.s.body;
         if (b) {
             const loco = f.locomotion;
             const lean = loco === 'idle' ? 0 : (b.lean[loco] ?? 0) * Math.max(0.3, f.speed);
             const rot = step(this.lean, lean);
-            // An emotion change or a landing *kicks* the squash spring rather than
-            // targeting it: the target is always rest, so the pop is pure overshoot.
             if (this.prevEmotion !== null && f.emotion !== this.prevEmotion && !snap) {
                 const e = b.energy[f.emotion] ?? 0;
                 this.squash.kick(e * b.pop * clamp(f.intensity, 0, 1) * 2 * Math.PI * this.squash.spec.freq);
@@ -310,13 +222,10 @@ export class MotionEngine {
                 this.squash.kick(-b.land * 2 * Math.PI * this.squash.spec.freq);
             }
             const s = clamp(step(this.squash, 0), -0.4, 0.4);
-            // Stretch up is thin, squash down is wide: area stays roughly constant,
-            // which is what keeps it reading as the same body.
             add('body', { rot, sy: 1 + s, sx: 1 / (1 + s) });
         }
         this.prevEmotion = f.emotion;
         this.prevLoco = f.locomotion;
-        // --- depth -----------------------------------------------------------
         const d = this.s.depth;
         if (d) {
             const yaw = clamp(f.yaw ?? 0, -1, 1);
@@ -337,9 +246,6 @@ export class MotionEngine {
             out.shade = yb;
             out.yaw = { body: yb, head: yh };
         }
-        // --- secondary -------------------------------------------------------
-        // Last, because the soft layers lag everything above them — including the
-        // head this engine just turned.
         const soft = this.softLayers(input.has);
         for (const l of soft) {
             const cfg = this.softConfig(l);
@@ -354,9 +260,6 @@ export class MotionEngine {
                 xP += (p.x ?? 0) + (m?.x ?? 0);
             }
             const own = input.pose(l).rot ?? 0;
-            // The spring lives in world space: it chases where the layer *would* be
-            // if rigid, and the difference is the lag. At rest that difference is 0,
-            // so the layer's authored pose is untouched.
             const anchor = cfg.inertia * rotP + cfg.lift * yP + cfg.drag * xP;
             let sp = this.soft.get(l);
             if (!sp) {

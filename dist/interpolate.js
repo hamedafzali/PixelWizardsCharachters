@@ -1,13 +1,9 @@
-/** The named curves a `ChannelSpec.ease` may reference, keyed by `EasingName`. */
 export const EASINGS = {
     linear: (t) => t,
     easeIn: (t) => t * t,
     easeOut: (t) => 1 - (1 - t) * (1 - t),
     easeInOut: (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)),
-    // Ballistic: almost all the distance covered early, then a long tail. The
-    // shape of a saccade.
     easeOutQuint: (t) => 1 - Math.pow(1 - t, 5),
-    // Slight overshoot before settling — organic for brows.
     easeOutBack: (t) => {
         const c1 = 1.70158;
         const c3 = c1 + 1;
@@ -15,15 +11,6 @@ export const EASINGS = {
     },
     snap: (t) => (t >= 1 ? 1 : 0),
 };
-/**
- * Default timings. Tuned per channel rather than globally:
- *
- * - `viseme` snaps — speech must not blur.
- * - `gaze` is a fast ballistic saccade with a hair of reaction delay.
- * - `browRaise` deliberately trails the emotion that caused it by 90ms and
- *   overshoots slightly, which is what makes an expression land as a reaction
- *   rather than a state change.
- */
 export const DEFAULT_PROFILE = {
     viseme: { duration: 0, delay: 0, easing: 'snap' },
     mouthOpen: { duration: 40, delay: 0, easing: 'easeOut' },
@@ -33,15 +20,12 @@ export const DEFAULT_PROFILE = {
     intensity: { duration: 260, delay: 20, easing: 'easeInOut' },
     browRaise: { duration: 300, delay: 90, easing: 'easeOutBack' },
     speed: { duration: 400, delay: 0, easing: 'easeInOut' },
-    // A body turn is slower than a glance; the depth spring adds its own follow
-    // on top, so this only has to avoid a jump.
     yaw: { duration: 320, delay: 30, easing: 'easeInOut' },
     facing: { duration: 0, delay: 0, easing: 'snap' },
     locomotion: { duration: 0, delay: 60, easing: 'snap' },
     gesture: { duration: 0, delay: 0, easing: 'snap' },
     character: { duration: 0, delay: 0, easing: 'snap' },
 };
-/** Valid ranges, enforced on the goal so interpolation can never leave them. */
 const CLAMP = {
     intensity: [0, 1],
     mouthOpen: [0, 1],
@@ -61,12 +45,6 @@ function clampChannel(c, v) {
         return v;
     return Math.min(range[1], Math.max(range[0], v));
 }
-/**
- * A whole frame held to the ranges the interpolator enforces, so a static
- * render shows what a rig given the same frame lands on.
- *
- * @internal
- */
 export function clampFrame(f) {
     return {
         ...f,
@@ -81,14 +59,6 @@ function easingOf(spec) {
     const e = spec.easing ?? 'linear';
     return typeof e === 'function' ? e : EASINGS[e];
 }
-/**
- * Holds a current frame and eases it toward a goal.
- *
- * **Retargeting**: when a new goal arrives mid-transition, each affected
- * channel restarts *from its current interpolated value*, not from the value it
- * originally started at. Without this an AI emitting 10fps of gaze updates
- * would rubber-band, every update yanking motion back toward a stale origin.
- */
 export class FrameInterpolator {
     constructor(initial, profile) {
         this.num = {};
@@ -110,11 +80,6 @@ export class FrameInterpolator {
             this.dis[c] = { value: v, to: v, elapsed: Infinity };
         }
     }
-    /**
-     * Set the goal. Only channels present in `frame` are retargeted, and a
-     * channel already aiming at the same value is left alone — so re-sending an
-     * unchanged field does not re-arm its delay or restart its curve.
-     */
     target(frame) {
         for (const c of NUMERIC) {
             const raw = readPartialNumeric(frame, c);
@@ -128,7 +93,6 @@ export class FrameInterpolator {
             st.to = to;
             st.elapsed = 0;
             const spec = this.profile[c];
-            // Sub-epsilon moves are noise; land them now rather than animating.
             if (Math.abs(to - st.from) < (spec.epsilon ?? DEFAULT_EPSILON)) {
                 st.value = to;
                 st.elapsed = Infinity;
@@ -144,14 +108,12 @@ export class FrameInterpolator {
             st.to = to;
             st.elapsed = 0;
             const spec = this.profile[c];
-            // No hold time — land immediately so callers that never tick still work.
             if ((spec.delay ?? 0) + spec.duration <= 0) {
                 st.value = to;
                 st.elapsed = Infinity;
             }
         }
     }
-    /** Advance by `dt` ms and return the frame for this instant. */
     tick(dtMs) {
         const dt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
         for (const c of NUMERIC) {
@@ -176,7 +138,6 @@ export class FrameInterpolator {
                 continue;
             st.elapsed += dt;
             const spec = this.profile[c];
-            // Discrete channels hold the old value, then jump. They never blend.
             if (st.elapsed >= (spec.delay ?? 0) + spec.duration) {
                 st.value = st.to;
                 st.elapsed = Infinity;
@@ -184,7 +145,6 @@ export class FrameInterpolator {
         }
         return this.current;
     }
-    /** True while any channel is still moving — lets the rig idle its loop. */
     get settling() {
         for (const c of NUMERIC)
             if (this.num[c].elapsed !== Infinity)
@@ -194,7 +154,6 @@ export class FrameInterpolator {
                 return true;
         return false;
     }
-    /** The resolved frame for right now, without advancing time. */
     get current() {
         return {
             character: this.dis.character.value,
@@ -211,7 +170,6 @@ export class FrameInterpolator {
             yaw: this.num.yaw.value,
         };
     }
-    /** The goal as last requested — unsmoothed, already clamped. */
     get goal() {
         return {
             character: this.dis.character.to,
@@ -228,16 +186,11 @@ export class FrameInterpolator {
             yaw: this.num.yaw.to,
         };
     }
-    /** Land one numeric channel on its goal now; the others keep travelling. */
     land(c) {
         const n = this.num[c];
         n.value = n.to;
         n.elapsed = Infinity;
     }
-    /**
-     * Jump every channel to its goal immediately. The escape hatch for
-     * `prefers-reduced-motion`, scene cuts and deterministic tests.
-     */
     finish() {
         for (const c of NUMERIC) {
             const st = this.num[c];

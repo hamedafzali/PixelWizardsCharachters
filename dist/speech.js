@@ -1,36 +1,19 @@
 import { textToVisemes } from './visemes.js';
-/**
- * The arguments of a renderer's `speak()`, made safe: a driver's missing field
- * or a `null` option is something to tolerate there, though {@link SpeechTrack}
- * itself names it as an error.
- *
- * @internal
- */
 export function speakArgs(input, options) {
     return [
         typeof input === 'string' || Array.isArray(input) ? input : '',
         typeof options === 'number' ? { perViseme: options } : options ?? {},
     ];
 }
-/**
- * The handle of speech that never started: a destroyed renderer, or none
- * mounted yet. `onEnd` is not called, and `done` waits for a later task, so
- * that a chain which speaks again however the last line ended neither
- * overflows the stack nor starves the page.
- *
- * @internal
- */
 export function unspoken() {
     let done;
     return {
         stop() { },
-        // Made on first read: speaking to a destroyed rig starts no timer of itself.
         get done() {
             return (done ?? (done = new Promise((resolve) => { setTimeout(resolve, 0, 'stopped'); })));
         },
     };
 }
-/** How long the last shape of a cue list is held when nothing says when it ends. */
 const TAIL = 0.12;
 export class SpeechTrack {
     constructor(input, opts, show) {
@@ -39,12 +22,9 @@ export class SpeechTrack {
         this.elapsed = 0;
         this.shown = -2;
         this.over = false;
-        /** how it is ending, while the closing shape is drawn */
         this.closing = null;
         this.held = false;
-        /** an end the audio reported while held */
         this.pending = null;
-        /** set by {@link scheduleSpeech}: account for the time up to now */
         this.sync = null;
         this.listeners = [];
         this.cleanups = [];
@@ -76,35 +56,26 @@ export class SpeechTrack {
     get ended() {
         return this.over;
     }
-    /** Run `fn` when the speech ends; for whoever scheduled the updates. */
     onCleanup(fn) {
         if (this.over)
             fn();
         else
             this.cleanups.push(fn);
     }
-    /**
-     * Freeze where it is: no new shapes and no natural end until
-     * {@link release}. `stop()` and `end()` still work. With `audio`, the sound is
-     * yours to pause; on release the mouth follows wherever it now is.
-     */
     hold() {
         if (this.held)
             return;
         this.sync?.();
         this.held = true;
     }
-    /** Carry on from where {@link hold} froze it. */
     release() {
         if (!this.held)
             return;
-        // Still held, so the time since the last tick is thrown away.
         this.sync?.();
         this.held = false;
         if (this.pending)
             this.end(this.pending);
     }
-    /** `dt` seconds have passed (used only without `audio`). */
     update(dt) {
         if (this.over || this.held)
             return;
@@ -126,16 +97,12 @@ export class SpeechTrack {
             if (audio.ended)
                 return this.end('done');
         }
-        // Text cues are indices; scale them to seconds here, as the audio's
-        // duration may only become known after the first ticks.
         const scale = this.fromText ? (duration !== undefined && duration > 0 ? duration / this.cues.length : this.per) : 1;
         const last = this.cues[this.cues.length - 1];
         const end = duration ?? (last ? (this.fromText ? (last.t + 1) * scale : last.t + TAIL) : 0);
-        // A media element says itself when it is over; its `duration` can be an estimate.
         const mediaClock = !!audio && !('context' in audio);
         if (!mediaClock && t >= end - 1e-9)
             return this.end('done');
-        // The last cue at or before t.
         let lo = 0;
         let hi = this.cues.length;
         while (lo < hi) {
@@ -155,10 +122,8 @@ export class SpeechTrack {
     stop() {
         this.end('stopped');
     }
-    /** End now, closing the mouth. */
     end(how) {
         if (this.over) {
-            // A callback of the closing shape destroyed or stopped it: a stop.
             if (how === 'stopped' && this.closing)
                 this.closing = 'stopped';
             return;
@@ -169,7 +134,6 @@ export class SpeechTrack {
             media?.removeEventListener?.(type, fn);
         for (const fn of this.cleanups.splice(0))
             fn();
-        // The next speech sets its own shape; do not flash shut between them.
         try {
             if (how !== 'interrupted') {
                 this.closing = how;
@@ -177,7 +141,6 @@ export class SpeechTrack {
             }
         }
         finally {
-            // Reported even if the app's `onFrame` threw on the closing shape.
             how = this.closing ?? how;
             this.closing = null;
             this.resolve(how);
@@ -185,10 +148,6 @@ export class SpeechTrack {
         }
     }
 }
-/**
- * Tick a track from the browser: every animation frame, plus a slow timer so it
- * still ends in a hidden tab, where frames stop.
- */
 export function scheduleSpeech(track) {
     const now = () => performance.now();
     let last = now();

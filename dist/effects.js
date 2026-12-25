@@ -1,30 +1,14 @@
-/**
- * Cartoon effects over an actor: hearts, stars, confetti, sleep Zzz, tears and
- * soft fire. A separate entry (`…/effects`), so an app that never imports it
- * carries none of it.
- *
- * One drawing serves both renderers: a small SVG layer laid over the actor's
- * box, placed from where the actor says its mouth, eyes and crown are. It
- * therefore needs no GPU resources and carries on over the SVG stand-in when a
- * 3D context is lost.
- *
- * Fire always travels sideways across the screen, never toward the viewer, and
- * nothing here flashes: every repeating change is 2.5 Hz or slower.
- */
 const HEART = 'M0 7C-9 1-10-5-6-8C-3-10-1-8 0-6C1-8 3-10 6-8C10-5 9 1 0 7Z';
 const STAR = 'M0-10L2.8-3.6L9.5-3.1L4.4 1.4L5.9 8.1L0 4.5L-5.9 8.1L-4.4 1.4L-9.5-3.1L-2.8-3.6Z';
 const BIT = 'M-4-2.5H4V2.5H-4Z';
 const DOT = 'M-3 0A3 3 0 1 0 3 0A3 3 0 1 0-3 0Z';
 const ZED = 'M-6-6H6V-3L-1 3.5H6V6H-6V3L1-3.5H-6Z';
 const DROP = 'M0-8C3-3 5 0 5 3A5 5 0 0 1-5 3C-5 0-3-3 0-8Z';
-/** A tongue of flame from its root at the origin, along +x. */
 const FLAME = 'M0-2C9-4 15-15 28-13C27-9 31-8 40-12C37-6 39-3 49-2C41 1 40 4 46 9C37 8 37 12 40 16C29 12 23 16 15 11C9 8 6 4 0 3Z';
 const PARTY = ['#ff5d73', '#ffc22e', '#35c46f', '#3da9fc', '#9d6bff', '#ff8a3d'];
-/** Seconds of breathing in before the flame, and of closing the mouth after it. */
 const BREATH = 0.25;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const out = (v) => 1 - (1 - v) * (1 - v);
-/** Pops in over the first fifth of a life and fades over the last third. */
 const pop = (u) => out(clamp01(u / 0.2));
 const fade = (u) => clamp01((1 - u) / 0.35);
 function part(d, fill, x, y, scale, rot = 0, opacity = 1, stroke = 'rgba(60,30,20,.45)') {
@@ -54,7 +38,6 @@ export const EFFECTS = {
                 const u = (t - (i % 3) * 0.1) / 1.1;
                 if (u <= 0 || u >= 1)
                     continue;
-                // the upper three quarters of a ring, so none lands on the chest
                 const th = (-205 + (230 * (i + 0.35 * rnd(i, 0))) / 8) * (Math.PI / 180);
                 const r = 40 + (30 + 14 * rnd(i, 1)) * out(u);
                 list.push(part(STAR, i % 3 === 2 ? '#fff3a6' : '#ffc22e', a.mouth.x + r * Math.cos(th), cy + r * Math.sin(th), (0.55 + 0.5 * rnd(i, 2)) * pop(u), (i % 2 ? 1 : -1) * 70 * out(u), fade(u)));
@@ -86,7 +69,6 @@ export const EFFECTS = {
                 if (age <= 0)
                     continue;
                 const u = (age % 2.4) / 2.4;
-                // no new letter that could not finish before the end
                 if (t - u * 2.4 + 2.4 > end + 1e-6)
                     continue;
                 list.push(part(ZED, '#8fb4ff', a.crown.x + a.side * (42 + 24 * u) + 3 * Math.sin(u * 7), a.crown.y + 30 - 54 * u, 0.8 + 0.9 * u, -8 * a.side, Math.min(pop(u), fade(u)), '#2f4a86'));
@@ -107,10 +89,8 @@ export const EFFECTS = {
                     continue;
                 const eye = a.eyes[i];
                 const away = eye.x < a.mouth.x ? -1 : 1;
-                // gathers at the lower lid, then falls
                 const fall = clamp01((u - 0.3) / 0.7);
                 list.push(part(DROP, '#7cc7ff', eye.x + away * (5 + 7 * fall), eye.y + 11 + 62 * fall * fall, 
-                // It shrinks away rather than fading: a see-through blue turns grey over fur.
                 0.95 * out(clamp01(u / 0.3)) * (0.45 + 0.55 * fade(u)), -away * 8 * (1 - fall), clamp01((1 - u) / 0.08), '#2f6da8'));
             }
             return list;
@@ -119,7 +99,6 @@ export const EFFECTS = {
     fire: {
         duration: 1.85, still: null,
         act(t, end) {
-            // a small round breath in, then wide while it burns, then shut
             if (t < BREATH)
                 return { mouth: 0.25, inhale: out(t / BREATH) };
             return { mouth: 0.9 * clamp01((end - t) / BREATH), inhale: clamp01(1 - (t - BREATH) / 0.2) };
@@ -130,16 +109,11 @@ export const EFFECTS = {
             const list = [];
             if (t <= 0)
                 return list;
-            // It roars out, holds, and draws back into the mouth.
             const grow = out(clamp01(t / 0.25)) * clamp01((end - t) / 0.35);
-            // the art's own anchor, kept on the side the flame travels to
             const x = a.fire ? a.mouth.x + a.side * Math.abs(a.fire.x - a.mouth.x) : a.mouth.x + a.side * 7;
             const y = a.fire ? a.fire.y : a.mouth.y + 4;
-            // degrees, mirrored for the left: always across the screen
             const turn = (deg) => (a.side === 1 ? deg : 180 - deg);
-            // slow licking, out of step from tongue to tongue
             const lick = (k) => Math.sin(t * 2 * Math.PI * 2.2 + k * 2.1);
-            // embers leave the tip and cool; drawn first, behind the flame
             for (let i = Math.max(0, Math.floor((t - 0.6) / 0.11)); i * 0.11 <= t; i++) {
                 const born = i * 0.11;
                 const u = (t - born) / 0.6;
@@ -162,7 +136,6 @@ export const EFFECTS = {
     },
 };
 export const EFFECT_NAMES = Object.keys(EFFECTS);
-/** A number in [0,1) fixed by the seed, the particle and which of its traits. */
 function noise(seed) {
     return (i, k) => {
         let h = Math.imul((seed | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(i + 1, 0xc2b2ae35) ^ Math.imul(k + 7, 0x27d4eb2f);
@@ -170,14 +143,12 @@ function noise(seed) {
         return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
     };
 }
-/** The particles of `name` at `t` seconds: the whole drawing, as data. */
 export function sampleEffect(name, t, anchors, opts = {}) {
     const def = EFFECTS[name];
     return def.draw(t, anchors, noise(opts.seed ?? 1), opts.duration ?? def.duration);
 }
 const SVG = 'http://www.w3.org/2000/svg';
 const running = new WeakMap();
-/** hosts whose style was changed to hold a layer, and how many layers they hold */
 const held = new WeakMap();
 function hold(host) {
     let h = held.get(host);
@@ -187,7 +158,6 @@ function hold(host) {
         const view = host.ownerDocument.defaultView;
         if ((view?.getComputedStyle(host).position || 'static') === 'static')
             host.style.position = 'relative';
-        // so that a layer behind the canvas stays in front of the page
         host.style.isolation = 'isolate';
     }
     h.n++;
@@ -200,11 +170,6 @@ function hold(host) {
         host.style.isolation = entry.isolation;
     };
 }
-/**
- * Play an effect on a mounted actor. Starting one that is already running on the
- * same actor replaces it. It holds while the actor is paused, ends when the
- * actor is destroyed, and under reduced motion is a still picture or nothing.
- */
 export function effect(target, name, opts = {}) {
     const def = EFFECTS[name];
     let settle;
@@ -242,7 +207,6 @@ export function effect(target, name, opts = {}) {
         over = true;
         cancelAnimationFrame(raf);
         svg.remove();
-        // only an effect that acts takes a pose off, so it cannot clear another's
         if (def.act)
             target.effectAnchors()?.act?.(null);
         if (def.mark)
@@ -258,11 +222,9 @@ export function effect(target, name, opts = {}) {
             host = a.host;
             release = hold(host);
         }
-        // A full redraw of the 2D actor empties its host; this puts the layer back.
         if (svg.parentNode !== host)
             host.appendChild(svg);
         const rect = host.getBoundingClientRect();
-        // The page may scale the host; lay the layer out in the host's own pixels.
         const k = rect.width ? host.offsetWidth / rect.width || 1 : 1;
         const s = svg.style;
         s.left = `${(a.box.left - rect.left) * k - host.clientLeft}px`;
@@ -270,7 +232,6 @@ export function effect(target, name, opts = {}) {
         s.width = s.height = `${a.box.size * k}px`;
         s.zIndex = a.away && name === 'fire' ? '-1' : '1';
         s.visibility = a.hidden ? 'hidden' : 'visible';
-        // Every frame: a redraw of the actor brings its own mark back.
         if (def.mark)
             a.muteMark?.(def.mark, true);
         const still = a.reducedMotion;

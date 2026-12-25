@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { stripDir } from './strip-comments.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const dist = join(root, 'dist')
@@ -19,6 +20,7 @@ const list = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true })
 rmSync(fresh, { recursive: true, force: true })
 try {
   execFileSync(join(root, 'node_modules/.bin/tsc'), ['--outDir', fresh], { cwd: root, stdio: 'inherit' })
+  stripDir(fresh)
   const built = new Set(list(fresh))
   const committed = new Set(list(dist))
   const problems = []

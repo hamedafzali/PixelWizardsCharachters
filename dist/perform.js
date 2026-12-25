@@ -1,40 +1,11 @@
-/**
- * The performance layer: looping states, graded reactions and idle variety,
- * over either renderer.
- *
- * ```ts
- * const show = new Performer(rig, { seed: 7 })   // rig or ThreeActor
- * show.setState('listening')
- * show.react('correct', { size: 'big' })
- * show.pause(); show.resume()
- * ```
- *
- * It owns no animation loop. The renderer's own clock ticks it and composes
- * what it returns with posture, breathing, gait and the motion engine, so soft
- * parts follow through for free and nothing drifts. Every change of clip is a
- * crossfade of weights, which is why nothing can jump: a loop wraps onto its
- * own first key, and a one-shot starts and ends at rest.
- *
- * Callbacks: the performer updates its own state completely, then calls out.
- * Each `onEnd` is called exactly once, one after another and never one inside
- * another, and may call anything here, `destroy()` included. A call made from
- * inside a callback takes effect at once; the `onEnd`s it causes run when that
- * callback returns. An exception from a callback is reported as an uncaught
- * error and stops nothing.
- */
 import { blinkStyle } from './micro.js';
 import { isKnownGesture, sanitizeFrame } from './validate.js';
 import { STATES, FIDGETS, PERSONALITIES, DEFAULT_PERSONALITY, reactionClip, stateLoop, } from './clips.js';
 const FACE_KEYS = ['emotion', 'intensity', 'gaze', 'browRaise'];
-/** What an app can change on an actor: any of it moving means the app did something. */
 const APP_KEYS = [...FACE_KEYS, 'character', 'facing', 'locomotion', 'speed', 'yaw', 'viseme', 'mouthOpen', 'gesture'];
-/** The performer an actor is listening to, so that only it lets the actor go. */
 const owners = new WeakMap();
-/** The longest a layer takes to fade out after {@link Performer.stop}, s. */
 const STOP_FADE = 0.2;
-/** Callbacks sent in one go before the rest wait a turn, so a chain that feeds itself cannot hang the page. */
 const CHAIN = 100;
-/** Let an app's exception be seen without it cutting our own work short. */
 function surface(error) {
     const host = globalThis;
     if (typeof host.reportError === 'function')
@@ -58,11 +29,9 @@ const STATE_FACE = {
     waiting: { emotion: 'neutral', browRaise: 0 },
     sleeping: { emotion: 'sleepy', intensity: 1, gaze: { x: 0, y: 0.3 }, browRaise: 0 },
 };
-/** The faces of a reaction, each from a share of its length onwards. */
 function reactionFaces(name, size) {
     const at = { x: 0, y: 0 };
     if (name === 'tryAgain') {
-        // Attentive first, then "go on". Never a sad or a startled face.
         return [
             [0, { emotion: 'neutral', intensity: 0.7, gaze: at, browRaise: 0.8 }],
             [0.55, { emotion: 'encouraging', intensity: 0.8, gaze: at, browRaise: 0.6 }],
@@ -74,9 +43,7 @@ function reactionFaces(name, size) {
         return [[0, { emotion: 'happy', intensity: 0.9, gaze: at, browRaise: 0.4 }]];
     return [[0, { emotion: 'excited', intensity: 1, gaze: at, browRaise: 0.7 }]];
 }
-/** Higher wins. Feedback replaces other feedback; a big one is left to finish. */
 const rankOf = (name, size) => name === 'correct' && size === 'big' ? 2 : 1;
-/** A small, fast, seedable generator (mulberry32). */
 export function seeded(seed) {
     let a = seed >>> 0;
     return () => {
@@ -87,7 +54,6 @@ export function seeded(seed) {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
 }
-/** How much of the stage a reaction holds: eased in and out, so a raised arm under it can travel. */
 const envelope = (l) => smooth(Math.min(l.t / 0.4, (l.clip.dur - l.t) / 0.42));
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const CHANNELS = ['x', 'y', 'rot', 'rotY', 'rotX', 'z'];
@@ -99,10 +65,6 @@ function mix(a, b, t) {
     out.sy = (a.sy ?? 1) + ((b.sy ?? 1) - (a.sy ?? 1)) * t;
     return out;
 }
-/**
- * One track at clip time `u`. A loop wraps from its last key to its first; a
- * one-shot has rest at both ends whether or not it says so.
- */
 export function sampleTrack(keys, u, loop, snap = false) {
     if (!keys.length)
         return {};
@@ -140,7 +102,6 @@ export function sampleTrack(keys, u, loop, snap = false) {
             to = b.at;
         }
     }
-    // Snapping: there in the first three quarters of the segment, then held.
     return mix(a, b, to - from <= 0 ? 1 : smooth(((u - from) / (to - from)) * (snap ? 1.3 : 1)));
 }
 const scale = (p, w, energy) => {
@@ -160,11 +121,9 @@ const add = (out, t, p) => {
     next.sy = (cur.sy ?? 1) * (p.sy ?? 1);
     out[t] = next;
 };
-/** Upward perk, limited for ears that stand close together. */
 function perked(droop, ctx) {
     return droop < 0 ? droop * (PERSONALITIES[ctx.spec.slug]?.perk ?? 1) : droop;
 }
-/** An authored track as one pose track per rig target, for this body and renderer. */
 function compile(channel, keys, ctx) {
     const three = !!ctx.solveArm;
     if (channel === 'nearArm' || channel === 'farArm') {
@@ -183,8 +142,6 @@ function compile(channel, keys, ctx) {
             .filter(([l]) => ctx.has(l))
             .map(([l, s]) => [l, keys.map((key) => ({ at: key.at, rot: s * perked(key.droop ?? 0, ctx) + (key.twist ?? 0) }))]);
     }
-    // The drawing has no depth: rotY would squash it like a card flip and the
-    // pitch and z are ignored anyway.
     const strip = (key) => {
         const { up: _u, arm: _a, droop: _d, twist: _t, grow: _g, wide: _w, tuck: _k, ...p } = key;
         if (!three) {
@@ -195,11 +152,9 @@ function compile(channel, keys, ctx) {
         return p;
     };
     if (channel === 'head') {
-        // No neck: the whole body says it, more quietly.
         if (!ctx.has('head')) {
             return [['body', keys.map(strip).map((p) => ({ ...p, rot: (p.rot ?? 0) * 0.5, x: (p.x ?? 0) * 0.5, y: (p.y ?? 0) * 0.6, rotY: (p.rotY ?? 0) * 0.4, rotX: (p.rotX ?? 0) * 0.4 }))]];
         }
-        // A character that cannot nod (a head tucked behind a shell) keeps it small.
         const tight = ctx.spec.gestureFallback?.includes('nod');
         return [['head', keys.map(strip).map((p) => (tight ? { ...p, x: 0, y: Math.min(0, (p.y ?? 0) * 0.3), rot: (p.rot ?? 0) * 0.5, rotX: (p.rotX ?? 0) * 0.4 } : p))]];
     }
@@ -208,7 +163,6 @@ function compile(channel, keys, ctx) {
             return [];
         const poses = keys.map(strip);
         const legs = ['nearLeg', 'farLeg'].filter((l) => ctx.has(l));
-        // Legs hang from the torso: pitch them back so the feet stay put.
         return [
             ['torso', poses],
             ...legs.map((l) => [l, poses.map((p) => ({ at: p.at, rotX: -(p.rotX ?? 0) }))]),
@@ -225,16 +179,13 @@ export class Performer {
         this.current = 'idle';
         this.queued = null;
         this.gesture = null;
-        /** how deep in state changes we are; nothing calls out until it is 0 */
         this.depth = 0;
         this.sending = false;
         this.outbox = [];
         this.faceDue = false;
         this.poseDue = false;
         this.stopDue = false;
-        /** bring the face up to date even though paused */
         this.faceNow = false;
-        /** the actor's frame as the doze found it, to notice the app changing it */
         this.worn = null;
         this.stillSince = 0;
         this.stillLayer = null;
@@ -259,7 +210,6 @@ export class Performer {
         this.opts = opts;
         this.rand = seeded(opts.seed ?? 1);
         this.nextFidget = this.gap();
-        // Its own stream: idle choices differ by body, and blinks must not.
         this.blinkRand = seeded((opts.seed ?? 1) ^ 0x5bd1e995);
         this.blinkIn = 1 + this.blinkRand() * 3;
         this.slug = actor.goal?.character ?? '';
@@ -272,7 +222,6 @@ export class Performer {
     get paused() {
         return this.held;
     }
-    /** The reaction or fidget playing now, if any. */
     get playing() {
         return this.layers.find((l) => (l.kind === 'react' || l.kind === 'fidget') && !l.out)?.name ?? null;
     }
@@ -289,7 +238,6 @@ export class Performer {
         const slug = this.slug || this.actor.goal?.character || '';
         return { ...(PERSONALITIES[slug] ?? DEFAULT_PERSONALITY), ...this.opts.personality };
     }
-    /** Enter a looping state, or `'idle'` to leave whichever is playing. */
     setState(name) {
         this.change(() => {
             if (this.dead)
@@ -306,7 +254,6 @@ export class Performer {
             for (const l of this.layers)
                 if (l.kind === 'state' || l.kind === 'accent')
                     l.out = true;
-            // No clock takes them away under reduced motion.
             if (this.reduced)
                 this.layers = this.layers.filter((l) => !l.out);
             const p = this.personality;
@@ -324,10 +271,8 @@ export class Performer {
             this.poseDue = true;
         });
     }
-    /** A one-shot answer to what just happened. */
     react(name, opts = {}) {
         this.change(() => {
-            // As a destroyed renderer: nothing is called, so a chain ends here.
             if (this.dead)
                 return;
             const onEnd = opts.onEnd;
@@ -348,24 +293,20 @@ export class Performer {
                 const same = busy.name === `${name}.${size}`;
                 if (rank < busy.rank)
                     return this.enqueue(name, size, onEnd);
-                // A child hammering one button: let it finish rather than stutter.
                 if (same && busy.t / busy.clip.dur < 0.6)
                     return this.tell(onEnd, 'dropped');
                 if (same)
                     return this.enqueue(name, size, onEnd);
                 this.end(busy, 'interrupted');
-                // What waited behind the old one is older news than this.
                 this.dropQueued();
             }
             this.start(name, size, onEnd);
         });
     }
-    /** A library gesture, with the performance stepping out of its way first. */
     playGesture(g, opts = {}) {
         this.change(() => {
             if (this.dead)
                 return;
-            // The renderer reports and skips a name it does not have; nothing steps aside for it.
             if (!isKnownGesture(g)) {
                 this.post(() => this.actor.playGesture(g, opts));
                 return;
@@ -385,13 +326,6 @@ export class Performer {
             this.showFace();
         });
     }
-    /**
-     * Stop everything: the reaction, the gesture, what was queued, idle variety
-     * and the state, leaving the character idle with the app's own face. Each
-     * request still waiting is told once, `'interrupted'`, or `'dropped'` if it
-     * never began. No exit accent plays, and speech carries on. A gesture asked
-     * for from one of those callbacks plays: it came after the stop.
-     */
     stop() {
         this.change(() => {
             if (this.dead)
@@ -407,7 +341,6 @@ export class Performer {
                 l.out = true;
                 l.fadeOut = Math.min(l.fadeOut, STOP_FADE);
             }
-            // No clock runs to fade them out.
             if (this.reduced || this.held) {
                 this.layers = [];
                 this.duck = 1;
@@ -426,10 +359,6 @@ export class Performer {
             this.showFace();
         });
     }
-    /**
-     * Set the app's own face. It shows now, and is what comes back after a
-     * reaction or a state. Channels left out keep their value. Wakes from doze.
-     */
     setFace(face) {
         this.change(() => {
             if (this.dead)
@@ -443,14 +372,12 @@ export class Performer {
             if (given.gaze)
                 given.gaze = { ...given.gaze };
             if (this.baseFace) {
-                // What the renderer would refuse must not be kept for later.
                 const { yaw: _, ...saved } = sanitizeFrame(given, { ...this.actor.goal, ...this.baseFace });
                 Object.assign(this.baseFace, saved);
             }
             safely(() => this.actor.apply(given));
         });
     }
-    /** The app's own face, also while a state or a reaction is showing another. */
     get face() {
         const goal = this.actor.goal;
         const base = this.baseFace ?? goal ?? {};
@@ -462,10 +389,6 @@ export class Performer {
             yaw: goal?.yaw ?? 0,
         };
     }
-    /**
-     * Freeze the whole character where it is: loops and reactions, and through
-     * the renderer its blinks, breathing, gestures and speech.
-     */
     pause() {
         this.change(() => {
             if (this.held || this.dead)
@@ -480,7 +403,6 @@ export class Performer {
             if (!this.held)
                 return;
             this.held = false;
-            // This can report speech that ended meanwhile, and that may call back in.
             safely(() => this.actor.resume?.());
             if (this.dead || this.held)
                 return;
@@ -490,7 +412,6 @@ export class Performer {
             this.poseDue = true;
         });
     }
-    /** The child did something: idle variety starts over from the beginning. */
     wake() {
         this.change(() => {
             if (this.dead)
@@ -512,18 +433,14 @@ export class Performer {
             }
         });
     }
-    /** Detach and put the face back. */
     destroy() {
         this.change(() => {
             if (this.dead)
                 return;
-            // Sent once this is taken down: what they ask of it is ignored.
             for (const l of this.layers)
                 if (l.kind === 'react')
                     this.end(l, 'interrupted');
             this.dropQueued();
-            // A gesture still waiting its turn never reached the renderer, which
-            // reports the running ones itself.
             if (this.gesture?.running === false) {
                 this.report(this.gesture, 'interrupted');
                 this.gesture = null;
@@ -542,7 +459,6 @@ export class Performer {
             if (wasHeld && !(owner !== this && owner?.held))
                 safely(() => this.actor.resume?.());
             if (owner !== this && owner) {
-                // Another performer has the actor now: it keeps it, and the app's own face.
                 if (base) {
                     if (owner.baseFace)
                         owner.baseFace = base;
@@ -557,12 +473,10 @@ export class Performer {
             safely(() => this.actor.setPoseSource(null));
         });
     }
-    // ---------------------------------------------------------------- clock ---
     tick(dt, ctx) {
         if (this.dead)
             return {};
         this.change(() => this.advance(this.held ? 0 : dt, ctx));
-        // Posed after the callbacks, so it shows whatever they asked for.
         if (this.dead)
             return {};
         this.tickBlink(this.held ? 0 : dt, ctx);
@@ -602,7 +516,6 @@ export class Performer {
         if (react && this.facePhase(react) !== this.phase)
             this.showFace();
     }
-    /** A reaction carries across the switch, in either direction, and still ends once. */
     setReduced(on) {
         this.reduced = on;
         if (on) {
@@ -618,11 +531,6 @@ export class Performer {
             this.clearStill();
         this.showFace();
     }
-    // ------------------------------------------------------------ calling out ---
-    /**
-     * Every change of state goes through here. The face, the pose and the
-     * callbacks wait until the outermost change is complete.
-     */
     change(update) {
         this.depth++;
         try {
@@ -649,7 +557,6 @@ export class Performer {
             this.post(() => onEnd(how));
     }
     callOut() {
-        // Before the callbacks, so that a gesture one of them asks for is not stopped.
         if (this.stopDue) {
             this.stopDue = false;
             if (!this.dead)
@@ -666,7 +573,6 @@ export class Performer {
             if (!this.dead)
                 safely(() => this.actor.refreshPose());
         }
-        // Already sending further down the stack: it takes these in turn.
         if (this.sending)
             return;
         this.sending = true;
@@ -688,7 +594,6 @@ export class Performer {
         const asleep = this.reduced
             ? this.current === 'sleeping' || this.dozing
             : this.layers.some((l) => (l.name === 'sleeping' || l.name === 'doze') && !l.out && l.fade > 0.55);
-        // The quick acknowledgement closes its eyes at the bottom of the nod.
         const nod = this.layers.find((l) => l.name === 'correct.small' && !l.out);
         const u = nod && !this.reduced ? nod.t / nod.clip.dur : 0;
         let blinking = false;
@@ -712,14 +617,11 @@ export class Performer {
         const out = {};
         const { energy, ease } = this.personality;
         const wantFront = new Set();
-        // A walk owns the limbs; a performance on top would fight it.
         const moving = ctx.frame.locomotion !== 'idle';
-        // How much of each target the reactions are using, so loops can make room.
         const used = new Map();
         let busy = 0;
         const weighed = this.layers.map((l) => {
             let w = smooth(l.fade);
-            // A one-shot cut off mid-air fades; one playing through needs no ramp.
             if (l.kind === 'react')
                 busy = Math.max(busy, w * envelope(l));
             return { l, w, tracks: this.tracks(l.clip, ctx) };
@@ -741,7 +643,6 @@ export class Performer {
                 if (moving && /Arm$|Leg$/.test(target))
                     continue;
                 let k = w;
-                // A loop hands a shared part over once, not twice, or a raised arm lurches.
                 if (under)
                     k *= (used.has(target) ? 1 - used.get(target) : 1 - 0.6 * busy) * (gestureOn ? this.duck : 1);
                 if (k <= 0)
@@ -754,7 +655,6 @@ export class Performer {
         this.raise(wantFront, out, gestureOn);
         return out;
     }
-    /** In front only once the arm is clear of hanging, so it never pops at rest. */
     raise(want, out, gestureOn) {
         this.raised.clear();
         if (gestureOn)
@@ -779,7 +679,6 @@ export class Performer {
         }
     }
     runGesture(held) {
-        // Replaced or reported before its turn came.
         if (this.gesture !== held || held.running)
             return;
         held.running = true;
@@ -795,7 +694,6 @@ export class Performer {
         const idle = this.opts.idle;
         if (idle === false || dt <= 0)
             return;
-        // Speech, a gesture, walking, or a change to a dozing actor's frame.
         const app = !!ctx.busy || ctx.frame.gesture !== null || ctx.frame.locomotion !== 'idle' ||
             ctx.frame.viseme !== 'rest' || (this.dozing && this.appChanged());
         if (app && (this.idleFor > 0 || this.dozing))
@@ -816,7 +714,6 @@ export class Performer {
         if (this.nextFidget > 0 || this.layers.some((l) => l.kind === 'fidget'))
             return;
         const second = this.idleFor >= (idle?.second ?? 15) && this.rand() < 0.6;
-        // Only what this body can show, and never the same one twice running.
         const pool = FIDGETS[second ? 2 : 1].filter((f) => f.name !== this.lastFidget && this.tracks(f.clip, ctx).length);
         const f = pool[Math.floor(this.rand() * pool.length)];
         this.nextFidget = this.gap();
@@ -829,12 +726,10 @@ export class Performer {
         if (f.gaze)
             this.showFace({ gaze: { x: f.gaze.x * side, y: f.gaze.y } });
     }
-    // ------------------------------------------------------------ internals ---
     appChanged() {
         const goal = this.actor.goal;
         if (!goal)
             return false;
-        // Looked at from the tick after the doze began, once its face is on.
         if (!this.worn) {
             this.worn = { ...goal, gaze: { ...goal.gaze } };
             return false;
@@ -842,7 +737,6 @@ export class Performer {
         const worn = this.worn;
         return APP_KEYS.some((k) => JSON.stringify(goal[k]) !== JSON.stringify(worn[k]));
     }
-    /** Face fields the app set during a doze are its own now, not to be undone. */
     keepAppFace() {
         const goal = this.actor.goal;
         const worn = this.worn;
@@ -859,10 +753,8 @@ export class Performer {
     }
     push(kind, name, clip, loop, fadeIn, fadeOut, rank = 0, onEnd) {
         const tempo = this.personality.tempo;
-        // Reactions, accents and fidgets take their tempo from their length.
         const stretched = kind === 'state' ? clip : this.stretch(clip, tempo);
         this.layers.push({ kind, name, clip: stretched, loop, t: 0, fade: 0, fadeIn, fadeOut, out: false, rate: kind === 'state' ? 1 / tempo : 1, rank, onEnd });
-        // A one-shot starts at rest, so it needs no ramp of its own.
         if (!loop)
             this.layers[this.layers.length - 1].fade = 1;
     }
@@ -927,15 +819,12 @@ export class Performer {
         else
             this.showFace();
     }
-    /** Ask for the face to be brought up to date, once the state change is complete. */
     showFace(extra) {
         this.faceDue = true;
         if (extra)
             this.extraFace = extra;
     }
-    /** The face for whatever is on top; the app's own face comes back when nothing is. */
     applyFace(extra) {
-        // A paused character keeps its face; resume() shows the current one.
         const now = this.faceNow;
         this.faceNow = false;
         if (this.opts.face === false || this.dead || (this.held && !now))
@@ -966,11 +855,6 @@ export class Performer {
             this.actor.apply(base);
         }
     }
-    // --------------------------------------------------------- reduced motion ---
-    /**
-     * Reduced motion: nothing travels. A state holds the first pose of its loop
-     * and a reaction holds one pose for its length, both set at once.
-     */
     still(ctx) {
         const out = {};
         const react = this.layers.find((l) => l.kind === 'react' && !l.out);
@@ -980,7 +864,6 @@ export class Performer {
         const u = top.loop ? 0 : (top.clip.still ?? 0.5);
         const wantFront = new Set(top.clip.front ?? []);
         for (const [target, keys] of this.tracks(top.clip, ctx)) {
-            // No height off the ground: a still hop reads as a floating character.
             const p = sampleTrack(keys, u, top.loop);
             if (react && target === 'body')
                 continue;
@@ -1003,7 +886,6 @@ export class Performer {
             this.poseDue = true;
         }), Math.max(0, l.clip.dur - l.t) * 1000);
     }
-    /** Stop the held pose's timer, keeping the time it has already been held. */
     clearStill() {
         if (!this.stillTimer)
             return;
@@ -1013,7 +895,6 @@ export class Performer {
         l.t = Math.min(l.clip.dur, l.t + (performance.now() - this.stillSince) / 1000);
     }
 }
-/** Left for right. */
 function mirror(clip) {
     const flip = (keys) => keys.map((k) => ({ ...k, ...(k.rot !== undefined && { rot: -k.rot }), ...(k.x !== undefined && { x: -k.x }), ...(k.rotY !== undefined && { rotY: -k.rotY }), ...(k.twist !== undefined && { twist: -k.twist }) }));
     const ch = {};

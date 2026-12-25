@@ -4,9 +4,13 @@
 
 **Smaller package**
 
+- Comments are no longer in the shipped `.js` files (`npm run build` removes
+  them). The `.d.ts` files keep them, so editor help is unchanged. Nothing is
+  minified or renamed. Migration: line numbers in a stack trace refer to the
+  shipped file, so they differ from those of the TypeScript source.
 - The package no longer ships `src/` or source maps (`.js.map`, `.d.ts.map`).
   Stepping into the library in a debugger now shows the compiled JavaScript,
-  which keeps its names and comments, and "go to definition" opens the `.d.ts`.
+  which keeps its names, and "go to definition" opens the `.d.ts`.
   Migration: if your build or debugger read the library's TypeScript sources,
   take them from the repository at the matching version.
 

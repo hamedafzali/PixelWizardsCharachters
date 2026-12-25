@@ -1,46 +1,14 @@
-/**
- * The 2D art, inflated: every character's own SVG layers become its 3D surface.
- *
- * The primitives `build.ts` makes from `body3d` are the model's skeleton and
- * stand-in — enough to pose, test and hit-test, but nowhere near the drawing.
- * This replaces each layer's primitives with that layer's **own art**: the SVG
- * `render()` returns is rasterised to a texture (gradients, stripes, tufts,
- * blush and all), and the texture's silhouette is inflated into a closed solid —
- * its thickness at each point grows with the distance from the outline, an
- * ellipse in section, standing vertical at the rim — so the layer is round when
- * it turns but is, face on, exactly the 2D picture. The outline is geometry,
- * traced where the art's alpha crosses half, so the body is watertight from
- * every side; nothing is cut out of it at draw time.
- *
- * Nothing here is per character. It reads the same `render()` output the SVG
- * rig paints, so any character with a `body3d` gets its drawing in 3D for free.
- *
- * Each solid is centred on its layer's `body3d` depth, so the parts keep the
- * body's real proportions from the side and the head turns about its own
- * middle. A drawing is not a consistent 3D object, though: face on, the 2D
- * paint order must win where the solids interpenetrate. So each layer carries a
- * depth *bias* — how far it would have to move for its paint order to hold
- * where it overlaps others — applied to the depth test only, and only as much
- * as the layer faces the camera. Face on, the drawing's order; side on, the
- * plain geometry; from behind, the geometry again.
- *
- * Browser only: rasterising SVG needs `Image` and a canvas. The headless model
- * keeps its primitives, which is what the tests see.
- */
 import * as THREE from 'three';
 import { resolveEmotion } from '../emotions.js';
 import { LAYER_ORDER } from '../types.js';
 import { eyeLidRy } from '../draw.js';
 import { artToWorld } from './build.js';
-/** cells per art unit on the grid silhouettes and heights live on */
 export const SKIN_CELL = 2;
 const CELL = SKIN_CELL;
 const BOX = 200;
-/** side of the square cell grid silhouettes and heights live on */
 export const SKIN_GRID = BOX * CELL;
 const N = SKIN_GRID;
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** The head art without the parts the 3D face rig animates. */
 function stripFace(art) {
     const doc = new DOMParser().parseFromString(`<svg xmlns="${SVG_NS}">${art}</svg>`, 'image/svg+xml');
     for (const el of Array.from(doc.querySelectorAll('.eyeG, .browsG, #mouthG, .blinkLid, .faceFx')))
@@ -56,7 +24,6 @@ function loadSvg(svg) {
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     });
 }
-/** Rasterise art over the art-space rectangle `rect` at `px` pixels per unit. */
 async function raster(defs, art, rect, px) {
     const [x, y, w, h] = rect;
     const W = Math.max(1, Math.round(w * px));
@@ -67,15 +34,9 @@ async function raster(defs, art, rect, px) {
     const c = document.createElement('canvas');
     c.width = W;
     c.height = H;
-    // Read back, never shown: a CPU canvas, or each readback stalls the GPU.
     c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, W, H);
     return c;
 }
-/**
- * Grow the `filled` pixels' colours outward, one ring a pass, into the rest:
- * each new pixel takes the mean of its filled 4-neighbours. Alpha is kept.
- * Walks the frontier only, so each pixel is visited once, not once a pass.
- */
 function spread(d, W, H, filled, passes) {
     const queued = filled.slice();
     let front = [];
@@ -125,8 +86,6 @@ function spread(d, W, H, filled, passes) {
             d[i * 4 + 1] = g / n;
             d[i * 4 + 2] = b / n;
         }
-        // Mark the ring filled only once it is all coloured: a pass reads the
-        // previous rings, never its own.
         for (const i of front)
             filled[i] = 1;
         const next = [];
@@ -135,42 +94,14 @@ function spread(d, W, H, filled, passes) {
         front = next;
     }
 }
-/**
- * Spread each edge pixel's colour into the transparent pixels around it,
- * keeping their alpha. Filtering and mipmapping then mix the art with more of
- * itself at the outline instead of with black.
- */
 function bleed(c, passes) {
     const img = c.getContext('2d').getImageData(0, 0, c.width, c.height);
     const filled = new Uint8Array(c.width * c.height);
     for (let i = 0; i < filled.length; i++)
         filled[i] = img.data[i * 4 + 3] > 24 ? 1 : 0;
     spread(img.data, c.width, c.height, filled, passes);
-    // Returned as ImageData, not written back: a canvas stores premultiplied
-    // pixels, and colour at alpha 0 would not survive the round trip.
     return img;
 }
-/**
- * What the layer looks like where the drawing can't say: its sides and back.
- * The colour on the outline — the fur, as the silhouette shows it — carried
- * smoothly over the whole layer (a membrane fill: relaxed until each pixel is
- * its neighbours' mean) and blurred, so a tuft on the outline doesn't streak
- * round the side. A belly patch or a face, drawn inside the outline, doesn't
- * wrap round to the back; the colour at the edge does. `band` is how many
- * pixels in from the outline count as the edge.
- */
-/**
- * Unmark the outline pixels that are not the layer's own colour: a stripe, a
- * tuft or an eye disc that reaches the edge. Kept, each would be dragged round
- * the back as a streak. The layer's own colour is a smooth field, since a
- * body darkens toward its foot and lightens at its highlight: a quadratic in
- * x and y, fitted to the outline robustly (reweighted least squares, so the
- * marks do not pull it). A pixel further than `tolerance` from the fit is a
- * mark. Marks are a minority: a layer that would lose over a third of its
- * outline is two-toned or patterned, not marked, and is left alone: of the
- * bundled characters, Simorgh's crested head (39%) and Charkhi's windscreened
- * body (35%). Every other layer loses at most 30%.
- */
 export function dropMarks(d, W, filled, tolerance = 45) {
     const idx = [];
     for (let i = 0; i < filled.length; i++)
@@ -214,7 +145,6 @@ export function dropMarks(d, W, filled, tolerance = 45) {
                 A[r][r] += 1e-6;
             return solve(A);
         });
-        // Cauchy weights: a pixel a tolerance off counts a fifth.
         for (let j = 0; j < idx.length; j++)
             w[j] = 1 / (1 + (residual(j) / (tolerance / 2)) ** 2);
     }
@@ -224,7 +154,6 @@ export function dropMarks(d, W, filled, tolerance = 45) {
     for (const i of off)
         filled[i] = 0;
 }
-/** Solve an n × (n+1) augmented system in place, by Gaussian elimination. */
 function solve(A) {
     const n = A.length;
     for (let c = 0; c < n; c++) {
@@ -248,7 +177,6 @@ function furOf(canvas, band) {
     const H = canvas.height;
     const img = canvas.getContext('2d').getImageData(0, 0, W, H);
     const d = img.data;
-    // Steps from the outside, by breadth-first search over 4-neighbours.
     const steps = new Int32Array(W * H).fill(-1);
     const queue = [];
     for (let i = 0; i < W * H; i++)
@@ -283,7 +211,6 @@ function furOf(canvas, band) {
         for (let k = 0; k < 3; k++)
             c[i * 3 + k] = d[i * 4 + k];
     const tmp = new Float32Array(W * H * 3);
-    // Mean of the in-bounds pixels within `r`, for every pixel, from `c` to `tmp`.
     const mean = (r, keep) => {
         for (let y = 0; y < H; y++)
             for (let x = 0; x < W; x++) {
@@ -308,7 +235,6 @@ function furOf(canvas, band) {
             }
         c.set(tmp);
     };
-    // Relax the fill with the edge held, then soften everything, edge included.
     for (let p = 0; p < 60; p++)
         mean(1, edge);
     for (let p = 0; p < 4; p++)
@@ -318,7 +244,6 @@ function furOf(canvas, band) {
             d[i * 4 + k] = c[i * 3 + k];
     return img;
 }
-/** Squared distance transform of one row or column (Felzenszwalb & Huttenlocher). */
 function edt1(f, n, out, v, z) {
     let k = 0;
     v[0] = 0;
@@ -342,21 +267,10 @@ function edt1(f, n, out, v, z) {
         out[q] = (q - v[k]) ** 2 + f[v[k]];
     }
 }
-/**
- * Exact Euclidean distance from each cell inside `mask` to the nearest cell
- * outside it (the grid's border counts as outside), in art units, measured to
- * the outline between them — so a cell on the rim is half a cell in. Cells
- * outside are 0.
- *
- * `win` (inclusive cell bounds x0, y0, x1, y1) limits the work to a window:
- * cells beyond it count as outside and come back 0. Exact for every cell in
- * the window as long as the window holds everything the mask marks.
- */
 export function distanceField(mask, win = [0, 0, N - 1, N - 1]) {
     const [wx, wy] = [Math.max(0, win[0]), Math.max(0, win[1])];
     const WW = Math.min(N - 1, win[2]) - wx + 1;
     const WH = Math.min(N - 1, win[3]) - wy + 1;
-    // Pad by one so the window's border is outside, then two separable passes.
     const MX = WW + 2;
     const MY = WH + 2;
     const BIG = 1e12;
@@ -393,13 +307,6 @@ export function distanceField(mask, win = [0, 0, N - 1, N - 1]) {
         }
     return d;
 }
-/**
- * Half-thickness from a distance field: a quarter ellipse across the rim,
- * flattening to `puff × R` in the middle, where R is the layer's largest
- * distance. Thin parts (an arm stroke) stay thin, fat ones (a head) go deep; a
- * round outline becomes an ellipsoid. It stands vertical at the outline, as a
- * solid's silhouette does, so turned it reads as a body, not a lens.
- */
 export function pillowHeights(dist, puff) {
     let R = 0;
     for (const v of dist)
@@ -415,7 +322,6 @@ export function pillowHeights(dist, puff) {
     }
     return h;
 }
-/** Bilinear sample of a cell grid at art (x, y). */
 function sample(g, x, y) {
     const fx = Math.max(0, Math.min(N - 1.001, x * CELL - 0.5));
     const fy = Math.max(0, Math.min(N - 1.001, y * CELL - 0.5));
@@ -429,10 +335,6 @@ function sample(g, x, y) {
     const e = g[(y0 + 1) * N + x0 + 1];
     return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + e * tx) * ty;
 }
-/**
- * Measure a layer's mask (cells on the skin grid): its signed distance field,
- * its half-thickness profile and its bounds. Null for an empty mask.
- */
 export function silhouette(mask, puff) {
     let x0 = N, y0 = N, x1 = -1, y1 = -1;
     for (let i = 0; i < N * N; i++) {
@@ -451,8 +353,6 @@ export function silhouette(mask, puff) {
     }
     if (x1 < 0)
         return null;
-    // Only the bounds and a margin matter: the solid's grid reaches two cells
-    // past them, and nothing reads the distance further out.
     const M = 4;
     const win = [x0 - M, y0 - M, x1 + M, y1 + M];
     const din = distanceField(mask, win);
@@ -469,15 +369,6 @@ export function silhouette(mask, puff) {
             R = v;
     return { sd, h: pillowHeights(din, puff), H: R * puff, R, bbox: [x0, y0, x1, y1] };
 }
-/**
- * How far each layer's depth must move for the 2D paint order to hold where
- * the layers overlap, face on. `layers` are in paint order, each with its
- * middle plane `z`; `anchor` (usually the torso) stays put. Layers painted
- * after it are raised until their front clears every earlier layer they
- * cover by `gap`; layers painted before it are lowered until every later
- * layer clears them. Cells on a layer's outermost unit don't count, so an
- * anti-aliased rim can't push a whole limb forward.
- */
 export function paintBias(layers, anchor, gap) {
     const zs = layers.map((s) => s.z);
     const RIM = 1;
@@ -506,13 +397,7 @@ export function paintBias(layers, anchor, gap) {
         }
     return zs.map((z, i) => z - layers[i].z);
 }
-/**
- * The paint-order bias, after `gl_Position` is set from `mvPosition`: depth is
- * taken as if the vertex sat `layerBias` art units nearer the camera, scaled by
- * `layerFacing` — the view-space z of the layer's own z axis, so it carries the
- * model's scale and falls to 0 side on. Only depth moves; the picture doesn't.
- */
-const BIAS_GLSL = /* glsl */ `
+const BIAS_GLSL =  `
   if (layerBias != 0.0 && layerFacing > 0.0) {
     vec4 lifted = mvPosition;
     lifted.z += layerBias * layerFacing;
@@ -521,7 +406,7 @@ const BIAS_GLSL = /* glsl */ `
   }
 `;
 const BIAS_UNIFORMS = 'uniform float layerBias;\nuniform float layerFacing;\n';
-const VERT = /* glsl */ `
+const VERT =  `
   ${BIAS_UNIFORMS}
   varying vec2 vUv;
   varying vec3 vN;
@@ -539,25 +424,7 @@ const VERT = /* glsl */ `
     ${BIAS_GLSL}
   }
 `;
-/**
- * The art's own colours, lit only as much as it takes to read the turn: a
- * half-Lambert from the upper left, between `shade` and 1.05. The drawing's
- * gradients already carry the shading a flat view needs, so the light adds
- * form without repainting it.
- *
- * The art is projected straight through the layer: exact face on, but seen
- * from the side, the steep parts of the front show it smeared. So the front
- * fades to the fur texture — the outline's own colour, which also covers the
- * whole back — where its normal leans away from z, by as much as the layer is
- * turned from the camera: face on, all art; side on, fur past ~70°. Neither
- * texture's alpha is used: the outline is the mesh's.
- *
- * The drawing darkens toward its outline, and that is in the art, so face on
- * it is right. The fur has no such edge, so it darkens toward the silhouette
- * as the surface turns from the view, by `rim`: a turned body keeps the
- * drawing's dark edge, and an arm stays apart from the body behind it.
- */
-const FRAG = /* glsl */ `
+const FRAG =  `
   uniform sampler2D map;
   uniform sampler2D fur;
   uniform vec3 light;
@@ -579,14 +446,12 @@ const FRAG = /* glsl */ `
   }
 `;
 const viewOf = new THREE.Matrix4();
-/** Keep `d.layerFacing` current for `node`'s frame as `mesh` is drawn. */
 function trackFacing(mesh, node, d) {
     mesh.onBeforeRender = (_r, _s, camera) => {
         viewOf.multiplyMatrices(camera.matrixWorldInverse, node.matrixWorld);
         d.layerFacing.value = viewOf.elements[10];
     };
 }
-/** Give a stock three.js material the layer's bias. */
 function biasMaterial(m, d) {
     m.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, d);
@@ -596,12 +461,6 @@ function biasMaterial(m, d) {
     m.customProgramCacheKey = () => 'layer-bias';
     m.needsUpdate = true;
 }
-/**
- * Re-skin a built model with its character's 2D art. Resolves once every layer
- * is swapped; the primitives are hidden, not removed, so the model's joints,
- * poses and face rig are untouched. `isCurrent` lets a caller abandon a skin
- * whose model has since been replaced.
- */
 export async function skinModel(built, spec, opts = {}, isCurrent = () => true) {
     const b = spec.body3d;
     if (!b || typeof document === 'undefined')
@@ -613,7 +472,6 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
     const layersArt = out.layers;
     if (!layersArt)
         return;
-    // --- 1. rasterise every layer over the whole box, for its silhouette ------
     const order = LAYER_ORDER.filter((l) => l !== 'shadow' && layersArt[l] && built.joints.has(l));
     const skins = [];
     for (const name of order) {
@@ -634,7 +492,6 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
             sil.h = sil.h.map((v) => v * k);
             sil.H = spec3.depth;
         }
-        // The texture: the layer's bounding box plus a margin, at full resolution.
         const [x0, y0, x1, y1] = sil.bbox;
         const rect = [x0 / CELL - 2, y0 / CELL - 2, (x1 - x0 + 1) / CELL + 4, (y1 - y0 + 1) / CELL + 4];
         const image = bleed(await raster(out.grads, art, rect, px), 6 * px);
@@ -644,11 +501,8 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
         if (!isCurrent())
             return;
     }
-    // --- 2. bias: the solids stay at their body3d depths; the paint order
-    // only moves their depth test, face on.
     const bias = paintBias(skins, skins.findIndex((s) => s.name === 'torso'), gap);
     skins.forEach((s, i) => (s.bias = bias[i]));
-    // --- 3. meshes ----------------------------------------------------------
     const light = new THREE.Vector3(-0.45, 0.6, 0.75);
     const depths = new Map();
     for (const s of skins) {
@@ -658,7 +512,7 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
             const t = new THREE.Texture(img);
             t.needsUpdate = true;
             t.colorSpace = THREE.SRGBColorSpace;
-            t.anisotropy = 16; // three.js clamps it to what the GPU allows
+            t.anisotropy = 16;
             return t;
         };
         const tex = texture(s.image);
@@ -681,8 +535,6 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
         const mesh = new THREE.Mesh(geo, mat);
         mesh.name = `skin-${s.name}`;
         trackFacing(mesh, joint.node, depth);
-        // Geometry is in world-like art units around the art origin; place it
-        // relative to the joint's pivot.
         mesh.position.set(-pivot.x, -pivot.y, s.z - pivot.z);
         for (const c of joint.node.children)
             if (c.isMesh)
@@ -695,7 +547,6 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
             mat.dispose();
         });
     }
-    // --- 4. sit the face on the new surface -----------------------------------
     const faceSkin = skins.find((s) => s.name === b.face.layer);
     if (faceSkin && built.face) {
         const pivot = artToWorld(b.layers[b.face.layer].pivot);
@@ -704,7 +555,6 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
             const z = faceSkin.z + sample(faceSkin.h, x, y);
             const w = artToWorld([x, y, z + lift]);
             node.position.copy(w.sub(pivot));
-            // Normal from the height gradient, softened so features don't splay.
             const e = 2;
             const dx = (sample(faceSkin.h, x + e, y) - sample(faceSkin.h, x - e, y)) / (2 * e);
             const dy = (sample(faceSkin.h, x, y + e) - sample(faceSkin.h, x, y - e)) / (2 * e);
@@ -712,14 +562,10 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
             node.quaternion.setFromUnitVectors(Z, n);
         };
         const f = b.face;
-        // Lifted a quarter radius: the eye is a flat disc of white, and the head
-        // curves away under its rim, so sitting any lower lets the fur clip it.
         built.face.eyes.forEach((eye, i) => place(eye.node, spec.eyes.x[i], spec.eyes.y, spec.eyes.r * 0.25));
         built.face.brows.forEach((br, i) => place(br.node, spec.eyes.x[i], f.brows.y, 0.4));
         place(built.face.mouth.node, f.mouth.x, f.mouth.y, 0.4);
         restyleFace(built, spec);
-        // The face is drawn in the head's frame, so it shares the head's bias:
-        // otherwise the biased head would hide its own eyes face on.
         const depth = depths.get(b.face.layer);
         const head = built.joints.get(b.face.layer).node;
         const nodes = [...built.face.eyes.map((e) => e.node), ...built.face.brows.map((x) => x.node), built.face.mouth.node];
@@ -738,16 +584,10 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
         });
     }
 }
-/**
- * The face rig in the drawing's style: unlit flat colours as the SVG paints
- * them, no outline hulls, and the iris clipped to the white of the eye with a
- * stencil, as the SVG clips it with a `clipPath`.
- */
 function restyleFace(built, spec) {
     const face = built.face;
     const r = spec.eyes.r;
     const circle = new THREE.CircleGeometry(1, 40);
-    // Unit ring, one art unit wide at the eye's size.
     const ringGeo = new THREE.RingGeometry(1 - 0.5 / (r * 1.2), 1 + 0.5 / (r * 1.2), 48);
     built.disposers.push(() => circle.dispose(), () => ringGeo.dispose());
     const flat = (m) => {
@@ -791,11 +631,7 @@ function restyleFace(built, spec) {
             });
             m.renderOrder = 2;
         });
-        // Clipped, the iris can travel as far as the 2D one: half a radius.
         eye.travel = r * 0.5;
-        // What the 2D eye paints over the iris inside its clip: the upper shade
-        // and the lower lid in the fur colour, which is what makes it read as set
-        // into the face rather than stuck on.
         const disc = (cx, cy, rx, ry, color, opacity, z) => {
             const m = new THREE.MeshBasicMaterial({
                 color, transparent: opacity < 1, opacity, depthWrite: false,
@@ -810,7 +646,6 @@ function restyleFace(built, spec) {
             built.disposers.push(() => m.dispose());
         };
         disc(0, r * 1.07, r * 1.32, r * 0.82, '#2a1e12', 0.15, r * 0.7);
-        // The 2D eye's faint outline: a ring round the white, unclipped.
         const ringMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.12, depthWrite: false });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.scale.set(r * 1.1, r * 1.28, 1);
@@ -820,9 +655,6 @@ function restyleFace(built, spec) {
         built.disposers.push(() => ringMat.dispose());
         disc(0, -r * 1.32, r * 1.32, eyeLidRy(r, 0, 0), spec.lidColor, 1, r * 0.72);
     });
-    // Brows as the 2D strokes them: a quadratic arched two units above its
-    // chord, 2.6 wide. Built along y, as the capsule it replaces, so the model's
-    // slope rotation still applies; +x there is "up" once that turns it.
     face.brows.forEach((br) => {
         hulls(br.node);
         const path = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -br.half, 0), new THREE.Vector3(2, 0, 0), new THREE.Vector3(0, br.half, 0));
@@ -833,7 +665,6 @@ function restyleFace(built, spec) {
     });
     hulls(face.mouth.node);
 }
-/** Bilinear alpha (0..1) of a layer's art image at art (x, y). */
 function alphaAt(s, x, y) {
     const { width: W, height: H, data } = s.image;
     const [rx, ry, rw, rh] = s.rect;
@@ -848,12 +679,6 @@ function alphaAt(s, x, y) {
     const bot = at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx;
     return (top * (1 - ty) + bot * ty) / 255;
 }
-/**
- * Where the outline crosses the segment from `p` (inside) to `q` (outside), as
- * a fraction along it: the full-resolution art's half-alpha line (the one
- * nearest the distance field's estimate, if it crosses more than once), or
- * that estimate when there is no art.
- */
 function crossing(s, p, q) {
     const t0 = Math.min(0.99, Math.max(0.01, p[2] / (p[2] - q[2])));
     const { image, rect } = s;
@@ -876,21 +701,8 @@ function crossing(s, p, q) {
         }
         prev = cur;
     }
-    // Never on an end: two crossings landing on one grid point would make a
-    // sliver of no area there.
     return Math.min(0.99, Math.max(0.01, best));
 }
-/**
- * The layer as one closed solid, in art units around the art origin: a front
- * half over the silhouette and its mirror behind, meeting on the outline.
- *
- * The silhouette is the cell grid clipped by the signed distance field
- * (marching triangles), its outline vertices moved onto the art's own
- * half-alpha line — so the edge is the drawing's, face on, and is real
- * geometry, not a cut, from any side. Both halves share those vertices, which
- * makes the solid watertight. Normals are the profile's own: the surface
- * stands vertical at the rim, so the halves meet without a crease.
- */
 export function solidGeometry(s) {
     const [x0, y0, x1, y1] = s.bbox;
     const ax0 = x0 / CELL - 1;
@@ -908,15 +720,12 @@ export function solidGeometry(s) {
             (sample(s.sd, x, y + e) - sample(s.sd, x, y - e)) / (2 * e),
         ];
     };
-    // A vertex at art (x, y), `d` units inside the outline (0 on it).
     const vertex = (x, y, d) => {
         const t = Math.min(1, Math.max(0, d) / s.R);
         const r = Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t)));
-        // Height and its slope along d; the slope is unbounded at the rim.
         const z = s.H * r;
         const [gx, gy] = grad(x, y);
         const gl = Math.hypot(gx, gy) || 1;
-        // In world axes art y is flipped. Normal ∝ (−h'·∇d, 1); at the rim, (−∇d, 0).
         let n;
         if (r < 1e-6)
             n = [-gx / gl, gy / gl, 0];
@@ -931,16 +740,12 @@ export function solidGeometry(s) {
         uv.push((x - rx) / rw, 1 - (y - ry) / rh);
         return pos.length / 3 - 1;
     };
-    // Grid samples: [x, y, signed distance], and their vertex once made.
     const g = [];
     const gv = new Int32Array((nx + 1) * (ny + 1)).fill(-1);
     for (let j = 0; j <= ny; j++)
         for (let i = 0; i <= nx; i++) {
             const x = ax0 + i / CELL;
             const y = ay0 + j / CELL;
-            // The art, where given, says which side of the outline a point is on —
-            // the cell grid's distance is a little coarser — and the distance only
-            // sets how thick the layer is there.
             const d = sample(s.sd, x, y);
             const inside = s.image && s.rect ? alphaAt({ image: s.image, rect: s.rect }, x, y) >= 0.5 : d > 0;
             g.push([x, y, inside ? Math.max(d, 0.05) : Math.min(d, -0.05)]);
@@ -969,7 +774,6 @@ export function solidGeometry(s) {
         const ins = ks.map((k) => g[k][2] > 0);
         if (!ins.includes(true))
             return;
-        // Clip the triangle to the inside, keeping its winding, then fan it.
         const poly = [];
         for (let e = 0; e < 3; e++) {
             const p = ks[e];
@@ -994,8 +798,6 @@ export function solidGeometry(s) {
             tri(a, c, b);
             tri(b, c, d);
         }
-    // The back is the front mirrored through the middle plane. Mirroring keeps a
-    // triangle's on-screen winding, so the back's is reversed to face away.
     const n = pos.length / 3;
     const p2 = new Float32Array(n * 6);
     const n2 = new Float32Array(n * 6);

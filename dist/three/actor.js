@@ -1,14 +1,3 @@
-/**
- * The browser half of the three.js renderer: a canvas, a camera, lights and an
- * animation loop around one {@link ActorModel}. Everything a character does is
- * in the model; this only shows it.
- *
- * The API mirrors `ActorRig` — `mount`, `apply`, `finish`, `playGesture`,
- * `speak`, `blink`, `setMotion`, `setCharacter`, `destroy` — so a driver can
- * switch renderers without learning a second vocabulary. That is also what
- * makes the no-WebGL fallback possible: when no context can be created, the
- * same calls go to an `ActorRig` in the same host.
- */
 import * as THREE from 'three';
 import { ActorRig, watchReducedMotion } from '../rig.js';
 import { definedOnly, validSize } from '../validate.js';
@@ -16,14 +5,7 @@ import { knownCharacter } from '../registry.js';
 import { unspoken } from '../speech.js';
 import { ActorModel } from './model.js';
 import { skinModel } from './skin.js';
-/** The camera frames the 200×200 art box, as the SVG viewBox does. */
 const FRAME = 200;
-/**
- * The overflow, in art units past each edge of that box: what the widest, the
- * highest and the lowest gesture needs, with a little to spare. Top and bottom
- * together equal both sides, so the canvas stays square and a stylesheet that
- * sizes it with `height: auto` still gets a square box.
- */
 const OVER = { side: 35, top: 50, bottom: 20 };
 const WIDER = (FRAME + 2 * OVER.side) / FRAME;
 function prefersReducedMotion() {
@@ -37,38 +19,24 @@ export class ThreeActor {
         this.host = null;
         this.source = null;
         this.isPaused = false;
-        /** the SVG stand-in, when there is no WebGL to draw with; see {@link ThreeActorOptions.fallback} */
         this.svgRig = null;
-        /** what holds the stand-in while the canvas, hidden, waits for its context back */
         this.cover = null;
         this.raf = null;
         this.last = 0;
-        /** applied before mount, replayed once the model exists */
         this.early = {};
-        /** bumped per build, so a skin still loading for a replaced model is dropped */
         this.generation = 0;
-        /** stops following the OS reduced-motion setting */
         this.unwatchReduced = null;
-        /** bumped per animation loop, so a stopped one cannot re-arm itself */
         this.loop = 0;
-        /** removes the context-loss listener from the live canvas */
         this.unwatchContext = null;
-        /** user callbacks waiting for a renderer switch to finish; see {@link during} */
         this.held = null;
-        /** set by destroy(), cleared by mount() */
         this.destroyed = false;
         this.spec = spec;
         this.opts = { maxPixelRatio: 2, background: null, ...opts, size: validSize(opts.size, 240) };
-        // A long lens and a far camera: close to the SVG's flat projection, so the
-        // 2D and 3D renders of a character line up, with enough perspective to
-        // read as round.
         const fov = 22;
         this.camera = new THREE.PerspectiveCamera(fov, 1, 10, 4000);
         const dist = FRAME / 2 / Math.tan((fov / 2) * Math.PI / 180);
-        // Art y 100 (the middle of the box) is world y 88.
         this.camera.position.set(0, 96, dist);
         this.camera.lookAt(0, 88, 0);
-        // More of the same picture, not a wider lens: the box stays where it was.
         if (this.opts.overflow !== false) {
             this.camera.setViewOffset(FRAME, FRAME, -OVER.side, -OVER.top, FRAME * WIDER, FRAME * WIDER);
         }
@@ -80,15 +48,10 @@ export class ThreeActor {
         rim.position.set(200, 120, -220);
         this.scene.add(rim);
     }
-    /**
-     * Create the canvas inside `host` and start the loop — or, with no WebGL,
-     * mount the SVG rig there instead (see {@link ThreeActorOptions.fallback}).
-     */
     mount(host) {
         this.destroyed = false;
         let pending = [];
         let speech = null;
-        // A second mount moves the actor: nothing of the first one stays behind.
         if (this.webgl || this.svgRig) {
             const carried = this.carried();
             pending = this.model?.takePending() ?? this.svgRig?.takePending() ?? [];
@@ -104,10 +67,6 @@ export class ThreeActor {
         }
         return this;
     }
-    /**
-     * Run a renderer switch with the user's callbacks held until it is over, so
-     * that one which destroys the actor, or speaks, finds it whole.
-     */
     during(swap) {
         if (this.held)
             return swap();
@@ -117,16 +76,12 @@ export class ThreeActor {
         }
         finally {
             this.held = null;
-            // One of these may destroy the actor; the rest have nothing to report then.
             for (const call of held)
                 if (this.host)
                     call();
         }
     }
-    /** What a renderer switch cut short, reported once the switch is over. */
     cutOff(gestures, speech) {
-        // One of these may destroy the actor. From then on no gesture reports, and
-        // the speech ends as destroy() ends it, so its `done` still resolves.
         for (const onEnd of gestures)
             if (!this.destroyed)
                 onEnd('interrupted');
@@ -142,13 +97,8 @@ export class ThreeActor {
         return callback && ((value) => this.emit(() => callback(value)));
     }
     build(host) {
-        // The renderer first: it is the part that can fail, and a failure must
-        // leave nothing half-built behind.
         let r;
         try {
-            // The stencil is how the face clips each iris to the white of its eye.
-            // With overflow the canvas needs alpha even over a background, which only
-            // fills the box.
             const alpha = this.opts.background == null || this.opts.overflow !== false;
             r = new THREE.WebGLRenderer({ antialias: true, stencil: true, alpha });
         }
@@ -179,9 +129,6 @@ export class ThreeActor {
         host.appendChild(r.domElement);
         this.webgl = r;
         this.fit(this.opts.size ?? 240);
-        // Browsers keep only so many contexts alive and take the oldest away, and
-        // a GPU reset takes them all. three.js asks for them back and rebuilds its
-        // state on the restore; these two decide what shows meanwhile.
         const canvas = r.domElement;
         const lost = () => this.onContextLost();
         const restored = () => this.onContextRestored();
@@ -205,11 +152,6 @@ export class ThreeActor {
             model.setMotion(this.motionOverrides);
         return model;
     }
-    /**
-     * Put the performance, then the pause, onto a renderer that has just been
-     * given its frame: at mount, and on each side of a lost context. A paused one
-     * is landed first, as its clock will not ease it there.
-     */
     takeOver(to) {
         if (this.source)
             to.setPoseSource(this.source);
@@ -229,20 +171,12 @@ export class ThreeActor {
                 this.draw();
             }
             finally {
-                // A callback that throws must not stop the clock.
                 if (loop === this.loop && this.raf !== null)
                     this.raf = requestAnimationFrame(step);
             }
         };
         this.raf = requestAnimationFrame(step);
     }
-    /**
-     * Size the canvas for a box of `size` CSS pixels. With overflow it is drawn
-     * bigger and shifted by a transform, which takes no layout space: to the page
-     * it is still a `size` square, however a stylesheet then scales it. The canvas
-     * takes no pointer events there: its empty margin would cover the neighbours'
-     * clicks. They go to the host underneath, which is the box.
-     */
     fit(size) {
         const r = this.webgl;
         if (this.opts.overflow === false)
@@ -256,13 +190,10 @@ export class ThreeActor {
     }
     draw() {
         const r = this.webgl;
-        // Lost, and the event not delivered yet: three throws drawing into it.
         if (!r || r.getContext().isContextLost())
             return;
         const bg = this.opts.background;
         if (bg != null && this.opts.overflow !== false) {
-            // The background is the box's, not the overflow's: clear everything to
-            // nothing, then paint just the box. GL counts y from the bottom.
             const size = this.opts.size ?? 240;
             r.autoClear = false;
             r.setClearColor(0x000000, 0);
@@ -275,20 +206,12 @@ export class ThreeActor {
         }
         r.render(this.scene, this.camera);
     }
-    /** The frame a renderer built after this one should start on. */
     carried() {
         const goal = this.svgRig?.goal ?? this.model?.goal;
         if (!goal)
             return {};
-        // A gesture is one-shot and was cut off; speech stops with its mouth shut.
         return { ...goal, gesture: null, viseme: 'rest', mouthOpen: 0 };
     }
-    /**
-     * The context is gone, for now or for good. With `fallback` on, the SVG rig
-     * covers for the hidden canvas; the canvas and its renderer stay, so a
-     * restore can bring 3D back. Nothing here makes a new context, so actors
-     * evicted by the page's limit cannot take each other's in turn.
-     */
     onContextLost() {
         const { host, webgl } = this;
         if (!host || !webgl)
@@ -296,7 +219,6 @@ export class ThreeActor {
         const error = new Error('WebGL context lost');
         if (this.opts.fallback === false)
             return this.opts.onFallback?.(error);
-        // A model still being dressed for a restore is no longer wanted.
         this.generation++;
         if (this.svgRig)
             return;
@@ -321,11 +243,6 @@ export class ThreeActor {
         });
         this.cutOff(pending, speech);
     }
-    /**
-     * The browser gave the context back: build a model again and, once it is
-     * dressed, take the stand-in down. With `fallback: false` there is nothing to
-     * do — the model never left, and three.js has restored its renderer.
-     */
     onContextRestored() {
         if (!this.cover)
             return;
@@ -343,7 +260,6 @@ export class ThreeActor {
         else
             show();
     }
-    /** Swap the SVG stand-in for `model`, on the frame the stand-in has reached. */
     uncover(model) {
         const { svgRig, cover, webgl } = this;
         if (!svgRig || !cover || !webgl)
@@ -367,7 +283,6 @@ export class ThreeActor {
         });
         this.cutOff(pending, speech);
     }
-    /** No WebGL: the SVG rig takes `target`, with the options they share and the frame so far. */
     mountFallback(target, error) {
         const { skin: _skin, background: _bg, maxPixelRatio: _dpr, random: _random, fallback: _fallback, overflow: _overflow, onFallback, ...shared } = this.opts;
         this.svgRig = new ActorRig(this.spec, {
@@ -384,11 +299,9 @@ export class ThreeActor {
         if (onFallback)
             this.emit(() => onFallback(error));
     }
-    /** What is drawing: `'webgl'`, `'svg'` (the no-WebGL fallback), or `null` before mount. */
     get backend() {
         return this.svgRig ? 'svg' : this.webgl ? 'webgl' : null;
     }
-    /** The model, once mounted: joints, face and the current frame. `null` under the SVG fallback. */
     get actor() {
         return this.model;
     }
@@ -404,13 +317,10 @@ export class ThreeActor {
     get paused() {
         return this.isPaused;
     }
-    /** As {@link ActorRig.effectAnchors}. */
     effectAnchors() {
         const { host, webgl, model, svgRig } = this;
-        // The stand-in draws inside a `display: contents` cover; the layer belongs on the host.
         if (svgRig) {
             const a = svgRig.effectAnchors();
-            // the model is told too, so a restored context does not come back posed
             return a && host ? { ...a, host, act: (pose) => { a.act?.(pose); model?.act(pose); } } : null;
         }
         const points = model?.facePoints();
@@ -423,7 +333,6 @@ export class ThreeActor {
         const side = over ? OVER.side : 0;
         const top = over ? OVER.top : 0;
         this.camera.updateMatrixWorld();
-        // World to the 200×200 art box, through the same camera that draws it.
         const project = (v) => {
             const p = v.clone().project(this.camera);
             return { x: ((p.x + 1) / 2) * span - side, y: ((1 - p.y) / 2) * span - top };
@@ -439,7 +348,6 @@ export class ThreeActor {
             fire: fire && project(fire),
             eyes: [project(left), project(right)],
             crown: project(crown),
-            // Looking at the viewer there is no sideways lean to follow: take `facing`.
             side: Math.abs(lean) > 6 ? (lean < 0 ? -1 : 1) : facing,
             away: ahead.z < mouth.z - 8,
             hidden: webgl.getContext().isContextLost(),
@@ -448,7 +356,6 @@ export class ThreeActor {
             act: (pose) => model.act(pose),
         };
     }
-    /** As {@link ActorRig.pause}. */
     pause() {
         this.isPaused = true;
         this.model?.pause();
@@ -459,7 +366,6 @@ export class ThreeActor {
         this.model?.resume();
         this.svgRig?.resume();
     }
-    /** As {@link ActorRig.setPoseSource}. */
     setPoseSource(source) {
         this.source = source;
         this.svgRig?.setPoseSource(source);
@@ -471,9 +377,6 @@ export class ThreeActor {
     }
     apply(frame) {
         frame = definedOnly(frame);
-        // A switch goes through `setCharacter` here, not only in the renderer
-        // below, so the 3D model is re-skinned and `spec` stays the one a later
-        // fallback mounts. An unknown name passes through and is reported there.
         const spec = frame.character !== this.spec.slug ? knownCharacter(frame.character) : null;
         if (spec)
             this.setCharacter(spec);
@@ -496,17 +399,12 @@ export class ThreeActor {
         else if (!this.destroyed)
             opts?.onEnd?.('skipped');
     }
-    /** As `ActorRig.stopGesture`. */
     stopGesture() {
         if (this.svgRig)
             this.svgRig.stopGesture();
         else
             this.model?.stopGesture();
     }
-    /**
-     * As `ActorRig.speak`. Before mount and after `destroy()` there is nothing to
-     * speak with: `done` resolves `stopped` and `onEnd` is not called.
-     */
     speak(input, options = {}) {
         if (this.svgRig)
             return this.svgRig.speak(input, options);
@@ -527,19 +425,16 @@ export class ThreeActor {
         this.spec = spec;
         this.svgRig?.setCharacter(spec);
         this.model?.setCharacter(spec);
-        // A model being dressed for a restore was built from the old spec.
         if (this.cover && !this.webgl.getContext().isContextLost())
             this.onContextRestored();
         else
             this.dress();
     }
-    /** Skin the current model with its 2D art, unless that is switched off. */
     dress() {
         const model = this.model;
         if (!model)
             return;
         const gen = ++this.generation;
-        // Hidden until dressed: the bare primitives are a stand-in, not a first frame.
         const object = model.object;
         const skin = this.skinFor(model, gen);
         if (!skin)
@@ -549,36 +444,27 @@ export class ThreeActor {
             if (gen !== this.generation || this.model !== model)
                 return;
             object.visible = true;
-            // A paused model gets no tick to pose what the skin has just added.
             model.refreshPose();
         });
     }
-    /** Start skinning `model`, or `null` when skins are off. Stale once `gen` is. */
     skinFor(model, gen) {
         const skin = this.opts.skin ?? true;
         if (skin === false)
             return null;
-        // A skin that fails to load leaves the primitives showing: degraded, not broken.
         return skinModel(model.parts, this.spec, skin === true ? {} : skin, () => gen === this.generation)
             .catch(() => { });
     }
-    /** Resize the canvas, in CSS pixels. The SVG fallback keeps its mount size. */
     resize(size) {
         this.opts.size = size;
         if (this.webgl)
             this.fit(size);
     }
-    /** Stop the loop, free GPU resources and remove the canvas. */
     destroy() {
         this.destroyed = true;
         this.early = {};
         this.isPaused = false;
         this.release();
     }
-    /**
-     * Take down whichever renderer is up. State is cleared before anything that
-     * can call back (`onEnd`), so a callback finds the actor already empty.
-     */
     release() {
         this.unwatchReduced?.();
         this.unwatchReduced = null;
@@ -594,14 +480,10 @@ export class ThreeActor {
             const canvas = webgl.domElement;
             const gl = webgl.getContext();
             const lost = gl.isContextLost();
-            // A context lost now can still come back, to a canvas nobody has; give
-            // it up again then, so it does not count against the page's limit.
             if (lost) {
                 canvas.addEventListener('webglcontextrestored', () => gl.getExtension('WEBGL_lose_context')?.loseContext(), { once: true });
             }
             webgl.dispose();
-            // dispose() keeps the context, which counts against the page's limit
-            // until the canvas is collected.
             if (!lost)
                 webgl.forceContextLoss();
             canvas.remove();

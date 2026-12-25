@@ -1,17 +1,3 @@
-/**
- * The performance clips: looping states, graded reactions and idle fidgets,
- * as data. `perform.ts` plays them; nothing here touches a DOM or three.js.
- *
- * Arms are authored as `up`: degrees the hand swings out and up (negative
- * brings it in across the body), the same number for both arms. `arm` says
- * what the 3D body does instead, where depth matters. `droop` is the ear or
- * antenna angle, positive down, mirrored per side.
- *
- * A loop's keys lie in [0, 1) and wrap; its key at 0 is also the pose held
- * under reduced motion, so it has to say what the state is on its own. A
- * one-shot starts and ends at rest.
- */
-/** The ten built-in characters. Anything else gets {@link DEFAULT_PERSONALITY}. */
 export const PERSONALITIES = {
     roozi: { tempo: 1, energy: 1, correct: 'hop', tryAgain: 'tilt' },
     ava: { tempo: 1.05, energy: 0.85, correct: 'clap', tryAgain: 'tilt' },
@@ -25,13 +11,9 @@ export const PERSONALITIES = {
     robo: { tempo: 0.9, energy: 1, correct: 'snap', tryAgain: 'reboot', ease: 'snap' },
 };
 export const DEFAULT_PERSONALITY = { tempo: 1, energy: 1, correct: 'hop', tryAgain: 'tilt' };
-// ── small builders ──────────────────────────────────────────────────────────
-/** `[at, value]` pairs for one property. */
 const k = (prop, ...pairs) => pairs.map(([at, v]) => ({ at, [prop]: v }));
-/** The same arm keys on both sides. */
 const both = (keys) => ({ nearArm: keys, farArm: keys });
 const wag = (n, deg) => Array.from({ length: n }, (_, i) => ({ at: (i + 1) / (n + 1), rot: i % 2 ? -deg : deg, rotY: i % 2 ? -deg * 2 : deg * 2 }));
-// 3D arm shapes. `stubby` is for flippers, which cannot reach across.
 const flipUp = { out: 135, lift: 16, slide: 32, stretch: 1.5 };
 const high = { out: 132, fwd: -24, lift: 6, slide: 7, stretch: 1.4, stubby: flipUp };
 const mid = { out: 80, fwd: 25, slide: 6, stretch: 1.15, stubby: { out: 90, lift: 7, slide: 30, stretch: 1.5 } };
@@ -54,7 +36,6 @@ const clapShut = {
 };
 const clapHigh = { reach: [56, 44, 22], stubby: flipUp };
 export const STATES = {
-    // Leaning in, head over, ears up, a hand by the ear; a slow "mm-hm".
     listening: {
         fadeIn: 0.35,
         fadeOut: 0.3,
@@ -78,12 +59,10 @@ export const STATES = {
             },
         },
     },
-    // Head the other way, eyes up, a hand to the chin, a tapping foot.
     thinking: {
         fadeIn: 0.45,
         fadeOut: 0.3,
         enter: { dur: 0.5, ch: { body: k('y', [0.4, 2]) } },
-        // the "got it" lift
         exit: { dur: 0.5, ch: { body: [{ at: 0.25, y: 2.5, sy: 0.97 }, { at: 0.6, y: -5, sy: 1.03 }], ears: k('droop', [0.6, -18]) } },
         loop: {
             dur: 4.8,
@@ -102,7 +81,6 @@ export const STATES = {
             },
         },
     },
-    // Beats: a nod and a hand on the stressed syllables, never metronomic.
     speaking: {
         fadeIn: 0.25,
         fadeOut: 0.35,
@@ -134,7 +112,6 @@ export const STATES = {
             },
         },
     },
-    // Looking one way, then the other, rocking on the heels.
     waiting: {
         fadeIn: 0.5,
         fadeOut: 0.3,
@@ -154,12 +131,10 @@ export const STATES = {
             },
         },
     },
-    // Sunk and breathing slowly, with one long sag and catch.
     sleeping: {
         fadeIn: 1.4,
         fadeOut: 0.3,
         enter: { dur: 1.2, ch: { body: k('sy', [0.4, 1.05]) } },
-        // waking with a start
         exit: { dur: 0.6, ch: { body: [{ at: 0.3, y: -7, sy: 1.05 }, { at: 0.65, y: 1.5, sy: 0.97 }], ears: k('droop', [0.3, -20]) } },
         loop: {
             dur: 6,
@@ -176,8 +151,6 @@ export const STATES = {
         },
     },
 };
-// ── reactions ───────────────────────────────────────────────────────────────
-// Small: a nod and no more. The feet stay down and the arms stay put.
 const smallCorrect = {
     dur: 0.8,
     still: 0.42,
@@ -188,12 +161,10 @@ const smallCorrect = {
         tail: wag(3, 14),
     },
 };
-/** Crouch, one hop, land. */
 const hopBody = (h) => [
     { at: 0.16, y: 5, sx: 1.08, sy: 0.9 }, { at: 0.38, y: -h, sx: 0.95, sy: 1.08 }, { at: 0.55, y: -h * 0.85 },
     { at: 0.72, y: 4, sx: 1.08, sy: 0.9 }, { at: 0.86, y: -2.5, sy: 1.02 },
 ];
-// Medium: one hop, both hands out to the sides at shoulder height.
 const mediumCorrect = {
     dur: 1.2,
     still: 0.42,
@@ -224,7 +195,6 @@ const BIG = {
             tail: wag(7, 18),
         },
     },
-    // Hands big and in front of the body: three claps, then both arms up.
     clap: {
         dur: 1.9,
         still: 0.42,
@@ -289,7 +259,6 @@ const BIG = {
             farArm: k('up', [0.34, 14], [0.56, 62], [0.76, 14]).map((p) => ({ ...p, arm: p.up > 30 ? mid : low })),
         },
     },
-    // Wings, not arms: it beats them and leaves the ground.
     flap: {
         dur: 1.9,
         still: 0.3,
@@ -308,7 +277,6 @@ const BIG = {
             farLeg: k('y', [0.3, -4], [0.66, -5]),
         },
     },
-    // Slow and grand: rise, open both wings, hold, fold.
     unfold: {
         dur: 2.1,
         still: 0.55,
@@ -319,7 +287,6 @@ const BIG = {
             tail: k('rot', [0.45, -18], [0.72, -22]),
         },
     },
-    // Wheels: a run to each side, leaning into it, then a hop.
     roll: {
         dur: 2,
         still: 0.68,
@@ -332,7 +299,6 @@ const BIG = {
             ears: k('droop', [0.24, -22], [0.34, 24], [0.5, -22], [0.58, 24], [0.7, -20], [0.83, 22]),
         },
     },
-    // Crisp: it moves in steps and holds each one.
     snap: {
         dur: 1.7,
         still: 0.55,
@@ -348,8 +314,6 @@ const BIG = {
         },
     },
 };
-// "Not yet" without a "no": no head shake, no frown, no slump that lasts. A
-// curious tip, then straight back up with a nod of "go on".
 const goOn = [{ at: 0.6, y: -1.5 }, { at: 0.7, y: 5, rotX: 12 }, { at: 0.8, y: 0 }, { at: 0.88, y: 3, rotX: 7 }];
 const TRY_AGAIN = {
     tilt: {
@@ -364,7 +328,6 @@ const TRY_AGAIN = {
             tail: [{ at: 0.3, rot: 12 }, ...wag(5, 12).filter((p) => p.at > 0.5)],
         },
     },
-    // For a body with no neck to tip: rock over, come back, bob.
     rock: {
         dur: 1.9,
         still: 0.28,
@@ -378,7 +341,6 @@ const TRY_AGAIN = {
             ears: k('droop', [0.24, -4], [0.62, -16]),
         },
     },
-    // Wheels: rolls back a little, has another run at it.
     roll: {
         dur: 1.9,
         still: 0.3,
@@ -390,7 +352,6 @@ const TRY_AGAIN = {
             ears: k('droop', [0.22, -6], [0.68, -24], [0.82, 8]),
         },
     },
-    // Antennae dip, then pop back up, then a thumbs-forward.
     reboot: {
         dur: 1.8,
         still: 0.3,
@@ -402,18 +363,13 @@ const TRY_AGAIN = {
         },
     },
 };
-// Boomi's wing: swung alone it is a sliver, so it is widened as it rises.
-// A raised wing swings off its shoulder, so it is tucked back against the body.
 const wing = (at, up, arm, wide = 1.9) => ({ at, up, arm, wide, grow: 1.15, tuck: up * 0.09 });
-// Robo's chin hand: well forward, or the big head swallows it.
 const robotChin = { reach: [18, 26, 42] };
-// Roozi's head is big and high: the paw has to come up and well forward, or out beside it.
 const rooziChin = { reach: [10, 24, 36] };
 const rooziEar = { out: 150, fwd: 20, lift: 8, slide: 12, stretch: 1.6 };
 const robotSide = { out: 140, fwd: 18, lift: 8, slide: 14, stretch: 1.45 };
 const robotFlex = { out: 95, fwd: 30, slide: 10, stretch: 1.3 };
 const ROOZI = {
-    // The open hand is the far one: the near one is lost against the tail.
     tryAgain: {
         dur: 2,
         still: 0.62,
@@ -426,7 +382,6 @@ const ROOZI = {
             tail: k('rot', [0.3, 12], [0.6, -10], [0.72, 10], [0.84, -8]),
         },
     },
-    // Far ear, far hand: the tail is on the other side.
     listening: {
         fade: 1.45,
         dur: 3,
@@ -453,7 +408,6 @@ const ROOZI = {
             tail: k('rot', [0, 22], [0.45, 26], [0.62, -12]),
         },
     },
-    // Quick and springy: it bounces on every beat.
     speaking: {
         fade: 1.45,
         dur: 2,
@@ -482,9 +436,7 @@ const ROOZI = {
         },
     },
 };
-// Robo holds its body upright and never squashes; the antennae do its feeling.
 const ROBO = {
-    // Antennae sweep like a receiver.
     listening: {
         fade: 1.45,
         dur: 2.4,
@@ -496,7 +448,6 @@ const ROBO = {
             ears: [{ at: 0, droop: -20, twist: -24 }, { at: 0.25, droop: -20, twist: 0 }, { at: 0.5, droop: -20, twist: 24 }, { at: 0.75, droop: -20, twist: 0 }],
         },
     },
-    // Computing: the head snaps side to side while the antennae wind.
     thinking: {
         fade: 1.45,
         dur: 3.6,
@@ -507,7 +458,6 @@ const ROBO = {
             ears: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875].map((at, i) => ({ at, twist: i % 2 ? 34 : -34 })),
         },
     },
-    // Semaphore: square arm shapes, one per beat.
     speaking: {
         fade: 1.45,
         dur: 2.2,
@@ -520,13 +470,11 @@ const ROBO = {
             ears: k('droop', [0, 0], [0.2, -24], [0.4, 14], [0.55, -24], [0.75, 14]),
         },
     },
-    // Scanning the room on its treads, a step at a time.
     waiting: {
         fade: 1.45,
         dur: 4,
         ch: {
             body: [{ at: 0, x: -14, rot: -6 }, { at: 0.18, x: -14, rot: -6 }, { at: 0.26 }, { at: 0.34, y: -9 }, { at: 0.42 }, { at: 0.5, x: 14, rot: 6 }, { at: 0.68, x: 14, rot: 6 }, { at: 0.76 }, { at: 0.84, y: -9 }, { at: 0.92 }],
-            // Taps its claws together while it has nothing to do.
             ...both([{ at: 0.2 }, { at: 0.3, up: 58, arm: mid, grow: 1.25 }, { at: 0.36, up: 34, arm: low }, { at: 0.42, up: 58, arm: mid, grow: 1.25 }, { at: 0.52 }, { at: 0.7 }, { at: 0.8, up: 58, arm: mid, grow: 1.25 }, { at: 0.86, up: 34, arm: low }, { at: 0.92, up: 58, arm: mid, grow: 1.25 }, { at: 0.99 }]),
             head: [{ at: 0, rot: -12, x: -7, rotY: -25 }, { at: 0.18, rot: -12, x: -7, rotY: -25 }, { at: 0.26 }, { at: 0.42 }, { at: 0.5, rot: 12, x: 7, rotY: 25 }, { at: 0.68, rot: 12, x: 7, rotY: 25 }, { at: 0.76 }, { at: 0.92 }],
             ears: [{ at: 0, twist: -30 }, { at: 0.18, twist: -30 }, { at: 0.26, twist: 0, droop: 22 }, { at: 0.42, droop: 22 }, { at: 0.5, twist: 30 }, { at: 0.68, twist: 30 }, { at: 0.76, droop: -24 }, { at: 0.92, droop: -24 }],
@@ -540,7 +488,6 @@ const ROBO = {
             ears: k('droop', [0.3, -22], [0.55, -22], [0.78, 4]),
         },
     },
-    // Arms square, like a weightlifter, held.
     medium: {
         dur: 1.3,
         still: 0.5,
@@ -552,7 +499,6 @@ const ROBO = {
             ears: k('droop', [0.3, -24], [0.48, 12], [0.66, -24]),
         },
     },
-    // Lift off: arms straight up, antennae spinning, head ticking side to side.
     big: {
         dur: 2,
         still: 0.55,
@@ -567,7 +513,6 @@ const ROBO = {
     },
 };
 const BOOMI = {
-    // The whole bird cocks to one side, a wing cupped by its ear tuft.
     listening: {
         fade: 1.9,
         dur: 3.6,
@@ -577,20 +522,16 @@ const BOOMI = {
             ears: k('droop', [0, -18], [0.6, 4], [0.72, -18]),
         },
     },
-    // Cocked the other way, wing tip under the beak.
     thinking: {
         fade: 1.45,
         dur: 4.6,
         ch: {
             body: k('rot', [0, -10], [0.45, -12], [0.62, -4], [0.85, -4]),
-            // The 2D wing art is a thin hook that never reads as a hand, so it stays
-            // by the side there. 3D takes `arm` and still brings the tip to the chin.
             nearArm: [{ at: 0, up: 0, arm: chin }],
             ears: [{ at: 0, droop: 6, twist: -10 }, { at: 0.45, droop: 16, twist: -16 }, { at: 0.62, droop: -18 }, { at: 0.85, droop: -18 }],
             nearLeg: [{ at: 0.1 }, { at: 0.15, y: -8 }, { at: 0.2 }, { at: 0.25, y: -8 }, { at: 0.3 }],
         },
     },
-    // Puffs up on each phrase and opens both wings.
     speaking: {
         fade: 1.7,
         dur: 2.6,
@@ -601,7 +542,6 @@ const BOOMI = {
             ears: k('droop', [0.16, -16], [0.34, 8], [0.6, -16], [0.8, 8]),
         },
     },
-    // A slow waddle from foot to foot, with a ruffle.
     waiting: {
         fade: 1.45,
         dur: 3.6,
@@ -616,7 +556,6 @@ const BOOMI = {
             farArm: [wing(0.7, 0, low, 1), wing(0.76, 55, low, 1.7), wing(0.82, 15, low, 1.3), wing(0.88, 50, low, 1.6), wing(0.95, 0, low, 1)],
         },
     },
-    // No neck: a small bow from the whole body.
     small: {
         dur: 0.9,
         still: 0.42,
@@ -625,7 +564,6 @@ const BOOMI = {
             ears: k('droop', [0.3, -20], [0.65, 8]),
         },
     },
-    // Two happy wingbeats and a little lift.
     medium: {
         dur: 1.3,
         still: 0.3,
@@ -637,7 +575,6 @@ const BOOMI = {
         },
     },
 };
-/** A shared clip with the 2D arm keys reshaped; the 3D `arm` shapes stay. */
 const rearm = (clip, shape) => {
     const ch = { ...clip.ch };
     for (const side of ['nearArm', 'farArm']) {
@@ -646,24 +583,17 @@ const rearm = (clip, shape) => {
     }
     return { ...clip, ch };
 };
-// Ava's arm is short: it has to be in front and drawn larger to reach her cheek.
 const AVA = {
     thinking: { ...rearm(STATES.thinking.loop, () => ({ up: -140, grow: 1.65 })), front: ['nearArm'] },
 };
-// Simorgh's wings are wide: raised like an arm they cover the beak, so they
-// open out to the sides.
 const clearOfFace = (key) => ((key.up ?? 0) > 30 ? { up: Math.min(45, key.up * 0.55), grow: 1.15, tuck: -14 } : {});
 const SIMORGH = {
-    // In 3D a wing brought to the chin is a flat patch over the belly, so it
-    // stays at the side; 2D keeps the shared pose.
     thinking: rearm(STATES.thinking.loop, () => ({ arm: { out: 55, fwd: 12 } })),
     medium: rearm(mediumCorrect, clearOfFace),
     tryAgain: rearm(TRY_AGAIN.tilt, clearOfFace),
 };
-// Boomi's biggest moment has to lift its wings higher than the medium one does.
 BOOMI.big = rearm(BIG.flap, (key) => {
     const up = (key.up ?? 0) > 30 ? 110 : (key.up ?? 0) > 0 ? 45 : key.up ?? 0;
-    // The wind-up key stays narrow, or the wing would pop to full width.
     return { up, wide: up > 0 ? 2.3 : 1.2, grow: up > 0 ? 1.25 : 1.1, tuck: up * 0.09 };
 });
 export const SIGNATURES = { ava: AVA, roozi: ROOZI, robo: ROBO, simorgh: SIMORGH, boomi: BOOMI };
@@ -675,9 +605,7 @@ export function reactionClip(name, size, p, slug = '') {
         return TRY_AGAIN[p.tryAgain];
     return size === 'small' ? smallCorrect : size === 'medium' ? mediumCorrect : BIG[p.correct];
 }
-/** A state's loop for this character: its own, or the shared one. */
 export const stateLoop = (name, slug = '') => SIGNATURES[slug]?.[name] ?? STATES[name].loop;
-/** Level 1: small and frequent. Level 2: after a while, bigger. */
 export const FIDGETS = {
     1: [
         { name: 'glance', gaze: { x: 0.6, y: 0 }, clip: { dur: 1.6, ch: { head: [{ at: 0.25, rot: 5, x: 2, rotY: 3 }, { at: 0.72, rot: 5, x: 2, rotY: 3 }] } } },

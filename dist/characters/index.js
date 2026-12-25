@@ -1,42 +1,16 @@
 import { eyes, brows } from '../draw.js';
-/**
- * The character roster. Each spec renders illustration-grade "premium flat"
- * art — form gradients + a core-shadow overlay for volume, rim light, sculpted
- * eyes, blush and secondary detail — and exposes the rig hooks
- * (`.iris`, `.browsG`, `#mouthG`). Core-shadow gradient ids are namespaced per
- * character so multiple characters can share one document.
- */
-/**
- * Roozi — the reference implementation of the articulated rig. Its art is split
- * into {@link RigLayers} with a pivot per layer, so the rig rotates limbs
- * instead of re-rendering them. The remaining roster still returns flat `art`
- * and keeps working unchanged; see the layer table in the README.
- *
- * A fox has no arms in the original drawing, so the arm layers are newly drawn
- * here rather than extracted — that is the real cost of articulation, and it is
- * per character.
- */
 export const roozi = {
     slug: 'roozi', name: 'Roozi', role: 'Words',
     eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#f7902f', browColor: '#8a3a12',
-    // A fox runs. The forelegs sit in the arm slots and would satisfy the
-    // wingbeat's structural check, so `fly` is withheld here rather than by
-    // geometry.
     gaits: ['walk'],
-    // A fox is mostly ears and tail — give both more travel than the shared preset.
     posture: {
         sad: { ears: 34, tail: 10 },
         sleepy: { ears: 20, tail: 10 },
-        // Chin-up and surprised stretch up and back; less of it keeps the ears in frame.
         surprised: { spine: -5, headDrop: -2 },
         proud: { spine: -4, sink: -3, headDrop: -3 },
         excited: { ears: -22, tail: -34 },
         happy: { ears: -12, tail: -22 },
     },
-    // Read off the layers below: same pivots, same centres and radii, plus the
-    // depth the drawing implies. The head is a 42-radius ball at (100, 78), so
-    // face depths are where its surface is: eyes at (±17, −4) sit at z≈34, the
-    // brow line 20 higher at z≈29, and the mouth on the muzzle's front at z≈41.
     body3d: {
         layers: {
             tail: {
@@ -93,7 +67,6 @@ export const roozi = {
                 pivot: [100, 112, 0],
                 parts: [
                     { shape: 'sphere', at: [100, 78, 0], size: [42, 40, 38], color: '#fb9a3e' },
-                    // cheek ruffs, pointing out and down like the drawing's tufts
                     { shape: 'cone', at: [58, 88, 6], size: [9, 22, 8], rot: [0, 0, -128], color: '#fb9a3e' },
                     { shape: 'cone', at: [142, 88, 6], size: [9, 22, 8], rot: [0, 0, 128], color: '#fb9a3e' },
                     { shape: 'sphere', at: [100, 95, 28], size: [24, 16, 14], color: '#fff6ea' },
@@ -135,8 +108,6 @@ export const roozi = {
                     art: `<path d="M150 150c30-4 40-32 32-54-16 18-26 22-46 32z" fill="url(#fxT)"/>` +
                         `<path d="M172 108c-6 14-16 22-30 25l9 15c16-6 24-22 21-40z" fill="url(#fxC)" opacity=".92"/>`,
                 },
-                // Newly drawn: the original fox had no arms. Flat darker fill on the far
-                // side reads as depth without a second gradient.
                 farArm: {
                     origin: [62, 126],
                     art: `<path d="M62 126 q-10 14 -12 28" stroke="#cf5f0e" stroke-width="13" stroke-linecap="round" fill="none"/>` +
@@ -192,41 +163,16 @@ export const roozi = {
         };
     },
 };
-/**
- * Ava — a girl: head, hair and a dress. Converted third, after Roozi and Boomi.
- *
- * Structurally she breaks from both:
- *
- * - **No legs.** They are under the dress, and a walking girl in a long dress
- *   is drawn with a swinging hem, not with visible feet. `walk` therefore
- *   cannot be phase-driven for her and correctly falls back to the CSS body
- *   animation — the first converted character to use that path.
- * - **Arms are newly drawn**, like Roozi's. The far arm paints behind the dress
- *   and the near arm in front, which the layer paint order already handles.
- * - **She keeps a head layer.** Her neck is hidden by hair, but head and dress
- *   are two distinct forms meeting on a determinate line at y≈140, so the pivot
- *   is measured, not invented. That is the distinction the authoring rule is
- *   drawing; see the note on {@link RigLayers}.
- * - **No ears, no tail.** The shared presets still compute `ears` and `tail`
- *   droop; both land on nothing.
- */
 export const ava = {
     slug: 'ava', name: 'Ava', role: 'Conversation',
     eyes: { x: [86, 114], y: 90, r: 10 }, lidColor: '#f4c39c', browColor: '#5b3826',
-    // Legs are under the dress, so there is nothing to swing: `walk` has no leg
-    // layers and takes the CSS fallback either way. Only the float is driven.
     gaits: ['fly'],
-    // No ears and no tail to droop, so sadness has to live in the spine and the
-    // shoulders instead — more spine than the shared preset gives.
     posture: {
         sad: { spine: 6, sink: 3, headDrop: 6, arms: 16 },
         sleepy: { spine: 3, sink: 5, headTilt: 14, arms: 10 },
         excited: { arms: -18 },
         happy: { arms: -8 },
     },
-    // Read off the layers below. The head is a 45-radius ball at (100, 90), so
-    // the eyes at (±14, 0) sit at z≈38, the brows 16 higher at z≈35 and the
-    // mouth 22 lower at z≈35. The pigtails hang just behind the head's sides.
     body3d: {
         layers: {
             farArm: {
@@ -263,11 +209,9 @@ export const ava = {
             },
             head: {
                 pivot: [100, 140, 0],
-                // The back of her head is hair, not the face's outline colour.
                 back: `<circle cx="100" cy="88" r="47" fill="url(#avHair)"/>`,
                 parts: [
                     { shape: 'sphere', at: [100, 90, 0], size: [45, 45, 40], color: '#f9d6b8' },
-                    // the hair cap, a shell over the back and top of the head
                     { shape: 'sphere', at: [100, 84, -6], size: [47, 44, 40], color: '#52321f' },
                     { shape: 'sphere', at: [72, 64, 34], size: [8, 8, 3], color: '#ffcf4d' },
                     { shape: 'sphere', at: [76, 104, 34], size: [7, 4.6, 1.2], rot: [0, -28, 0], color: '#fb7aa8', flat: true, opacity: 0.6, noOutline: true },
@@ -299,15 +243,12 @@ export const ava = {
                 shadow: {
                     art: `<ellipse cx="100" cy="188" rx="44" ry="7" fill="#000" opacity=".10"/>`,
                 },
-                // Newly drawn: the original ava had no arms. The far one is flat and
-                // duller, which reads as depth without a second gradient.
                 farArm: {
                     origin: [88, 150],
                     art: `<path d="M88 150 q-14 14 -16 28" stroke="#d13f83" stroke-width="11" stroke-linecap="round" fill="none"/>` +
                         `<ellipse cx="72" cy="180" rx="6.5" ry="5.5" fill="#e0b089"/>`,
                 },
                 torso: {
-                    // The hips, where the dress meets the body — a spine bend pivots here.
                     origin: [100, 176],
                     art: `<path d="M64 190c0-28 14-46 36-46s36 18 36 46z" fill="url(#avSh)"/>` +
                         `<path d="M64 190c0-28 14-46 36-46 -12 6 -18 24 -18 46z" fill="#000" opacity=".08"/>` +
@@ -320,23 +261,12 @@ export const ava = {
                     art: `<path d="M112 150 q14 14 16 28" stroke="url(#avSh)" stroke-width="11" stroke-linecap="round" fill="none"/>` +
                         `<ellipse cx="128" cy="180" rx="6.5" ry="5.5" fill="url(#avS)"/>`,
                 },
-                // Pigtails, one per side. Each bunch circle overlaps the head disc
-                // (cx100 cy90 r45), so — same rule as Khersi's ears — the pivot is the
-                // chord midpoint of that overlap, not the bunch's own centre (which
-                // would be a no-op to rotate about) and not an eyeballed guess. These
-                // reuse the earL/earR slots: ava has no ears drawn, so the slot that
-                // nests "a thing attached to the side of the head, painted just
-                // before it" was free.
-                //   earChordMidpoint({cx:58,cy:89,r:13.5}, {cx:100,cy:90,r:45})
-                //     → [57.07, 88.98], rounded to [57, 89]
                 earL: {
                     origin: [57, 89],
                     art: `<circle cx="58" cy="89" r="13.5" fill="url(#avHair)"/>` +
                         `<path d="M50 82 C 34 92, 32 112, 42 130 C 34 142, 36 158, 48 170 C 44 176, 48 182, 56 182 C 62 176, 58 168, 62 160 C 52 148, 52 132, 62 118 C 54 106, 56 92, 66 84 C 60 80, 54 80, 50 82 Z" fill="url(#avHair)"/>` +
                         `<ellipse cx="55" cy="85" rx="5" ry="3.5" fill="#fff" opacity=".18"/>`,
                 },
-                //   earChordMidpoint({cx:142,cy:89,r:13.5}, {cx:100,cy:90,r:45})
-                //     → mirror of earL → [143, 89]
                 earR: {
                     origin: [143, 89],
                     art: `<circle cx="142" cy="89" r="13.5" fill="url(#avHair)"/>` +
@@ -344,8 +274,6 @@ export const ava = {
                         `<ellipse cx="145" cy="85" rx="5" ry="3.5" fill="#fff" opacity=".18"/>`,
                 },
                 head: {
-                    // Where the head meets the dress. Hair hides the neck, but the join is
-                    // a real line between two forms, so this pivot is measured.
                     origin: [100, 140],
                     art: `<circle cx="100" cy="90" r="45" fill="url(#avS)"/>
       <path d="M55 92c0-30 20-50 45-50s45 20 45 50c0-10-7-17-12-19 2 6 2 11 0 15-4-13-14-22-33-22s-29 9-33 22c-2-4-2-9 0-15-5 2-12 9-12 19z" fill="url(#avHair)"/>
@@ -362,30 +290,10 @@ export const ava = {
         };
     },
 };
-/**
- * Pashmak — a two-lobe fluffball: a head sphere sitting on a body sphere, with ear
- * tufts and a curl of tail. What it breaks:
- *
- * - **No arms and no legs.** The side strokes are whiskers, not limbs, and the
- *   body meets the ground directly. So *neither* gait can be phase-driven and
- *   pashmak is the first character on the CSS fallback path for both walk and
- *   fly — ava only exercised the walk half of that branch.
- * - **The head/body line is a silhouette notch, not an edge.** The two lobes
- *   overlap and their gradients are near neighbours, so nothing is *drawn* at
- *   the joint. It is still measured, not invented: the lobe boundaries cross at
- *   y≈113.5, which is where the outline visibly pinches. See the authoring rule.
- * - **Ears and tail both exist**, so unlike boomi and ava the shared posture
- *   preset reaches every channel it has except `arms`.
- */
 export const pashmak = {
     slug: 'pashmak', name: 'Pashmak', role: 'Stories',
     eyes: { x: [80, 116], y: 76, r: 11 }, lidColor: '#c9d5e4', browColor: '#5a6b80',
-    // Neither legs nor wings: nothing to phase-drive, both gaits fall back to the
-    // CSS body animation. Declared empty rather than omitted, so it reads as a
-    // decision and not an oversight.
     gaits: [],
-    // A ball of fluff has no spine to speak of, so the shared preset's lean reads
-    // as the whole character toppling. Ears and tail carry it instead.
     posture: {
         sad: { spine: 4, sink: 4, ears: 34, tail: 18 },
         sleepy: { spine: 2, sink: 7, ears: 20 },
@@ -393,9 +301,6 @@ export const pashmak = {
         surprised: { spine: -3, ears: -22, headDrop: -2 },
         proud: { spine: -4, sink: -3, headDrop: -2 },
     },
-    // Read off the layers below. The head is a 43-radius ball at (98, 80): the
-    // eyes at (−18/+18, −4) sit at z≈34 and the brows 16 higher at z≈29; the
-    // mouth is on the muzzle's front, z≈37.
     body3d: {
         layers: {
             tail: {
@@ -427,7 +332,6 @@ export const pashmak = {
                 pivot: [98, 114, 0],
                 parts: [
                     { shape: 'sphere', at: [98, 80, 0], size: [43, 41, 38], color: '#c9d5e4' },
-                    // cheek tufts, out and down like the drawing's
                     { shape: 'cone', at: [56, 88, 6], size: [9, 22, 8], rot: [0, 0, -120], color: '#c9d5e4' },
                     { shape: 'cone', at: [140, 88, 6], size: [9, 22, 8], rot: [0, 0, 120], color: '#c9d5e4' },
                     { shape: 'sphere', at: [98, 94, 26], size: [22, 15, 13], color: '#f6f9fc' },
@@ -460,7 +364,6 @@ export const pashmak = {
             art: '',
             layers: {
                 shadow: { art: `<ellipse cx="98" cy="188" rx="50" ry="8" fill="#000" opacity=".10"/>` },
-                // The curl of tail, pivoting where it leaves the body's right edge.
                 tail: {
                     origin: [146, 154],
                     art: `<path d="M150 156c30-2 44-28 33-50-10 20-24 27-44 30z" fill="url(#pkB)"/>`,
@@ -469,9 +372,6 @@ export const pashmak = {
                     origin: [98, 176],
                     art: `<ellipse cx="98" cy="142" rx="45" ry="36" fill="url(#pkB)"/><ellipse cx="98" cy="152" rx="28" ry="20" fill="url(#pkC)"/><ellipse cx="98" cy="142" rx="45" ry="36" fill="url(#pkCo)"/>`,
                 },
-                // Each tuft pivots at the midpoint of its own base, so an ear droop
-                // hinges where the tuft meets the skull rather than sweeping the point
-                // through it.
                 earL: {
                     origin: [77, 45],
                     art: `<path d="M62 52 L54 12 L92 38 Z" fill="url(#pkH)"/><path d="M66 46 L61 22 L84 40 Z" fill="url(#pkEar)"/>`,
@@ -480,9 +380,6 @@ export const pashmak = {
                     origin: [119, 45],
                     art: `<path d="M134 52 L142 12 L104 38 Z" fill="url(#pkH)"/><path d="M130 46 L135 22 L112 40 Z" fill="url(#pkEar)"/>`,
                 },
-                // y=113.5 is where the head lobe and the body lobe cross — the pinch in
-                // the outline. Rounded to 114; the whiskers ride the head because they
-                // grow out of the muzzle.
                 head: {
                     origin: [98, 114],
                     art: `<circle cx="98" cy="80" r="43" fill="url(#pkH)"/>
@@ -504,70 +401,20 @@ export const pashmak = {
         };
     },
 };
-/**
- * Laki — a turtle, and the first character whose head belongs *behind* its body.
- * What it breaks:
- *
- * - **Head under the shell.** The rim at y≈78 is the hardest joint on the
- *   roster — a real edge with a real colour change — so the pivot is not in
- *   doubt. But the head was drawn *over* the shell, so rotating about that rim
- *   slid the disc across the shell face instead of craning out from under it.
- *   The shell therefore lives in `torsoFront`, which paints after the head.
- * - **Four legs into two leg slots.** The front flippers map to
- *   `nearLeg`/`farLeg` and the back flippers to `nearArm`/`farArm`. That is not
- *   a fudge: the walk table swings each arm opposite the leg on its own side,
- *   which is exactly the diagonal a quadruped trots on.
- * - **Consequently it is `fly`-drivable**, structurally, because it has
- *   "arms". Nothing should ever ask a turtle to fly — see the note in the port
- *   report about `canDrive` being structural rather than intentional.
- */
 export const laki = {
     slug: 'laki', name: 'Laki', role: 'Review',
     eyes: { x: [90, 110], y: 48, r: 9 }, lidColor: '#84e6a0', browColor: '#188a3e',
-    // Walk only. The back flippers occupy the arm slots — which is right, they
-    // are what the walk swings — so `canDrive('fly')` is structurally true. A
-    // tortoise does not fly, so `fly` is simply not declared.
     gaits: ['walk'],
-    // The shell does not bend, so spine lean has to stay small or the whole
-    // character tips over. Sadness is carried by the head withdrawing into it.
     posture: {
-        // headDrop is boxed in from *both* sides here, which is unique on the roster
-        // and is the price of the head tucking behind the shell:
-        //   +  drops the mouth under the rim mid-sentence (the widest open viseme
-        //      already reaches cy+9, and only ~3 units of clearance remain)
-        //   -  lifts the head clear of the rim and detaches it from the body
-        // The measured window is about [-3, 0]. Withdrawal is expressed with `sink`,
-        // which lowers the whole turtle instead. Both walls have tests.
         sad: { spine: 3, sink: 6, headDrop: 0 },
         sleepy: { spine: 2, sink: 7, headDrop: 0, headTilt: 10 },
         excited: { spine: -2, sink: -3, headDrop: -2 },
         surprised: { spine: -3, sink: -2, headDrop: -2 },
         thinking: { spine: 1, headTilt: 12 },
-        // The shared presets put proud at headDrop -5 and shy at +4, and both
-        // walk straight out of the measured window above — the seam tests caught
-        // each of them. Pulled inside it here; the lift and the withdrawal are
-        // carried by `sink` instead, which the shell cannot clip.
         proud: { headDrop: -3, sink: -5 },
         shy: { headDrop: 2, sink: 3 },
     },
-    // A nod travels 6.5 units down, and the window above allows 2.8 — Laki would
-    // nod its mouth in under the shell rim. It nods with its whole body instead,
-    // which the shell moves with. Measured, not assumed; there is a test.
-    //
-    // `nuzzle` joins it for the same reason and was caught the same way: the
-    // suite measured -0.10 clearance at t=0.421, so a nuzzling Laki presses its
-    // mouth into the rim. Leaning the whole shell into the hand is also the
-    // better read for a tortoise — it is what a tortoise would actually do.
-    //
-    // `sneeze` is the same wall (-1.03 at t=0.512). `cheer`, `highfive` and
-    // `stretch` are the other kind: a flipper is short and sits behind the shell,
-    // so raising it hides it. The whole turtle rises instead.
     gestureFallback: ['nod', 'nuzzle', 'sneeze', 'cheer', 'highfive', 'stretch', 'peek'],
-    // Read off the layers below. The head pokes out ahead of the shell, so it is
-    // centred 14 forward: a 30-radius ball at (100, 52, 14) puts the eyes at
-    // z≈38, the brows at z≈34 and the mouth at z≈38. The back flippers (the arm
-    // slots) sit behind the shell and the front ones (the leg slots) ahead of it.
-    // The torso carrier draws nothing in 2D, so it has no parts here either.
     body3d: {
         layers: {
             farArm: { pivot: [60, 150, -16], parts: [{ shape: 'sphere', at: [52, 156, -16], size: [13, 10, 10], color: '#6ad98c' }] },
@@ -585,7 +432,6 @@ export const laki = {
             },
             torsoFront: {
                 pivot: [100, 142, 0],
-                // A shell is a deep dome, not the shallow lens a 66-tall drawing inflates to.
                 depth: 46,
                 parts: [
                     { shape: 'sphere', at: [100, 134, 0], size: [62, 58, 46], color: '#1fa94f' },
@@ -615,16 +461,10 @@ export const laki = {
             art: '',
             layers: {
                 shadow: { art: `<ellipse cx="100" cy="182" rx="70" ry="8" fill="#000" opacity=".11"/>` },
-                // Back flippers. They swing opposite the front flipper on the same side,
-                // which is the diagonal a quadruped actually trots on.
                 farArm: { origin: [60, 150], art: `<ellipse cx="52" cy="156" rx="13" ry="10" fill="url(#lkH)"/>` },
                 nearArm: { origin: [140, 150], art: `<ellipse cx="148" cy="156" rx="13" ry="10" fill="url(#lkH)"/>` },
-                // Front flippers, pivoting where each meets the shell rather than at its
-                // own centre, so a step hinges at the shoulder.
                 farLeg: { origin: [82, 160], art: `<ellipse cx="74" cy="166" rx="13" ry="10" fill="url(#lkH)"/>` },
                 nearLeg: { origin: [118, 160], art: `<ellipse cx="126" cy="166" rx="13" ry="10" fill="url(#lkH)"/>` },
-                // The torso carrier holds the spine pivot but draws nothing: all of the
-                // shell art is in `torsoFront` so it paints over the head.
                 torso: { origin: [100, 142], art: '' },
                 head: {
                     origin: [100, 78],
@@ -634,8 +474,6 @@ export const laki = {
       <ellipse cx="82" cy="58" rx="5" ry="3.4" fill="#fb6f92" opacity=".55"/><ellipse cx="118" cy="58" rx="5" ry="3.4" fill="#fb6f92" opacity=".55"/>
       <g id="mouthG"></g>`,
                 },
-                // The shell, painted last inside the torso so the neck disappears under
-                // the rim at every head angle instead of riding across the shell face.
                 torsoFront: {
                     origin: [100, 142],
                     art: `<path d="M38 142c0-40 28-66 62-66s62 26 62 66z" fill="url(#lkSh)"/>
@@ -648,59 +486,21 @@ export const laki = {
         };
     },
 };
-/**
- * Tondpa — the fifth character on the articulated rig. What it adds to the
- * roster:
- *
- * - **A determinate seam with no visible line.** The head circle crosses the
- *   body ellipse at y≈121.1 (±21.1 wide, an 11-unit-deep overlap lens), so the
- *   pivot is measured, not argued. But both forms carry the *same* `tpB` fill,
- *   so the seam is invisible at rest and an ordering or range error would not
- *   show up by eye — only as a gap opening at a posture extreme. Hence the
- *   swept guard below rather than a rest-pose check.
- * - **Feet, not legs.** The two pads at (80,178) and (120,178) are the only
- *   leg art: flat ovals half-tucked under the body with no drawn leg and no
- *   hip anywhere to measure. A pivot at the pad's own attachment gives a
- *   3-unit wobble, not a stride; a pivot deep inside the body mass would be
- *   invented, which is exactly what the authoring rule forbids. So there is no
- *   `farLeg`/`nearLeg`, and `walk` falls back — permanently, like Ava's legs
- *   under her dress. The name is an irony the drawing does not support.
- * - **Nothing arm-shaped at all**, so unlike Laki there is no `fly` leak to
- *   withhold; `canDrive('fly')` is already structurally false.
- * - **Ears that are most of the silhouette.** They get the largest droop on the
- *   roster, and they pivot at their base *inside* the head disc, so the base
- *   stays hidden however far the tip swings.
- */
 export const tondpa = {
-    // Long ears set close together: less swing, or a landing throws one across the other.
     motion: { secondary: { layers: { earL: { limit: 9 }, earR: { limit: 9 } } } },
     slug: 'tondpa', name: 'Tondpa', role: 'Games',
     eyes: { x: [84, 116], y: 82, r: 11 }, lidColor: '#e4eaf1', browColor: '#8a93a8',
-    // Neither gait is phase-driven, and not by default: the feet are pads with no
-    // joint (see above) and there is no arm art of any kind. Both take the CSS
-    // fallback and always will.
     gaits: [],
-    // A rabbit is ears. They carry nearly all of the silhouette, so they get the
-    // widest travel on the roster while the spine — a round crouched barrel —
-    // gets very little. `headDrop` is bounded above by the seam: see the swept
-    // measurement in the port report.
     posture: {
         sad: { spine: 4, sink: 5, ears: 44, headDrop: 2 },
         sleepy: { spine: 3, sink: 6, ears: 28, headTilt: 12, headDrop: 2 },
         excited: { spine: -3, sink: -2, ears: -4, headDrop: -2 },
         surprised: { spine: -4, ears: -10, headDrop: -3 },
         thinking: { spine: 1, ears: 14, headTilt: 10 },
-        // proud's shared -5 headDrop pulls Tondpa's head clear of its body: the
-        // measured seam overlap falls to 95 against a floor of 120. Halved, and the
-        // chin-up read is carried by `sink` and the ears instead.
         proud: { headDrop: -2, sink: -5, ears: -8 },
-        // The shared perk tips the ears inward, and these two sit close enough to cross.
         happy: { spine: -2, headDrop: -1, ears: -3, tail: -14, arms: -4 },
         encouraging: { spine: -3, headDrop: -2, ears: -3, tail: -18, arms: -8 },
     },
-    // Read off the layers below. The head is a 41-radius ball at (100, 86): the
-    // eyes at (±16, −4) sit at z≈34, the brows 16 higher at z≈29 and the mouth
-    // 24 lower at z≈30. The ears rise from inside the head, a little behind it.
     body3d: {
         layers: {
             torso: {
@@ -759,7 +559,6 @@ export const tondpa = {
             art: '',
             layers: {
                 shadow: { art: `<ellipse cx="100" cy="188" rx="48" ry="8" fill="#000" opacity=".10"/>` },
-                // The foot pads live here, not in leg layers — they are body, not joint.
                 torso: {
                     origin: [100, 176],
                     art: `<ellipse cx="100" cy="150" rx="40" ry="34" fill="url(#tpB)"/>` +
@@ -768,12 +567,6 @@ export const tondpa = {
                         `<ellipse cx="80" cy="178" rx="13" ry="8" fill="url(#tpB)"/>` +
                         `<ellipse cx="120" cy="178" rx="13" ry="8" fill="url(#tpB)"/>`,
                 },
-                // Each ear pivots at its base (y≈58), which sits *inside* the head disc
-                // — the disc reaches y≈48 at that x — so the base is occluded at every
-                // droop angle and only the tip travels. The two ears are now grouped
-                // per side rather than outer-pair-then-inner-pair as in the flat art;
-                // they do not overlap each other (x 70..92 vs 108..130), so the paint
-                // order between them cannot matter.
                 earL: {
                     origin: [84, 58],
                     art: `<path d="M78 60 C70 20 78 8 84 8 C92 8 92 30 90 58 Z" fill="url(#tpB)"/>` +
@@ -784,10 +577,6 @@ export const tondpa = {
                     art: `<path d="M122 60 C130 20 122 8 116 8 C108 8 108 30 110 58 Z" fill="url(#tpB)"/>` +
                         `<path d="M120 56 C126 26 120 16 116 16 C111 16 111 34 113 55 Z" fill="url(#tpEar)"/>`,
                 },
-                // Pivot at the measured head/body crossing, y≈121.1 — not at the disc
-                // centre, which would swing the whole head off the shoulders. The cheek
-                // puffs ride the head: they are drawn past the disc edge on purpose and
-                // are part of the head silhouette, so they must rotate with it.
                 head: {
                     origin: [100, 121],
                     art: `<circle cx="100" cy="86" r="41" fill="url(#tpB)"/>` +
@@ -807,55 +596,17 @@ export const tondpa = {
         };
     },
 };
-/**
- * Boomi — the second character on the articulated rig, chosen because it breaks
- * roozi's assumptions rather than confirming them:
- *
- * - **No head/torso split, and so no `head` layer at all.** An owl's head *is*
- *   its body: one barrel from talons to tufts, with no line anywhere that the
- *   head could be said to pivot about. The facial mass (discs, eyes, brows,
- *   beak) is drawn straight onto `lyr-torso`, and posture's `headDrop`/
- *   `headTilt` land on nothing — the same dead end as `tail` droop here. The
- *   nod boomi does have is a whole-body lean, which is what an owl does.
- * - **No tail.** The `tail` layer is simply absent, and the shared posture
- *   preset's tail channel lands on nothing.
- * - **Wings, not arms.** They map onto `farArm`/`nearArm` because that is what
- *   the rig drives. The legacy `.wingL`/`.wingR` wrappers are *dropped* here:
- *   nesting them inside a layer made both `.loco-fly .wingL` and
- *   `.loco-fly .lyr-farArm` match, flapping the wing twice about two different
- *   pivots. Converting a character migrates it to the layer classes; an
- *   unconverted flier would keep the old hooks and the old rules (none remain
- *   in the roster as of v1.3.0 — Simorgh, the last one, converted then too;
- *   see its own docstring below).
- * - **Eyes are r=15, the roster's largest**, with facial discs behind them that
- *   deliberately do *not* scale with the widen transform (see below).
- */
 export const boomi = {
     slug: 'boomi', name: 'Boomi', role: 'Letters',
     eyes: { x: [80, 120], y: 84, r: 15 }, lidColor: '#d4ddff', browColor: '#4a4bb0',
-    // Both, and both really driven: the talons are drawn legs at [84,176]/[116,176],
-    // not an arm-shaped slot that happens to satisfy the walk's structural check.
-    // An owl on the ground walks; withholding it here would have cost a working,
-    // conformance-tested gait for no anatomical reason.
     gaits: ['fly', 'walk'],
-    // An owl is a stiff round barrel: very little spine travel, no tail, and all
-    // the silhouette expression carried by the ear tufts and the head swivel.
     posture: {
-        // No head channels here: boomi has no head layer, so headDrop/headTilt have
-        // nothing to land on. The shared presets still compute them; they simply go
-        // nowhere, the same way tail droop does. Tuning them would be a lie.
         sad: { spine: 4, sink: 2, ears: 30 },
         sleepy: { spine: 2, sink: 5, ears: 18 },
         excited: { ears: -24 },
         happy: { ears: -12 },
         thinking: { headTilt: 10, ears: 6 },
     },
-    // Read off the layers below. There is no head: the face rides the torso, a
-    // 50×58 egg at (100, 118), 42 deep. The eye discs stand on it at z≈30 and
-    // the beak at z≈41; the brows sit at the egg's top edge, where it has
-    // almost no depth left. Wings fold at the sides, the far one behind. The
-    // drawn wing is a thin crescent, which inflates to a wire once it is raised,
-    // so 3D inflates a broad one of its own (`art`), feather tips and all.
     body3d: {
         layers: {
             farArm: {
@@ -863,7 +614,6 @@ export const boomi = {
                 depth: 10,
                 art: `<path d="M60 102 C42 100 28 118 30 137 C31 145 34 151 38 156 Q40 150 45 151 Q46 159 53 160 Q53 153 59 153 C63 143 67 126 66 114 C66 107 64 103 60 102z" fill="#3a30b0"/>` +
                     `<path d="M54 112 Q40 122 37 142 M59 122 Q50 133 49 147" fill="none" stroke="#6a70e0" stroke-width="3" stroke-linecap="round"/>`,
-                // A capsule, so that its far end, the hand a gesture aims, is the drawn tip.
                 parts: [{ shape: 'capsule', at: [50, 130, -8], size: [13, 44, 10], rot: [0, 0, 15], color: '#3a30b0' }],
             },
             farLeg: {
@@ -925,27 +675,16 @@ export const boomi = {
                 shadow: {
                     art: `<ellipse cx="100" cy="186" rx="50" ry="8" fill="#000" opacity=".11"/>`,
                 },
-                // The pivot now comes from `origin` rather than the hardcoded 50px/150px
-                // in RIG_CSS's `.wingL`/`.wingR` rules, so it is finally per-character.
                 farArm: {
                     origin: [56, 108],
                     art: `<path d="M50 104 q-12 30 8 52 q-16 -8 -20 -30 q-2 -16 12 -22z" fill="#3a30b0"/>`,
                 },
                 farLeg: { origin: [84, 176], art: talon(84) },
-                // No head layer: an owl is one barrel from talons to tufts, with no neck
-                // to pivot about, so the face is drawn straight onto the torso and rides
-                // it. See the authoring rule in CharacterSpec — a head layer with an
-                // invented pivot would turn every character's `headDrop` into a
-                // different gesture.
                 torso: {
                     origin: [100, 172],
                     art: `<ellipse cx="100" cy="118" rx="50" ry="58" fill="url(#bmB)"/>` +
                         `<ellipse cx="100" cy="130" rx="31" ry="40" fill="url(#bmBe)"/>` +
                         `<ellipse cx="100" cy="118" rx="50" ry="58" fill="url(#bmCo)"/>` +
-                        // The facial discs are feathering, not eyelids: they stay put while
-                        // the eye widens inside them. Wrapping them in `.eyeG` would scale
-                        // them too — the hook is generic enough to do that, and it is the
-                        // wrong call here.
                         `<circle cx="80" cy="84" r="26" fill="url(#bmD)"/><circle cx="120" cy="84" r="26" fill="url(#bmD)"/>` +
                         `<circle cx="80" cy="84" r="26" fill="none" stroke="#b9c4f5" stroke-width="1.5"/>` +
                         `<circle cx="120" cy="84" r="26" fill="none" stroke="#b9c4f5" stroke-width="1.5"/>` +
@@ -964,40 +703,10 @@ export const boomi = {
         };
     },
 };
-/**
- * Khersi — the last character onto the articulated rig, and the first whose seam
- * is genuinely *visible*:
- *
- * - **A seam you can see.** The head is `khHh` and the body is `khB` — two
- *   different gradients, unlike Tondpa and Pashmak where head and body share one
- *   fill and only the silhouette carries the join. The crossing is at y≈120.65
- *   (±25.5 wide, a 15-unit-deep lens), so an ordering error or an over-wide
- *   `headDrop` would show as a visible tonal edge in the wrong place rather
- *   than as nothing at all. That makes Khersi the roster's canary for the head
- *   layer: it is the one character where the eye is a real check.
- * - **Ear pivots measured off two-circle geometry.** Each ear disc is centred
- *   *outside* the head (49.52 from the head centre, r 43), so there is no
- *   "attach at the ear's base" point to read off. The pivot is the midpoint of
- *   the head/ear intersection chord — [72.43, 56.81] and [127.57, 56.81] — which
- *   is measured, not chosen, and is where the ear visually emerges from the
- *   skull.
- * - **Feet, not legs; and no arms at all.** The pads at (78,178) and (122,178)
- *   are the same case as Tondpa's: flat ovals in the body's own `khB`, no drawn
- *   leg, no hip to measure. There is no arm art anywhere. So neither gait is
- *   drivable and neither is declared.
- */
 export const khersi = {
     slug: 'khersi', name: 'Khersi', role: 'Math',
     eyes: { x: [84, 116], y: 80, r: 10.5 }, lidColor: '#c79f63', browColor: '#6a4526',
-    // No legs beyond the pads and no arms of any kind, so `canDrive` is false for
-    // both gaits before the declaration is even consulted. Declared empty anyway,
-    // so the decision is on the page rather than implied by an omission.
     gaits: [],
-    // The character whose role *is* the emotions, so the silhouette does more work
-    // here than anywhere else: the widest spine travel on the roster, because a
-    // soft round bear can genuinely slump, paired with the *narrowest* ear travel
-    // of any eared character — small round ears set flat against the skull cannot
-    // swing like Tondpa's without leaving the head.
     posture: {
         sad: { spine: 10, sink: 5, ears: 22, headDrop: 4 },
         sleepy: { spine: 5, sink: 7, ears: 14, headTilt: 13, headDrop: 3 },
@@ -1006,9 +715,6 @@ export const khersi = {
         thinking: { spine: 3, headTilt: 14, ears: 6 },
         love: { spine: -1, headTilt: 10, ears: -8 },
     },
-    // Read off the layers below. The head is a 43-radius ball at (100, 86): the
-    // eyes at (±16, −6) sit at z≈35 and the brows 16 higher at z≈29; the mouth
-    // is on the muzzle's front, z≈36. The round ears sit at the head's rim.
     body3d: {
         layers: {
             torso: {
@@ -1076,10 +782,6 @@ export const khersi = {
                         `<ellipse cx="78" cy="178" rx="13" ry="8" fill="url(#khB)"/>` +
                         `<ellipse cx="122" cy="178" rx="13" ry="8" fill="url(#khB)"/>`,
                 },
-                // Pivot at the head/ear chord midpoint (see the note above). The ears
-                // now paint after the body art instead of before it, because the rig
-                // nests them under the head — harmless here, since they end at y≈68 and
-                // the body starts at y≈114, so the two never overlap.
                 earL: {
                     origin: [72, 57],
                     art: `<circle cx="66" cy="50" r="18" fill="url(#khEar)"/>` +
@@ -1108,66 +810,10 @@ export const khersi = {
         };
     },
 };
-/**
- * Simorgh — the last unconverted character, and the one most likely to need to
- * point, wave and nuzzle, since it is the app's guide. Converting it follows
- * Boomi's playbook (owl → phoenix, wings map to `farArm`/`nearArm`, the legacy
- * `.wingL`/`.wingR` hooks are dropped) with two decisions of its own:
- *
- * - **The three crest feathers stay inside `head`**, painted before the head
- *   circle exactly as before. They are not `earL`/`earR`: there are three
- *   feathers, not a mirrored pair, and forcing a pair onto them would be the
- *   same invented-pivot mistake the authoring rule on `LayerName` warns
- *   against. Keeping them inside one layer's art string preserves their paint
- *   order, so the picture does not change.
- * - **The tail is its own layer**, not baked into `torso` — five feathers
- *   fanned out behind the body, the closest thing on the roster to Laki's
- *   shell in that it reads as a single ornamental mass, but one that a
- *   `tail`-driven posture (sad droop, excited perk) can now actually reach.
- *   Its pivot is `[100, 132]`: not the visual centroid of the five ellipses
- *   (≈`[100, 158]`, which sits only 18–28 units from the torso pivot below —
- *   see the note on that number), but level with the wing pivots at `cy=132`,
- *   reading the tail as rooted at the same shoulder line the wings root from,
- *   which the art supports (the two outer feathers' own major axes project
- *   back toward `x≈100, y≈132–136` — see the working in the plan doc, not
- *   reproduced here since ellipses don't carry a drawn base the way a path
- *   does).
- * - **The feet move from the end of the flat art string into `torso`.** In
- *   the old unlayered art they painted *after* the face because they were
- *   simply last in the string; nothing made that order meaningful. They sit
- *   at y 180–205 and the head circle ends at y 122, so the two never overlap
- *   and folding the feet into `torso` (paint order: shadow → tail → farArm →
- *   torso → nearArm → head) changes nothing visible.
- * - **One real visual change, same as Boomi's: `nearArm` now paints after
- *   `torso`.** The right wing moves from behind the body to in front of it —
- *   that is what near/far means, and it is a correction, not a regression,
- *   but `npm run sheet` is where to actually look at it.
- * - **Why the tail pivot is not the feathers' own centroid.** `pet.ts` reads
- *   `back` off `torso.origin` and `tail` off `tail.origin` directly, and
- *   `pet.test.mjs` guards a 40-unit floor between every pair of zones on every
- *   character (Charkhi's 44-unit head/back pair is the tightest on the roster
- *   today). `torso.origin` sits at `[100, 176]`, the same near-the-feet hip
- *   pivot every other character's spine lean uses; a tail pivot at the
- *   feathers' own centroid would land 18–28 units away from that, inside the
- *   guard's floor. `[100, 132]` was chosen for the shoulder-line reading
- *   above, and it happens to also clear the guard by a comfortable margin
- *   (44 units from `torso`, 56 from the head zone) — the geometry did not
- *   need bending to pass the test, but the test is what caught the naive
- *   choice before it shipped.
- */
 export const simorgh = {
     slug: 'simorgh', name: 'Simorgh', role: 'Guide',
     eyes: { x: [80, 120], y: 76, r: 11 }, lidColor: '#fbb26a', browColor: '#b45309',
-    // `nearArm`/`farArm` satisfy `GAITS.fly.requires`, so this is no longer the
-    // CSS fallback — it is phase-driven like Boomi. No `walk`: there is still no
-    // `farLeg`/`nearLeg` layer (a phoenix does not walk in this rig), so that
-    // gait keeps taking the CSS body animation, unchanged from before.
     gaits: ['fly'],
-    // Read off the layers below. The head is a 42-radius ball at (100, 80): the
-    // eyes at (±20, −4) sit at z≈33, the brows 22 higher at z≈27 and the beak
-    // 20 lower at z≈34. The tail fans out behind the body and the crest
-    // feathers rise from the back of the crown.
-    // The long crest and tail leave the frame at the shared preset's extremes.
     posture: {
         sad: { spine: 6, tail: 10 },
         sleepy: { sink: 4, tail: 6 },
@@ -1283,66 +929,10 @@ export const simorgh = {
         };
     },
 };
-/**
- * Charkhi — the roster's first vehicle, and its first character with no `head`,
- * no `farLeg`/`nearLeg`, and no `farArm`/`nearArm` at all.
- *
- * - **No head layer, for a mechanical reason instead of a biological one.**
- *   The body is one continuous moulded form, bumper to roof, with no
- *   determinate line anywhere that could be called where a "head" would meet
- *   a "body" — the same conclusion as Boomi, arrived at from a car's shape
- *   rather than an owl's. The face sits straight on `torso`.
- * - **No leg layers.** The wheels are structurally the right count and
- *   position to tempt a `farLeg`/`nearLeg` mapping, but `walk`'s ±20°
- *   oscillating swing table is the wrong motion for something that should
- *   spin continuously about a fixed axle — the same "structurally capable,
- *   semantically wrong" trap `gaits` exists to block (Laki's flippers-in-arm-
- *   slots is the precedent). So the wheels are static art baked into `torso`,
- *   not a layer: nothing about them independently rotates relative to the
- *   body in this version, and a layer for a joint that does not move is the
- *   thing the head/torso rule already forbids, applied to a limb instead.
- * - **`earL`/`earR` reused for twin roof antennas**, not side mirrors — a
- *   folded-in mirror does not read as broken (real mirrors fold), so it is a
- *   bad stand-in for the ears/pigtails "did this come loose" check. An
- *   antenna is a clean structural match: `ears` is documented on
- *   `PostureSpec` as "ear / antenna / tuft angle", and this is that case.
- * - **Pivots measured off Boomi's headless convention, not Ava's/Khersi's.**
- *   Each antenna's `origin` is the literal on-curve vertex where the roofline
- *   path already ends: `[58, 80]` is the endpoint of the body path's left
- *   roof-shoulder cubic, `[142, 80]` the mirror point on the right — read
- *   directly off the drawn body, the same way Boomi's tuft origins are read
- *   off its head-triangle paths. The chord-midpoint technique Ava/Khersi use is
- *   specifically for a feature whose own centre sits *outside* the parent
- *   silhouette with no drawn base to read a pivot from; an antenna's base
- *   root is drawn exactly on the roofline, so that case does not apply here.
- * - **A new collision class: clipping in, not pulling out.** Because the
- *   antenna's root is pinned to the roofline vertex it rotates about, it
- *   cannot pull free of the body by construction — the same reason Boomi's
- *   tufts carry no penetration guard in the test suite. What *can* happen at
- *   extreme droop is the opposite: the stalk swings back down far enough that
- *   its tip crosses under the roofline it grows from. `charkhiAntennaClip` in
- *   `tools/lib/probes.mjs` measures this against the real roof cubics (the
- *   same technique `lakiRimY` uses for Laki's shell rim), swept across every
- *   emotion at every intensity; the measured worst case is recorded in
- *   `tools/baselines/geometry.json` rather than guessed.
- */
 export const charkhi = {
     slug: 'charkhi', name: 'Charkhi', role: 'Roads',
     eyes: { x: [76, 124], y: 104, r: 13 }, lidColor: '#e1f5fe', browColor: '#2a2a2a',
-    // No leg or arm layers exist, so `walk`/`fly` are structurally impossible —
-    // `canDrive` is false for both before the declaration is even read. `roll`
-    // is different: it drives `root`/`torso` only, which every character has,
-    // so it is declared here. It is a chassis bob on the suspension, not the
-    // wheels spinning — the wheels are still static art baked into `torso` (see
-    // the class doc above), unchanged by this. See `ROLL_PHASES` in
-    // `locomotion.ts` for why that is the honest scope of this gait for now.
     gaits: ['roll'],
-    // A car body barely leans (small spine travel) and the antennas are rigid
-    // wire, not fur, so they get noticeably less travel than the shared
-    // preset — the same "narrower than default" call Khersi makes for stiff
-    // round ears, applied here because the material is rigid rather than soft.
-    // No headTilt/headDrop/tail/arms: there is nothing on this character for
-    // those channels to land on, the same dead end Boomi's headDrop reaches.
     posture: {
         sad: { spine: 2, sink: 1, ears: 18 },
         sleepy: { spine: 1, sink: 2, ears: 10 },
@@ -1351,12 +941,6 @@ export const charkhi = {
         thinking: { ears: 6 },
         surprised: { ears: -16 },
     },
-    // Motion-engine tuning. Wire with a ball on the end whips fast and stiff,
-    // not slow and floppy like fur, so the antenna springs are higher and
-    // looser. The lag `limit` is measured, not picked: past ~13.9° on top of
-    // the sad posture the stalk dips within 1 unit of the roofline (the same
-    // floor the posture guard uses), so 10° keeps 1.09 of margin — see
-    // `test/motion.test.mjs`. A car body barely pitches forward on the road.
     motion: {
         secondary: {
             layers: {
@@ -1366,10 +950,6 @@ export const charkhi = {
         },
         body: { lean: { roll: 2 } },
     },
-    // Read off the layers below. No head: the face rides the torso, a 70×50
-    // body at (100, 122), 40 deep, with the windscreen standing 24 proud of its
-    // middle. The eyes on the windscreen sit at z≈39, the brows at z≈36 and the
-    // mouth on the bumper at z≈37. The wheels face the viewer, as drawn.
     body3d: {
         layers: {
             torso: {
@@ -1427,10 +1007,6 @@ export const charkhi = {
                 torso: {
                     origin: [100, 148],
                     art: 
-                    // The body silhouette. `charkhiAntennaClip` in probes.mjs evaluates the
-                    // second and third `C` segments below directly (the left roof-shoulder
-                    // ending at [58,80] and the apex running to [142,80]) rather than an
-                    // approximation, so this path is the ground truth for that guard too.
                     `<path d="M40 168 C30 168 26 150 30 128 C33 108 42 92 58 80 C72 68 128 68 142 80 ` +
                         `C158 92 167 108 170 128 C174 150 170 168 160 168 Z" fill="url(#chB)"/>` +
                         wheel(62) + wheel(138) +
@@ -1448,39 +1024,10 @@ export const charkhi = {
         };
     },
 };
-/**
- * Robo — a small helper robot: a boxy head with a glass face screen on a drawn
- * neck, a body with a chest light, two jointed arms, and a wheeled base. It is
- * the roster's first machine with a face *and* limbs, so it answers the
- * authoring questions differently from Charkhi:
- *
- * - **A `head` layer, because there is a neck.** The neck is a separate drawn
- *   form (torso art) and the head box sits on it, so the head/body line is the
- *   head box's bottom edge at y=102 — measured off the drawing, the same kind
- *   of answer Ava's collar gives. The neck runs from y=90 to y=112, so it
- *   stays tucked under the head across the posture `headDrop` range in both
- *   directions instead of showing a gap.
- * - **Arm layers on drawn shoulder bolts.** Each arm's `origin` is the centre
- *   of the bolt circle drawn on the body side, `[60, 122]` and `[140, 122]`.
- *   The arms are real joints that swing, so wave/point/clap/shrug use them
- *   rather than falling back to the body.
- * - **`earL`/`earR` reused for twin antennas**, as Charkhi does: `ears` on
- *   `PostureSpec` is documented as "ear / antenna / tuft angle". Each root is
- *   an on-curve point of the head path's flat top edge (`H` from x=72 to
- *   x=128 at y=36), `[82, 36]` and `[118, 36]`. Because the stalks stand up
- *   from a flat edge, it would take a droop near 90° before a tip crossed back
- *   under the edge, far past the posture range below.
- * - **`roll` only.** The base is a wheel housing, static art in `torso` like
- *   Charkhi's wheels. The arms make `fly` structurally drivable, but a robot
- *   flapping its arms to hover is the "structurally capable, semantically
- *   wrong" case `gaits` exists for, so it is not declared.
- */
 export const robo = {
     slug: 'robo', name: 'Robo', role: 'Questions',
     eyes: { x: [80, 120], y: 68, r: 11 }, lidColor: '#e0f7fa', browColor: '#1e1b4b',
     gaits: ['roll'],
-    // Metal does not slump much, so spine travel stays small and the feeling
-    // lives in the head, the antennas and the arms instead.
     posture: {
         proud: { headDrop: -3 },
         sad: { spine: 3, sink: 1, headDrop: 4, ears: 16, arms: 14 },
@@ -1490,10 +1037,6 @@ export const robo = {
         thinking: { headTilt: -6, ears: 6 },
         surprised: { ears: -16, arms: -10 },
     },
-    // Read off the layers below. The head is a rounded box, so the face is a
-    // nearly flat screen: its centre is put far behind it (z −100), which keeps
-    // the features looking straight out. The screen's front is at z≈27, so the
-    // eyes, brows and mouth sit at z 28.
     body3d: {
         layers: {
             farArm: {
@@ -1576,7 +1119,6 @@ export const robo = {
                 shadow: { art: `<ellipse cx="100" cy="188" rx="46" ry="7" fill="#000" opacity=".11"/>` },
                 farArm: { origin: [60, 122], art: arm(60, -1, '#6366f1') },
                 torso: {
-                    // Where the body sits on the wheel housing; a spine lean pivots here.
                     origin: [100, 162],
                     art: `<rect x="70" y="160" width="60" height="22" rx="11" fill="#312e81"/>` +
                         `<circle cx="84" cy="171" r="4" fill="#a5b4fc"/><circle cx="100" cy="171" r="4" fill="#a5b4fc"/><circle cx="116" cy="171" r="4" fill="#a5b4fc"/>` +
@@ -1593,7 +1135,6 @@ export const robo = {
                 earL: { origin: [82, 36], art: antenna(82, 76) },
                 earR: { origin: [118, 36], art: antenna(118, 124) },
                 head: {
-                    // The bottom edge of the head box, where it sits on the drawn neck.
                     origin: [100, 102],
                     art: `<circle cx="48" cy="70" r="7" fill="#4338ca"/><circle cx="152" cy="70" r="7" fill="#4338ca"/>` +
                         `<path d="${head}" fill="url(#rbB)"/>` +
@@ -1609,22 +1150,7 @@ export const robo = {
         };
     },
 };
-/**
- * `role` reconciled against KoodakBook's `kit.tsx` module hosting, 2026-09.
- * The two used to disagree (Pashmak `Sounds` hosting stories, Laki
- * `Counting` hosting review, Tondpa `Colours` hosting games,
- * Khersi `Emotions` hosting math) — two independent taxonomies for the
- * same fact, drifted apart. `role` is not read by the app anywhere (grep
- * confirms it), so the app's module assignment is the one that actually
- * matters; `role` now just describes it. Charkhi's `Roads` is
- * unchanged and unmapped in `kit.tsx` on purpose — it is not a module host,
- * it is meant for the home screen's journey-path illustration (see the
- * KoodakBook redesign plan doc), which is a placement decision, not a role
- * one.
- */
-/** The built-in roster, keyed by slug. */
 export const CHARACTERS = {
     roozi, ava, pashmak, laki, tondpa, boomi, khersi, simorgh, charkhi, robo,
 };
-/** `CHARACTERS`' own keys, so the roster list can never drift from the registry it lists. */
 export const CHARACTER_SLUGS = /* @__PURE__ */ Object.keys(CHARACTERS);

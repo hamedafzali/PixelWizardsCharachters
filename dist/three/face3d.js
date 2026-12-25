@@ -1,11 +1,3 @@
-/**
- * The emotion half of the 3D face: the same mouth, lids, closed eyes, hearts
- * and marks the 2D art draws, as flat meshes laid on the head.
- *
- * Nothing is re-described here. The mouth is `drawMouth`'s own markup and the
- * marks are `faceMark`'s, turned into triangles, so a change to a 2D shape
- * changes the 3D one. Neutral keeps the model's own mouth.
- */
 import * as THREE from 'three';
 import { faceMark } from '../draw.js';
 import { drawMouth, mouthSize } from '../render.js';
@@ -13,9 +5,7 @@ import { VISEMES } from '../visemes.js';
 import { resolveEmotion } from '../emotions.js';
 import { GROUND_Y } from './build.js';
 const INK = '#2a1a12';
-/** longest triangle edge, art units: short enough to follow a head's curve */
 const EDGE = 3;
-/** The subset of path data the face art uses: M L Q C Z, and relative q t. */
 function subpaths(d) {
     const out = [];
     let cur = [];
@@ -63,7 +53,6 @@ const oval = (cx, cy, rx, ry) => Array.from({ length: 28 }, (_, i) => {
     const a = (i / 28) * Math.PI * 2;
     return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
 });
-/** Face markup → shapes, in paint order. */
 export function shapesOf(svg) {
     const out = [];
     for (const [, tag, body] of svg.matchAll(/<(path|ellipse|circle)\b([^>]*)>/g)) {
@@ -85,14 +74,12 @@ export function shapesOf(svg) {
     }
     return out;
 }
-/** Triangles for a filled polygon. */
 function fill(points) {
     const pts = points.map((p) => new THREE.Vector2(p[0], p[1]));
     if (pts.length > 1 && pts[0].distanceTo(pts[pts.length - 1]) < 1e-6)
         pts.pop();
     return THREE.ShapeUtils.triangulateShape(pts, []).flatMap((t) => t.map((i) => points[i]));
 }
-/** Triangles for a round-capped, round-joined stroke. */
 function stroke(points, width) {
     const out = [];
     const r = width / 2;
@@ -133,7 +120,6 @@ function subdivide(tri) {
         walk(tri[i], tri[i + 1], tri[i + 2], 0);
     return out;
 }
-/** A group whose meshes are replaced only when what they show changes. */
 class Decal {
     constructor(name, parent, owner) {
         this.owner = owner;
@@ -180,9 +166,7 @@ export class Expression3D {
     constructor(built, spec) {
         this.built = built;
         this.spec = spec;
-        /** art-space depth of the head's surface at (x, y); set when the model is skinned */
         this.surface = null;
-        /** applied to every new mesh: the skin's depth bias */
         this.dress = null;
         const face = built.face;
         const head = face.mouth.node.parent;
@@ -196,14 +180,12 @@ export class Expression3D {
                 d.clear();
         });
     }
-    /** Follow the skinned head instead of the plane the mouth sits on. */
     drape(surface, dress) {
         this.surface = surface;
         this.dress = dress;
         for (const d of [this.mouth, this.mark, ...this.eyes])
             d.reset();
     }
-    /** Art (x, y) on the head, `lift` above it, in the head joint's frame. */
     onHead(x, y, lift) {
         const b = this.spec.body3d;
         const pivot = b.layers[b.face.layer].pivot;
@@ -211,13 +193,11 @@ export class Expression3D {
         if (this.surface)
             z = this.surface(x, y);
         else {
-            // Unskinned: the plane tangent to the head where the mouth is.
             const node = this.built.face.mouth.node;
             const n = new THREE.Vector3(0, 0, 1).applyQuaternion(node.quaternion);
             const m = b.face.mouth;
             z = m.z - (n.x * (x - m.x) - n.y * (y - m.y)) / Math.max(0.3, n.z);
         }
-        // A part's y is measured from the ground up, the pivot's from the top down.
         return [x - 100 - (pivot[0] - 100), GROUND_Y - y - (GROUND_Y - pivot[1]), z + lift - pivot[2]];
     }
     update(frame, e, speaking, blinking = false, posed = false) {
@@ -228,8 +208,6 @@ export class Expression3D {
     }
     updateMouth(frame, e, k, speaking, posed) {
         const m = this.built.face.mouth;
-        // The model's own mouth is only for a neutral face at rest. Talking, it
-        // would be a round hole where the SVG rig draws a smiling mouth.
         const own = e.mouth !== 'soft' || speaking || (posed && (frame.mouthOpen > 0 || frame.viseme !== 'rest'));
         if (m.beak)
             m.beak.upper.visible = m.beak.lower.visible = !own;
@@ -241,7 +219,6 @@ export class Expression3D {
         const art = this.art;
         const size = mouthSize(this.spec);
         const svg = drawMouth(art, VISEMES[frame.viseme], frame.mouthOpen, { mouth: e.mouth, intensity: k, speaking, size });
-        // A beak stands out of the face: a dome, highest in the middle.
         const bulge = (x) => (art.beak ? 9 * Math.max(0, 1 - ((x - art.cx) / (15 * size)) ** 2) : 0);
         this.mouth.set(svg, () => shapesOf(svg), (x, y, order) => this.onHead(x, y, 1 + bulge(x) + order * 0.2));
     }
@@ -252,17 +229,14 @@ export class Expression3D {
             const look = style === 'wink' ? (i === 1 ? 'joy' : 'open')
                 : style === 'half' ? (i === 1 ? 'heavy' : 'open')
                     : style;
-            // A blink is the 2D one: a lid over the eye with the closed curve on it.
             const lidded = blinking && look !== 'joy' && look !== 'content' && look !== 'heart';
             const replaced = lidded || look === 'joy' || look === 'content' || look === 'heart';
             const fx = this.eyes[i];
-            // Closed and heart eyes replace the eyeball; a blink must not squash them.
             if (replaced)
                 eye.node.scale.y = eye.node.scale.x * squint;
             for (const c of eye.node.children) {
                 if (c === fx.group)
                     continue;
-                // Catchlights go with the lids over them in a heavy eye.
                 const hide = replaced || (look === 'heavy' && c !== eye.iris && c.position.z > r * 0.55 && c.scale.x < r * 0.5);
                 if (hide && c.visible) {
                     c.visible = false;
@@ -276,7 +250,6 @@ export class Expression3D {
             const iris = look === 'wide' ? 0.6 / 0.82 : look === 'star' ? 0.98 / 0.82 : 1;
             eye.iris.scale.set(iris, iris, 1);
             const drawn = replaced || look === 'star' || look === 'heavy' || look === 'sad' || look === 'low' || look === 'side';
-            // Eye space: origin at the eye's centre, y down as in the art.
             fx.set(lidded ? 'blink' : drawn ? look : '', () => lidded
                 ? [...shapesOf(`<ellipse cx="0" cy="0" rx="${r * 1.3}" ry="${r * 1.5}" fill="${this.spec.lidColor}"/>`),
                     ...eyeShapes('content', i, r, Math.abs(x2 - x1), this.spec.lidColor)]
@@ -285,7 +258,6 @@ export class Expression3D {
     }
     updateMark(mark) {
         const { x: [x1, x2], y, r } = this.spec.eyes;
-        // Blush and tears are on the skin; the rest are symbols beside the head.
         const skin = mark === 'blush' || mark === 'tear';
         const svg = faceMark(mark, x1, x2, y, r);
         const symbolZ = skin ? 0 : this.onHead((x1 + x2) / 2, y, 0)[2] * 0.6;
@@ -295,7 +267,6 @@ export class Expression3D {
         }, !skin);
     }
 }
-/** The closed, heart and lidded eyes of `eyes()`, about the eye's own centre. */
 function eyeShapes(look, i, r, gap, lidColor) {
     if (look === 'joy' || look === 'content') {
         const d = look === 'joy' ? -1 : 1;
@@ -312,7 +283,6 @@ function eyeShapes(look, i, r, gap, lidColor) {
     const [down, slant] = look === 'heavy' ? [0.56, 0] : look === 'sad' ? [0.3, 0.22] : look === 'low' ? [0.24, 0.06] : [0.2, -0.06];
     const edge = -r * 1.28 + down * r * 2.56;
     const tilt = slant * r * 2.2 * (i === 0 ? 1 : -1);
-    // The 2D lid is a curve clipped to the eye; here the clip is done by hand.
     const lid = [];
     const line = [];
     const rx = r * 1.14;
@@ -323,7 +293,6 @@ function eyeShapes(look, i, r, gap, lidColor) {
         const y = (1 - t) ** 2 * (edge + tilt / 2) + 2 * t * (1 - t) * (edge - r * 0.12) + t * t * (edge - tilt / 2);
         const bottom = Math.max(-half, Math.min(half, y));
         lid.push([x, bottom]);
-        // Stroke only where the lid's edge is inside the eye, as the clip does.
         if (Math.abs(y) < half * 0.98)
             line.push([x, bottom]);
     }

@@ -1,20 +1,4 @@
 const INK = '#2a1a12';
-/**
- * Sculpted eye pair — the single biggest appeal lever. A white sclera + a
- * gradient iris/pupil that the rig can translate (gaze) + fixed corneal
- * catchlights + an upper-lid shadow + a lower lid that rises for a squint.
- *
- * Rig hooks: each eye is a `<g class="eyeG">` the rig scales for widen; inside
- * it each iris is a `<g class="iris" data-r="R">` the rig translates, and the
- * lower lid carries `.lidLo`. `squint`/`wide` are 0..1 (already scaled by
- * emotion intensity by the caller).
- *
- * **All geometry is drawn at the unscaled radius `r`.** Widen is a transform on
- * the wrapper, never baked into the drawn shapes — that is what lets the rig
- * retarget it live from interpolated intensity without a re-render, and keeps
- * the lid and the sclera locked to each other by construction rather than by
- * two formulas that have to be kept in agreement.
- */
 export function eyes(x1, x2, y, r, irisId, squint = 0, wide = 0, style = 'open') {
     const s = eyeWidenScale(wide);
     const one = (cx, i) => {
@@ -23,8 +7,6 @@ export function eyes(x1, x2, y, r, irisId, squint = 0, wide = 0, style = 'open')
                 : style;
         const shut = look === 'joy' || look === 'content';
         const id = `cl${Math.round(cx)}_${Math.round(y)}`;
-        // Emitted so a static render (contact sheet, SSR, no rig attached) still
-        // shows a widened eye; the rig overwrites it every tick once mounted.
         const tf = s === 1 ? '' : ` transform="${eyeWidenTransform(cx, y, s)}"`;
         const open = `<g class="eyeG" data-cx="${cx}" data-cy="${y}"${tf}${shut ? ' data-shut="1"' : ''}>`;
         if (shut) {
@@ -41,7 +23,6 @@ export function eyes(x1, x2, y, r, irisId, squint = 0, wide = 0, style = 'open')
                 `<circle cx="${cx - k * 0.45}" cy="${y - k * 0.4}" r="${r * 0.28}" fill="#fff"/><g class="iris" data-r="${r}"></g></g>`);
         }
         const iris = look === 'wide' ? 0.6 : look === 'star' ? 0.98 : 0.82;
-        // upper lid: how far down it comes, and how much lower its outer end sits
         const lid = look === 'heavy' ? [0.56, 0] : look === 'sad' ? [0.3, 0.22] : look === 'low' ? [0.24, 0.06] : look === 'side' ? [0.2, -0.06] : null;
         let upper = '';
         if (lid) {
@@ -63,9 +44,6 @@ export function eyes(x1, x2, y, r, irisId, squint = 0, wide = 0, style = 'open')
             `<g class="iris" data-r="${r}"><circle cx="${cx}" cy="${y}" r="${r * iris}" fill="url(#${irisId})"/>` +
             `<circle cx="${cx}" cy="${y + r * 0.05}" r="${r * iris * 0.58}" fill="#140c05"/></g>` +
             `<ellipse cx="${cx}" cy="${y - r * 1.02}" rx="${r * 1.32}" ry="${r * 0.82}" fill="#2a1e12" opacity="0.15"/>` +
-            // `data-lr` carries the unscaled eye radius so the rig can recompute
-            // this lid live. Squint closes it; widen *retracts* it, which is what
-            // widening an eye physically is.
             `<ellipse class="lidLo" data-lr="${r}" cx="${cx}" cy="${y + r * 1.32}" rx="${r * 1.32}" ry="${eyeLidRy(r, squint, wide)}" fill="var(--lidfill)"/>` +
             upper +
             `</g>` +
@@ -78,19 +56,9 @@ export function eyes(x1, x2, y, r, irisId, squint = 0, wide = 0, style = 'open')
     };
     return one(x1, 0) + one(x2, 1);
 }
-/**
- * The three bits of eye geometry that depend on intensity, shared by the static
- * renderer and the live rig hook so the two can never disagree.
- */
 export const eyeWidenScale = (wide) => 1 + wide * 0.12;
-/** Scale-about-centre transform string for widening the eye by `s` (from `eyeWidenScale`) around `(cx, cy)`. */
 export const eyeWidenTransform = (cx, cy, s) => `translate(${cx} ${cy}) scale(${s.toFixed(4)}) translate(${-cx} ${-cy})`;
-/** The lower lid's ry: shrinks with squint, grows with wide, never below 0. */
 export const eyeLidRy = (r, squint, wide) => Math.max(0, r * (0.5 + squint - wide * 0.35));
-/**
- * Brow poses as `[inner, outer, arch]`, art units, positive = up. `[left, right]`
- * eye. Inner lower than outer reads as anger, so no preset does that.
- */
 export const BROW_POSES = {
     idle: [[0, 0, 2], [0, 0, 2]],
     happy: [[3, 2, 4], [3, 2, 4]],
@@ -104,10 +72,6 @@ export const BROW_POSES = {
     proud: [[5, 5, 1], [5, 5, 1]],
     shy: [[5, -1, 1], [5, -1, 1]],
 };
-/**
- * Eyebrow pair, wrapped in a single `<g class="browsG">` the rig can translate
- * for the independent `browRaise` channel.
- */
 export function brows(x1, x2, y, browKey, color) {
     const w = 9;
     const one = (cx, i) => {
@@ -118,10 +82,8 @@ export function brows(x1, x2, y, browKey, color) {
     };
     return `<g class="browsG">${one(x1, 0)}${one(x2, 1)}</g>`;
 }
-/** The cartoon mark beside the face, in the face's own art space. */
 export function faceMark(mark, x1, x2, y, r) {
     const s = r / 11;
-    /** A stroked glyph with a white rim, so it reads on any background. */
     const glyph = (d, w) => ['#ffffff', '#4f7df0'].map((c, i) => `<path d="${d}" stroke="${c}" stroke-width="${w + (i ? 0 : 3)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('');
     const zed = (x, y, k) => glyph(`M${x} ${y} L${x + k} ${y} L${x} ${y + k} L${x + k} ${y + k}`, k * 0.24);
     const dot = (x, y, k) => `<ellipse cx="${x}" cy="${y}" rx="${k}" ry="${k}" fill="#4f7df0" stroke="#ffffff" stroke-width="1.5"/>`;
@@ -139,10 +101,8 @@ export function faceMark(mark, x1, x2, y, r) {
     }
     else if (mark === 'zzz')
         a = zed(x2 + r * 1.5, y - r * 2.1, 8 * s) + zed(x2 + r * 2.3, y - r * 3.4, 12 * s);
-    // three rising thought bubbles: "I am working it out"
     else if (mark === 'dots')
         a = dot(x2 + r * 1.5, y - r * 1.6, 3 * s) + dot(x2 + r * 2.2, y - r * 2.5, 4.5 * s) + dot(x2 + r * 2.8, y - r * 3.7, 6.5 * s);
-    // short bursts either side of the face: "go on, you can do it"
     else if (mark === 'cheer')
         a = [[x1 - r * 1.9, -1], [x2 + r * 1.9, 1]].map(([x, k]) => [[-12, -9], [-2, -12], [8, -9]].map(([dy, dx]) => {
             const sy = y - r * 0.6 + dy * s * (dy === -2 ? 1 : 1.3);
