@@ -1023,4 +1023,3 @@ function mirror(clip) {
     }
     return { ...clip, ch };
 }
-//# sourceMappingURL=perform.js.map

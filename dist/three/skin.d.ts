@@ -141,4 +141,3 @@ export declare function skinModel(built: BuiltModel, spec: CharacterSpec, opts?:
  * stands vertical at the rim, so the halves meet without a crease.
  */
 export declare function solidGeometry(s: Silhouette): THREE.BufferGeometry;
-//# sourceMappingURL=skin.d.ts.map

@@ -84,4 +84,3 @@ declare const PMAP: Record<string, VisemeName>;
 export declare function textToVisemes(text: string): VisemeName[];
 /** The letter→viseme map, exposed for tooling/tests. */
 export { PMAP };
-//# sourceMappingURL=visemes.d.ts.map

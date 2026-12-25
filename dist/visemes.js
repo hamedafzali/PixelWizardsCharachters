@@ -123,4 +123,3 @@ export function textToVisemes(text) {
 }
 /** The letter→viseme map, exposed for tooling/tests. */
 export { PMAP };
-//# sourceMappingURL=visemes.js.map

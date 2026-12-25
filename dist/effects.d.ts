@@ -105,4 +105,3 @@ export declare function sampleEffect(name: EffectName, t: number, anchors: Effec
  * actor is destroyed, and under reduced motion is a still picture or nothing.
  */
 export declare function effect(target: EffectTarget, name: EffectName, opts?: EffectOptions): EffectHandle;
-//# sourceMappingURL=effects.d.ts.map

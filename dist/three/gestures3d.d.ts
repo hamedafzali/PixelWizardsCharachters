@@ -58,4 +58,3 @@ export declare function gestureTarget(cls: string): MotionTarget | null;
  * classes a running gait drives (`gaitDrivenLayers`).
  */
 export declare function resolveGesture3D(g: Gesture, plan: GesturePlan, spec: CharacterSpec, has: (l: LayerName) => boolean, gaitLayers?: ReadonlySet<string>): ResolvedPart[];
-//# sourceMappingURL=gestures3d.d.ts.map

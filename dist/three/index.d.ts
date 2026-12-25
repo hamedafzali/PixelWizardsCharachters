@@ -13,4 +13,3 @@ export { ActorModel, MOOD_POSES, MOTION_3D, type ActorModelOptions } from './mod
 export { buildModel, artToWorld, artEuler, toonRamp, GROUND_Y, MOOD_PIVOT_Y, type BuiltModel, type Joint, type EyeRig, type BrowRig, type MouthRig, type FaceRig, } from './build.js';
 export { armRig, armPose, type ArmKey, type ArmRig } from './arms.js';
 export { GESTURES_3D, resolveGesture3D, gestureTarget, QUIET, type Gesture3DDef, type Part3DMotion, type Timing3D, type ResolvedPart, } from './gestures3d.js';
-//# sourceMappingURL=index.d.ts.map

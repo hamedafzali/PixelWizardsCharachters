@@ -14,4 +14,3 @@ export declare const EMOTIONS: Record<EmotionName, EmotionSpec>;
 export declare function resolveEmotion(name: EmotionName, overrides?: EmotionOverrides): EmotionSpec;
 /** English display labels for each emotion (for editor UIs). */
 export declare const EMOTION_LABELS: Record<EmotionName, string>;
-//# sourceMappingURL=emotions.d.ts.map

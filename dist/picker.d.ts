@@ -76,4 +76,3 @@ export declare function keyTarget(ev: {
  * classes are `ca-picker`, `ca-picker-item` and `ca-picker-item.is-selected`.
  */
 export declare function createCharacterPicker(host: HTMLElement, { value, onSelect, className, label, ...roster }?: PickerOptions): CharacterPickerHandle;
-//# sourceMappingURL=picker.d.ts.map

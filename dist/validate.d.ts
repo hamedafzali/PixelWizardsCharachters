@@ -94,4 +94,3 @@ export declare function validSize(size: unknown, fallback: number): number;
  * `speak()` applies one frame per viseme, so the common path allocates nothing.
  */
 export declare function sanitizeFrame<T extends Partial<ActorFrame>>(frame: T, current?: ActorFrame | null, onInvalid?: OnInvalidFrame): T;
-//# sourceMappingURL=validate.d.ts.map

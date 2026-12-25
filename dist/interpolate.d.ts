@@ -88,4 +88,3 @@ export declare class FrameInterpolator {
      */
     finish(): void;
 }
-//# sourceMappingURL=interpolate.d.ts.map

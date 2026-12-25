@@ -147,4 +147,3 @@ export declare const DEFAULT_TURN3D: Turn3D;
  * size a 3D brow is drawn.
  */
 export declare const BROW_LINES: Record<BrowKey, [[number, number], [number, number]]>;
-//# sourceMappingURL=body3d.d.ts.map

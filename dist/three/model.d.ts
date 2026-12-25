@@ -218,4 +218,3 @@ export declare class ActorModel {
      */
     takePending(): ((how: GestureEnd) => void)[];
 }
-//# sourceMappingURL=model.d.ts.map

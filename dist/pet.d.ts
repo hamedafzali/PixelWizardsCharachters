@@ -154,4 +154,3 @@ export declare class PetDriver {
     reset(): void;
     tick(dt: number, _frame?: ActorFrame): PetOutput;
 }
-//# sourceMappingURL=pet.d.ts.map

@@ -16,4 +16,3 @@ export { renderActorSVG, drawMouth } from './render.js';
 export { textToVisemes, VISEMES } from './visemes.js';
 export { defaultFrame } from './types.js';
 export type { ActorFrame, CharacterSpec, EmotionName, VisemeName, Locomotion, Gesture, GestureEnd, PlayGestureOptions, Facing, EmotionOverrides, } from './types.js';
-//# sourceMappingURL=core.d.ts.map

@@ -121,4 +121,3 @@ export function createCharacterPicker(host, { value, onSelect, className, label 
         destroy() { box.remove(); },
     };
 }
-//# sourceMappingURL=picker.js.map

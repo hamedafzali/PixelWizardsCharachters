@@ -238,4 +238,3 @@ export class PetDriver {
     }
 }
 const clamp = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
-//# sourceMappingURL=pet.js.map

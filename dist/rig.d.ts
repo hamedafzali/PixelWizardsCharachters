@@ -573,4 +573,3 @@ export declare class ActorRig {
     /** Let go of the host: every timer but speech's, the loop and the DOM. Returns the gestures cut off. */
     private detach;
 }
-//# sourceMappingURL=rig.d.ts.map

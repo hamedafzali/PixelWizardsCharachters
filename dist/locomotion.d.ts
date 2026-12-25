@@ -173,4 +173,3 @@ export declare class LocomotionDriver {
 export declare const LOCO_FALLBACK_POSES: Record<'walk' | 'fly', readonly PhaseKey[]>;
 /** One cycle of each fallback body animation, seconds at `speed: 1` — the `caWalk`/`caFly` durations. */
 export declare const LOCO_FALLBACK_DUR: Record<'walk' | 'fly', number>;
-//# sourceMappingURL=locomotion.d.ts.map

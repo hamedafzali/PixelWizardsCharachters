@@ -15,4 +15,3 @@ export declare function registerCharacters(...specs: CharacterSpec[]): void;
 export declare function registerRoster(roster: Record<string, CharacterSpec>): void;
 /** The registered character a frame's `character` names, or `null`. */
 export declare function knownCharacter(name: unknown): CharacterSpec | null;
-//# sourceMappingURL=registry.d.ts.map

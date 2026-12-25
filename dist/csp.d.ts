@@ -11,4 +11,3 @@ export declare function inlineStylesBlocked(doc: Document): boolean;
 export declare function writeMarkup(el: Element, markup: string): void;
 /** Apply the `style` attributes of markup already in the page (server-rendered), which the policy refused. */
 export declare function adoptStyles(root: Element): void;
-//# sourceMappingURL=csp.d.ts.map

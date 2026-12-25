@@ -14,4 +14,3 @@ export { registerCharacters } from './registry.js';
 export { renderActorSVG, drawMouth } from './render.js';
 export { textToVisemes, VISEMES } from './visemes.js';
 export { defaultFrame } from './types.js';
-//# sourceMappingURL=core.js.map

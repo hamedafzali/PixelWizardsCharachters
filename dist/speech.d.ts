@@ -115,4 +115,3 @@ export declare class SpeechTrack implements SpeechHandle {
  * still ends in a hidden tab, where frames stop.
  */
 export declare function scheduleSpeech(track: SpeechTrack): void;
-//# sourceMappingURL=speech.d.ts.map

@@ -1023,4 +1023,3 @@ export function solidGeometry(s) {
     geo.setIndex(idx.concat(back));
     return geo;
 }
-//# sourceMappingURL=skin.js.map

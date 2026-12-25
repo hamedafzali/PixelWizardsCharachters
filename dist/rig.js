@@ -1726,4 +1726,3 @@ export class ActorRig {
         return ended;
     }
 }
-//# sourceMappingURL=rig.js.map

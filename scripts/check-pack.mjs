@@ -11,10 +11,9 @@ const REQUIRED = [
   'dist/index.js', 'dist/index.d.ts',
   'dist/react.js', 'dist/react.d.ts',
   'dist/three/index.js', 'dist/three/index.d.ts',
-  // the source maps point here
-  'src/index.ts',
 ]
-const FORBIDDEN = /^(test|tools|examples|e2e|scripts|out|docs|node_modules)\/|\.tgz$/
+// no `src/` and no source maps: they were over half the package
+const FORBIDDEN = /^(src|test|tools|examples|e2e|scripts|out|docs|node_modules)\/|\.(tgz|map)$/
 
 const [pack] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json'], { encoding: 'utf8' }))
 const files = new Set(pack.files.map((f) => f.path))

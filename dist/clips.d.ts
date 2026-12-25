@@ -92,4 +92,3 @@ export interface Fidget {
 }
 /** Level 1: small and frequent. Level 2: after a while, bigger. */
 export declare const FIDGETS: Record<1 | 2, Fidget[]>;
-//# sourceMappingURL=clips.d.ts.map

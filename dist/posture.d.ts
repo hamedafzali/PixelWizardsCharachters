@@ -30,4 +30,3 @@ export declare function posturePoses(p: Required<PostureSpec>): Partial<Record<L
  * emotion (mid-clip, when a reaction interrupts) reads as a dropped frame.
  */
 export declare function easePosture(from: Required<PostureSpec>, to: Required<PostureSpec>, dt: number): Required<PostureSpec>;
-//# sourceMappingURL=posture.d.ts.map

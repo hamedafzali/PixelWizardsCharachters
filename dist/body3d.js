@@ -40,4 +40,3 @@ export const BROW_LINES = {
     proud: [[-6, -6], [-6, -6]],
     shy: [[1, -5], [-5, 1]],
 };
-//# sourceMappingURL=body3d.js.map

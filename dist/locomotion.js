@@ -339,4 +339,3 @@ export const LOCO_FALLBACK_POSES = {
 };
 /** One cycle of each fallback body animation, seconds at `speed: 1` — the `caWalk`/`caFly` durations. */
 export const LOCO_FALLBACK_DUR = { walk: 0.5, fly: 1.6 };
-//# sourceMappingURL=locomotion.js.map

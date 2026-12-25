@@ -208,4 +208,3 @@ export function CharacterPicker({ value, onChange, className, label = 'character
     };
     return (_jsx("div", { ref: box, className: className ? `ca-picker ${className}` : 'ca-picker', role: "radiogroup", "aria-label": label, onKeyDown: onKeyDown, children: entries.map((e) => (_jsxs("button", { type: "button", role: "radio", "data-slug": e.slug, "aria-label": e.name, "aria-checked": e.slug === selected, tabIndex: e.slug === selected ? 0 : -1, className: e.slug === selected ? 'ca-picker-item is-selected' : 'ca-picker-item', onClick: () => onChange?.(e.slug), children: [_jsx("span", { "aria-hidden": "true", dangerouslySetInnerHTML: { __html: e.svg } }), _jsx("span", { className: "ca-picker-name", children: e.name })] }, e.slug))) }));
 }
-//# sourceMappingURL=react.js.map

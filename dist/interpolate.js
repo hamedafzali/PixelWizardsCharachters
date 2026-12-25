@@ -270,4 +270,3 @@ function readPartialNumeric(f, c) {
 function readDiscrete(f, c) {
     return f[c];
 }
-//# sourceMappingURL=interpolate.js.map

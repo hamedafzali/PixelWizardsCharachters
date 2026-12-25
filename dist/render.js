@@ -383,4 +383,3 @@ function bakeShade(defs, amount) {
         return pct ? tag.replace(m[0], ` cx="${(Number(pct[1]) - v).toFixed(2)}%"`) : tag;
     });
 }
-//# sourceMappingURL=render.js.map

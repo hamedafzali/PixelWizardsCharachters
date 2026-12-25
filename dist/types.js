@@ -48,4 +48,3 @@ export const LAYER_ORDER = [
     'shadow', 'accBack', 'tail', 'farArm', 'farLeg', 'torso',
     'nearLeg', 'nearArm', 'earL', 'earR', 'head', 'torsoFront', 'accFront',
 ];
-//# sourceMappingURL=types.js.map

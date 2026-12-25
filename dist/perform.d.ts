@@ -224,4 +224,3 @@ export declare class Performer implements PoseSource {
     /** Stop the held pose's timer, keeping the time it has already been held. */
     private clearStill;
 }
-//# sourceMappingURL=perform.d.ts.map

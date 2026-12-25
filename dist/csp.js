@@ -40,4 +40,3 @@ export function adoptStyles(root) {
         n.style.cssText = n.getAttribute('style');
     }
 }
-//# sourceMappingURL=csp.js.map

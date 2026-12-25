@@ -42,4 +42,3 @@ export declare class Expression3D {
     private updateMark;
 }
 export {};
-//# sourceMappingURL=face3d.d.ts.map

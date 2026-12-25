@@ -79,4 +79,3 @@ export declare class IdleMicroMotion {
      */
     private tickGaze;
 }
-//# sourceMappingURL=micro.d.ts.map

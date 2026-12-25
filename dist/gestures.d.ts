@@ -92,4 +92,3 @@ export type GesturePlan = {
  * contrast, are what the fallback exists for.
  */
 export declare function planGesture(g: Gesture, locomotion: Locomotion, drivenGait: GaitName | null, hasLayer: (layer: string) => boolean, optOut?: readonly Gesture[]): GesturePlan;
-//# sourceMappingURL=gestures.d.ts.map

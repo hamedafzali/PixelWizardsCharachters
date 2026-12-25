@@ -59,4 +59,3 @@ export function cuesFromPolly(marks) {
         : marks;
     return list.filter((m) => m.type === 'viseme').map((m) => ({ t: m.time / 1000, viseme: POLLY[m.value] ?? 'l' }));
 }
-//# sourceMappingURL=speech-adapters.js.map

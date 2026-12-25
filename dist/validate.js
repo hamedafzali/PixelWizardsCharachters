@@ -159,4 +159,3 @@ export function sanitizeFrame(frame, current, onInvalid) {
     }
     return out ?? frame;
 }
-//# sourceMappingURL=validate.js.map

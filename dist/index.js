@@ -31,4 +31,3 @@ export { ActorRig, RIG_CSS, artKeyOf } from './rig.js';
 export { LocomotionDriver, GAITS, LOCO_TARGETS, LOCO_FALLBACK_POSES, LOCO_FALLBACK_DUR, WALK_PHASES, FLY_PHASES, ROLL_PHASES, WING_FOLD_SX, samplePhase, wrapPhase, canDrive, drivesGait, } from './locomotion.js';
 export { Performer, seeded, sampleTrack } from './perform.js';
 export { STATES, FIDGETS, PERSONALITIES, DEFAULT_PERSONALITY, reactionClip, stateLoop, SIGNATURES } from './clips.js';
-//# sourceMappingURL=index.js.map

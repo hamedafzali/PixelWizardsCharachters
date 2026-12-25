@@ -26,4 +26,3 @@ export function knownCharacter(name) {
             return r[name];
     return null;
 }
-//# sourceMappingURL=registry.js.map

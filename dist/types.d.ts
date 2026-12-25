@@ -341,4 +341,3 @@ export interface ActPose {
     /** how full the chest is, 0..1 */
     inhale: number;
 }
-//# sourceMappingURL=types.d.ts.map

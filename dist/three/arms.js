@@ -136,4 +136,3 @@ export function armPose(rig, key, crossing = false) {
         rotY: -side * across * R2D,
     }, q);
 }
-//# sourceMappingURL=arms.js.map

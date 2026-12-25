@@ -155,4 +155,3 @@ export function faceMark(mark, x1, x2, y, r) {
             `<path d="M${x - 4 * s} ${y + r * 1.75 + 3 * s} l${3 * s} ${-6 * s} M${x + s} ${y + r * 1.75 + 3 * s} l${3 * s} ${-6 * s}" stroke="#c4224f" stroke-width="1.3" stroke-linecap="round"/>`).join('');
     return a ? `<g class="faceFx">${a}</g>` : '';
 }
-//# sourceMappingURL=draw.js.map

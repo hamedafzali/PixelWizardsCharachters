@@ -69,4 +69,3 @@ export declare function armRig(spec: CharacterSpec, layer: 'nearArm' | 'farArm')
 /** The pose that puts this arm where `key` says. */
 export declare function armPose(rig: ArmRig, key: ArmKey, crossing?: boolean): Pose;
 export {};
-//# sourceMappingURL=arms.d.ts.map

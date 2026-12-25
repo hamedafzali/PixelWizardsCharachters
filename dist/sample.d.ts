@@ -79,4 +79,3 @@ export declare function sampleAction(a: TimedAction, t: number): Required<Pose>;
 export declare function sampleActionFrames(a: TimedAction, steps: number): Array<[number, Required<Pose>]>;
 /** Frames a `dur`-second action occupies at `fps`. The scrubber's step count. */
 export declare function frameCount(a: TimedAction, fps?: number): number;
-//# sourceMappingURL=sample.d.ts.map

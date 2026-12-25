@@ -108,4 +108,3 @@ export declare function styleLive(root: StyleRoot, style: HTMLStyleElement): boo
 export declare function appendStyle(root: StyleRoot, css: string, attr: string, value?: string): HTMLStyleElement;
 /** `buildAction(name, a)`, injected into `root` as a `<style>` once per `name`; returns the `animation` shorthand to assign. */
 export declare function ensureAction(root: StyleRoot, name: string, a: TimedAction): string;
-//# sourceMappingURL=timing.d.ts.map

@@ -176,4 +176,3 @@ export class IdleMicroMotion {
         };
     }
 }
-//# sourceMappingURL=micro.js.map

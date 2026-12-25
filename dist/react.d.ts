@@ -102,4 +102,3 @@ export interface CharacterPickerProps extends RosterOptions {
  * (`ca-picker`, `ca-picker-item`, `is-selected`) so one stylesheet dresses both.
  */
 export declare function CharacterPicker({ value, onChange, className, label, ...roster }: CharacterPickerProps): React.ReactElement;
-//# sourceMappingURL=react.d.ts.map

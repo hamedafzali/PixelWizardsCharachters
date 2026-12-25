@@ -65,4 +65,3 @@ export function restState(frame, opts) {
         browY: -frame.browRaise * 5,
     };
 }
-//# sourceMappingURL=rest.js.map

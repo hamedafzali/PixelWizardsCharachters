@@ -1,6 +1,6 @@
 // `dist/` is committed, so a source change without a rebuild ships stale code.
-// This builds `src/` into a scratch directory beside `dist/` (same depth, so the
-// source-map paths come out identical) and compares the two both ways: a file
+// This builds `src/` into a scratch directory beside `dist/` (same depth, so any
+// relative path in the output comes out identical) and compares the two both ways: a file
 // that differs, one the build no longer makes (tsc never deletes those) and one
 // `dist/` is missing all fail. `dist/` itself is never touched.
 import { execFileSync } from 'node:child_process'

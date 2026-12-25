@@ -94,4 +94,3 @@ export declare function renderActorSVG(spec: CharacterSpec, frame: ActorFrame, s
  * @internal
  */
 export declare function renderArtSVG(spec: CharacterSpec, frame: ActorFrame, size?: number, emotions?: EmotionOverrides): string;
-//# sourceMappingURL=render.d.ts.map

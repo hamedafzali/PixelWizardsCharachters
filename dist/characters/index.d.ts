@@ -278,4 +278,3 @@ export declare const robo: CharacterSpec;
 export declare const CHARACTERS: Record<string, CharacterSpec>;
 /** `CHARACTERS`' own keys, so the roster list can never drift from the registry it lists. */
 export declare const CHARACTER_SLUGS: string[];
-//# sourceMappingURL=index.d.ts.map

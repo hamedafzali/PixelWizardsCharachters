@@ -611,4 +611,3 @@ export class ThreeActor {
         cover?.remove();
     }
 }
-//# sourceMappingURL=actor.js.map

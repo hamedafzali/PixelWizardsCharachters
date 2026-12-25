@@ -37,4 +37,3 @@ export declare const BROW_POSES: Record<BrowKey, [[number, number, number], [num
 export declare function brows(x1: number, x2: number, y: number, browKey: BrowKey, color: string): string;
 /** The cartoon mark beside the face, in the face's own art space. */
 export declare function faceMark(mark: FaceMark | undefined, x1: number, x2: number, y: number, r: number): string;
-//# sourceMappingURL=draw.d.ts.map

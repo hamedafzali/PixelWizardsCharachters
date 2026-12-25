@@ -53,4 +53,3 @@ export declare function restState(frame: ActorFrame, opts: {
     posture?: PostureMap;
     emotions?: EmotionOverrides;
 }): RestState;
-//# sourceMappingURL=rest.d.ts.map

@@ -1628,4 +1628,3 @@ export const CHARACTERS = {
 };
 /** `CHARACTERS`' own keys, so the roster list can never drift from the registry it lists. */
 export const CHARACTER_SLUGS = /* @__PURE__ */ Object.keys(CHARACTERS);
-//# sourceMappingURL=index.js.map

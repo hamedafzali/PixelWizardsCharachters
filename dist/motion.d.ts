@@ -264,4 +264,3 @@ export declare class MotionEngine {
     tick(dt: number, input: MotionInput, snap?: boolean): MotionOutput;
 }
 export {};
-//# sourceMappingURL=motion.d.ts.map

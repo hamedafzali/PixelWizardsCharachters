@@ -31,4 +31,3 @@ export declare function cuesFromPolly(marks: string | readonly {
     type: string;
     value: string;
 }[]): VisemeCue[];
-//# sourceMappingURL=speech-adapters.d.ts.map

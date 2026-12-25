@@ -336,4 +336,3 @@ function eyeShapes(look, i, r, gap, lidColor) {
         { points: line, color: INK, opacity: 1, width: r * 0.24 },
     ];
 }
-//# sourceMappingURL=face3d.js.map

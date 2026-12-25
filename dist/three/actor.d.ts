@@ -184,4 +184,3 @@ export declare class ThreeActor {
      */
     private release;
 }
-//# sourceMappingURL=actor.d.ts.map

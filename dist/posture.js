@@ -78,4 +78,3 @@ export function easePosture(from, to, dt) {
     }
     return out;
 }
-//# sourceMappingURL=posture.js.map

@@ -163,4 +163,3 @@ export function sampleActionFrames(a, steps) {
 export function frameCount(a, fps = 60) {
     return Math.max(1, Math.round(a.dur * fps));
 }
-//# sourceMappingURL=sample.js.map

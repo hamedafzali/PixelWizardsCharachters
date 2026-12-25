@@ -56,4 +56,3 @@ export const EMOTION_LABELS = {
     proud: 'Proud',
     shy: 'Shy',
 };
-//# sourceMappingURL=emotions.js.map

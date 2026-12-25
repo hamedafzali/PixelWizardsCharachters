@@ -219,4 +219,3 @@ export function scheduleSpeech(track) {
     });
     step();
 }
-//# sourceMappingURL=speech.js.map

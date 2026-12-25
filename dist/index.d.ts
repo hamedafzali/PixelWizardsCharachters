@@ -47,4 +47,3 @@ export { Performer, seeded, sampleTrack } from './perform.js';
 export type { PerformerOptions, PerformEnd, AppFace, ReactOptions, Performable, PoseSource, PoseContext } from './perform.js';
 export { STATES, FIDGETS, PERSONALITIES, DEFAULT_PERSONALITY, reactionClip, stateLoop, SIGNATURES } from './clips.js';
 export type { Clip, Key, Channel, StateDef, StateName, ReactionName, ReactionSize, Personality, CorrectStyle, TryAgainStyle, Fidget, } from './clips.js';
-//# sourceMappingURL=index.d.ts.map

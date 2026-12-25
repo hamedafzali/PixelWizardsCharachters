@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**Smaller package**
+
+- The package no longer ships `src/` or source maps (`.js.map`, `.d.ts.map`).
+  Stepping into the library in a debugger now shows the compiled JavaScript,
+  which keeps its names and comments, and "go to definition" opens the `.d.ts`.
+  Migration: if your build or debugger read the library's TypeScript sources,
+  take them from the repository at the matching version.
+
 **Nothing cut off the top**
 
 - A 2D rig now draws outside its box (`.ca-svg` has `overflow: visible`), also

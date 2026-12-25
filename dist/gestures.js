@@ -547,4 +547,3 @@ export function planGesture(g, locomotion, drivenGait, hasLayer, optOut) {
     }
     return { mode: 'parts', parts };
 }
-//# sourceMappingURL=gestures.js.map

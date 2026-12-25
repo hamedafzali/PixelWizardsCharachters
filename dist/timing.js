@@ -249,4 +249,3 @@ export function ensureAction(root, name, a) {
     names.set(name, { animation, style: appendStyle(root, css, 'data-pixel-wizards-action', name) });
     return animation;
 }
-//# sourceMappingURL=timing.js.map

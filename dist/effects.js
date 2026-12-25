@@ -319,4 +319,3 @@ export function effect(target, name, opts = {}) {
     raf = requestAnimationFrame(tick);
     return { stop: () => end('stopped'), done };
 }
-//# sourceMappingURL=effects.js.map

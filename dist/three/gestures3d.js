@@ -444,4 +444,3 @@ export function resolveGesture3D(g, plan, spec, has, gaitLayers) {
     });
     return [...main, ...extras];
 }
-//# sourceMappingURL=gestures3d.js.map

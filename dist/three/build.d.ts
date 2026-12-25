@@ -99,4 +99,3 @@ export interface BuiltModel {
 export declare function toonRamp(): THREE.DataTexture;
 /** Build the 3D model for a character. Throws if the character has no `body3d`. */
 export declare function buildModel(spec: CharacterSpec): BuiltModel;
-//# sourceMappingURL=build.d.ts.map
