@@ -84,7 +84,7 @@ export {
   type GaitName, type LocoTarget, type Gait, type PhaseKey,
 } from './locomotion.js'
 export { Performer, seeded, sampleTrack } from './perform.js'
-export type { PerformerOptions, PerformEnd, ReactOptions, Performable, PoseSource, PoseContext } from './perform.js'
+export type { PerformerOptions, PerformEnd, AppFace, ReactOptions, Performable, PoseSource, PoseContext } from './perform.js'
 export { STATES, FIDGETS, PERSONALITIES, DEFAULT_PERSONALITY, reactionClip, stateLoop, SIGNATURES } from './clips.js'
 export type {
   Clip, Key, Channel, StateDef, StateName, ReactionName, ReactionSize, Personality, CorrectStyle, TryAgainStyle, Fidget,

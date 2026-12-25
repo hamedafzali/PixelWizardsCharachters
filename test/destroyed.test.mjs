@@ -202,7 +202,8 @@ test('Performer: destroyed by the onEnd of an interrupted reaction, it reports o
   const { show, ends, destroying } = performing(t)
   show.react('correct', { size: 'small', onEnd: destroying })
   show.react('correct', { size: 'big', onEnd: (how) => ends.push(`next ${how}`) })
-  assert.deepEqual(ends, ['interrupted'])
+  // The replacement was accepted before the callback ran, so it is reported too.
+  assert.deepEqual(ends, ['interrupted', 'next interrupted'])
   assert.equal(show.playing, null)
 }))
 
@@ -211,7 +212,7 @@ test('Performer: destroyed by the onEnd of a reaction a gesture cut off, it play
   show.react('correct', { size: 'small', onEnd: destroying })
   show.playGesture('wave', { onEnd: (how) => ends.push(`gesture ${how}`) })
   run(t, model)
-  assert.deepEqual(ends, ['interrupted'])
+  assert.deepEqual(ends, ['interrupted', 'gesture interrupted'])
   assert.deepEqual(gestures, [])
 }))
 

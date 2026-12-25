@@ -157,6 +157,8 @@ export declare class ThreeActor {
     apply(frame: Partial<ActorFrame>): void;
     finish(): void;
     playGesture(g: Gesture, opts?: PlayGestureOptions): void;
+    /** As `ActorRig.stopGesture`. */
+    stopGesture(): void;
     /**
      * As `ActorRig.speak`. Before mount and after `destroy()` there is nothing to
      * speak with: `done` resolves `stopped` and `onEnd` is not called.

@@ -5,7 +5,7 @@ import { resolveEmotion } from './emotions.js';
 import { eyeWidenScale, eyeWidenTransform, eyeLidRy } from './draw.js';
 import { easePosture, resolvePosture, posturePoses } from './posture.js';
 import { lookTarget } from './rest.js';
-import { ensureAction, appendStyle, styleLive, styleRootOf, composePoses, poseToTransform } from './timing.js';
+import { ensureAction, appendStyle, styleLive, styleRootOf, composePoses, poseToTransform, fadePose, reportAll, STOP_EASE } from './timing.js';
 import { sampleAction } from './sample.js';
 import { IdleMicroMotion, blinkStyle } from './micro.js';
 import { FrameInterpolator } from './interpolate.js';
@@ -246,6 +246,8 @@ export class ActorRig {
         this.source = null;
         /** CSS gestures in flight — invisible to JS otherwise; see {@link basePose} */
         this.cssGestures = [];
+        /** stopped gestures on their way to rest, by target; `t` is ms so far */
+        this.easing = new Map();
         /** the CSS loco fallback on `.rig-root`, and when it started */
         this.rootLoco = null;
         this.rootAnim = '';
@@ -314,13 +316,14 @@ export class ActorRig {
         this.svg.style.overflow = 'visible';
         const source = this.source;
         const poses = source.tick(dt, {
+            busy: this.speaking || this.playing.size > 0,
             spec: this.spec,
             has: (l) => !!this.layers[l],
             reduced: this.reduced,
             frame: this.frame,
             blink: this.opts.blink === true && !this.reduced,
         });
-        // A callback of its tick may have detached it (`Performer.destroy()`).
+        // A callback during the tick may have taken the source away.
         if (this.source !== source)
             return;
         this.showShut(!!source.eyesShut);
@@ -468,35 +471,41 @@ export class ActorRig {
             }
             const dtMs = Math.min(now - this.lastTick, 100);
             this.lastTick = now;
-            // Checked *before* ticking so the tick that lands the last channel still
-            // gets rendered; afterwards `settling` is false and the frame work is
-            // skipped entirely rather than recomputed forever on a static pose.
-            if (this.interp.settling) {
-                this.frame = this.interp.tick(dtMs);
-                this.syncFrame();
-                // A callback may have destroyed it: the pose source is not asked again.
-                if (this.destroyed)
-                    return;
+            try {
+                // Checked *before* ticking so the tick that lands the last channel still
+                // gets rendered; afterwards `settling` is false and the frame work is
+                // skipped entirely rather than recomputed forever on a static pose.
+                if (this.interp.settling) {
+                    this.frame = this.interp.tick(dtMs);
+                    this.syncFrame();
+                    // A callback may have destroyed it: the pose source is not asked again.
+                    if (this.destroyed)
+                        return;
+                }
+                // Locomotion and micro-motion run regardless — a settled character still
+                // walks and breathes. Both share this one clock, which is the point:
+                // under CSS they were separate animations that drifted out of step.
+                this.tickLocomotion(dtMs / 1000);
+                const m = this.micro.tick(dtMs / 1000, this.frame);
+                this.setContribution('torso', 'micro', m.torso);
+                this.setContribution('head', 'micro', m.head);
+                // Saccades are not a transform target, so they are written here rather
+                // than composed: the iris carries a `transform` of its own that gaze owns
+                // outright. Held on the instance so `updateGaze` — which also runs from
+                // `syncFrame`, off this loop — sees the same value.
+                this.saccade = m.gaze;
+                this.tickSource(dtMs / 1000);
+                this.tickEase(dtMs);
+                this.tickMotion(dtMs / 1000);
+                this.updateGaze();
+                this.flushTransforms();
             }
-            // Locomotion and micro-motion run regardless — a settled character still
-            // walks and breathes. Both share this one clock, which is the point:
-            // under CSS they were separate animations that drifted out of step.
-            this.tickLocomotion(dtMs / 1000);
-            const m = this.micro.tick(dtMs / 1000, this.frame);
-            this.setContribution('torso', 'micro', m.torso);
-            this.setContribution('head', 'micro', m.head);
-            // Saccades are not a transform target, so they are written here rather
-            // than composed: the iris carries a `transform` of its own that gaze owns
-            // outright. Held on the instance so `updateGaze` — which also runs from
-            // `syncFrame`, off this loop — sees the same value.
-            this.saccade = m.gaze;
-            this.tickSource(dtMs / 1000);
-            this.tickMotion(dtMs / 1000);
-            this.updateGaze();
-            this.flushTransforms();
-            // A callback during this tick may have destroyed or remounted the rig.
-            if (loop === this.loop && this.raf !== null)
-                this.raf = requestAnimationFrame(step);
+            finally {
+                // A callback that throws must not stop the clock, and one that
+                // destroyed or remounted the rig must not restart it.
+                if (loop === this.loop && this.raf !== null)
+                    this.raf = requestAnimationFrame(step);
+            }
         };
         this.raf = requestAnimationFrame(step);
     }
@@ -1219,6 +1228,7 @@ export class ActorRig {
             dur = Math.max(dur, part.action.dur);
             const target = gestureTarget(part.layer);
             if (target) {
+                this.dropEase(target);
                 this.cssGestures = this.cssGestures.filter((c) => c.target !== target);
                 this.cssGestures.push({ target, action: part.action, start: this.heldAt ?? this.lastTick });
             }
@@ -1231,7 +1241,6 @@ export class ActorRig {
         }
         const prev = this.playing.get(g);
         this.playing.set(g, run);
-        prev?.onEnd?.('interrupted');
         this.later(() => {
             // Restarted since: the newer run owns these layers and the clear. This
             // timer used to strip the restarted animation partway through.
@@ -1256,6 +1265,97 @@ export class ActorRig {
         }, dur * 1000);
         if (this.heldAt !== null)
             this.holdAnimations();
+        // Last, with this run fully booked: it may throw or call back in.
+        prev?.onEnd?.('interrupted');
+    }
+    /**
+     * End every gesture now playing, one started through `frame.gesture` too:
+     * each `onEnd` is told `'interrupted'`, the gesture channel clears and the
+     * parts ease to rest in about 0.2 s. At once when paused or under reduced
+     * motion. Does nothing when no gesture is playing.
+     */
+    stopGesture() {
+        if (this.destroyed)
+            return;
+        const runs = [...this.playing.values()];
+        const held = this.heldAt !== null;
+        // A paused character goes to rest at once, a stop already easing included.
+        const settle = held && this.easing.size > 0;
+        if (held)
+            this.dropEase();
+        if (runs.length) {
+            const now = this.heldAt ?? performance.now();
+            const poses = new Map();
+            const stopped = new Set();
+            for (const run of runs) {
+                for (const part of run.parts) {
+                    if (this.owners.get(part.el) !== run)
+                        continue;
+                    this.owners.delete(part.el);
+                    part.el.style.animation = '';
+                    part.el.style.animationDelay = '';
+                    stopped.add(part.el);
+                    const target = gestureTarget(part.layer);
+                    if (!target)
+                        continue;
+                    this.cssGestures = this.cssGestures.filter((c) => c.target !== target);
+                    const u = (now - run.start) / (part.action.dur * 1000);
+                    poses.set(target, sampleAction(part.action, Math.max(0, Math.min(1, u))));
+                }
+            }
+            // Playing one of these again on resume() would bring it back.
+            this.heldAnimations = this.heldAnimations.filter((a) => !stopped.has(a.effect?.target));
+            this.playing.clear();
+            if (!held && !this.reduced && this.raf !== null)
+                this.easeFrom(poses);
+        }
+        if ((runs.length || settle) && (held || this.reduced || this.raf === null))
+            this.tickMotion(0, true);
+        if (runs.length || settle)
+            this.flushTransforms();
+        try {
+            if (this.interp.goal.gesture !== null)
+                this.commit({ gesture: null });
+        }
+        finally {
+            // Told even if the app's `onFrame` threw.
+            reportAll(runs.flatMap((run) => run.onEnd ?? []), 'interrupted', () => this.destroyed);
+        }
+    }
+    /**
+     * Carry each target on from where its gesture left it. The animation replaced
+     * the target's own transform, so what is eased out is the difference.
+     */
+    easeFrom(poses) {
+        for (const [target, pose] of poses) {
+            const key = target === 'torso' && !this.layers.torso ? 'body' : target;
+            this.dropEase(key);
+            const base = composePoses(this.contrib.get(key)?.values() ?? []);
+            const from = {
+                x: (pose.x ?? 0) - base.x, y: (pose.y ?? 0) - base.y, z: (pose.z ?? 0) - base.z,
+                rot: (pose.rot ?? 0) - base.rot, rotX: (pose.rotX ?? 0) - base.rotX, rotY: (pose.rotY ?? 0) - base.rotY,
+                sx: (pose.sx ?? 1) / (base.sx || 1), sy: (pose.sy ?? 1) / (base.sy || 1),
+            };
+            this.easing.set(key, { from, t: 0 });
+            this.setContribution(key, 'stop', from);
+        }
+    }
+    tickEase(dtMs) {
+        for (const [target, e] of this.easing) {
+            e.t += dtMs;
+            const k = e.t / STOP_EASE;
+            if (k >= 1)
+                this.dropEase(target);
+            else
+                this.setContribution(target, 'stop', fadePose(e.from, 1 - k * k * (3 - 2 * k)));
+        }
+    }
+    /** Forget what is easing on `target`, or on every target. */
+    dropEase(target) {
+        for (const t of target ? [target] : [...this.easing.keys()]) {
+            this.easing.delete(t);
+            this.contrib.get(t)?.delete('stop');
+        }
     }
     /**
      * How this gesture would play right now — which layers, or why not.
@@ -1548,6 +1648,7 @@ export class ActorRig {
         this.contrib.clear();
         this.postureNow = null;
         this.cssGestures = [];
+        this.easing.clear();
         this.scrubbing.clear();
         this.grads = [];
         const ended = [...this.playing.values()];

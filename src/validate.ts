@@ -100,6 +100,8 @@ export interface FrameIssue {
   channel:
     | 'emotion' | 'viseme' | 'gesture' | 'locomotion' | 'facing' | 'character'
     | 'intensity' | 'mouthOpen' | 'browRaise' | 'speed' | 'yaw' | 'gaze'
+    /** from a `Performer` */
+    | 'state' | 'reaction' | 'size'
   /** exactly what the caller passed, untouched — including its type */
   value: unknown
   /** what the rig used instead */

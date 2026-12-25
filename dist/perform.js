@@ -14,9 +14,43 @@
  * parts follow through for free and nothing drifts. Every change of clip is a
  * crossfade of weights, which is why nothing can jump: a loop wraps onto its
  * own first key, and a one-shot starts and ends at rest.
+ *
+ * Callbacks: the performer updates its own state completely, then calls out.
+ * Each `onEnd` is called exactly once, one after another and never one inside
+ * another, and may call anything here, `destroy()` included. A call made from
+ * inside a callback takes effect at once; the `onEnd`s it causes run when that
+ * callback returns. An exception from a callback is reported as an uncaught
+ * error and stops nothing.
  */
 import { blinkStyle } from './micro.js';
+import { isKnownGesture, sanitizeFrame } from './validate.js';
 import { STATES, FIDGETS, PERSONALITIES, DEFAULT_PERSONALITY, reactionClip, stateLoop, } from './clips.js';
+const FACE_KEYS = ['emotion', 'intensity', 'gaze', 'browRaise'];
+/** What an app can change on an actor: any of it moving means the app did something. */
+const APP_KEYS = [...FACE_KEYS, 'character', 'facing', 'locomotion', 'speed', 'yaw', 'viseme', 'mouthOpen', 'gesture'];
+/** The performer an actor is listening to, so that only it lets the actor go. */
+const owners = new WeakMap();
+/** The longest a layer takes to fade out after {@link Performer.stop}, s. */
+const STOP_FADE = 0.2;
+/** Callbacks sent in one go before the rest wait a turn, so a chain that feeds itself cannot hang the page. */
+const CHAIN = 100;
+/** Let an app's exception be seen without it cutting our own work short. */
+function surface(error) {
+    const host = globalThis;
+    if (typeof host.reportError === 'function')
+        host.reportError(error);
+    else
+        setTimeout(() => { throw error; }, 0);
+}
+function safely(call) {
+    try {
+        call();
+    }
+    catch (error) {
+        surface(error);
+    }
+}
+const ownState = (name) => typeof name === 'string' && Object.prototype.hasOwnProperty.call(STATES, name);
 const STATE_FACE = {
     listening: { emotion: 'neutral', gaze: { x: 0, y: 0 }, browRaise: 0.6 },
     thinking: { emotion: 'thinking', intensity: 0.8, gaze: { x: 0, y: -0.35 }, browRaise: 0.3 },
@@ -191,6 +225,19 @@ export class Performer {
         this.current = 'idle';
         this.queued = null;
         this.gesture = null;
+        /** how deep in state changes we are; nothing calls out until it is 0 */
+        this.depth = 0;
+        this.sending = false;
+        this.outbox = [];
+        this.faceDue = false;
+        this.poseDue = false;
+        this.stopDue = false;
+        /** bring the face up to date even though paused */
+        this.faceNow = false;
+        /** the actor's frame as the doze found it, to notice the app changing it */
+        this.worn = null;
+        this.stillSince = 0;
+        this.stillLayer = null;
         this.held = false;
         this.idleFor = 0;
         this.nextFidget = 0;
@@ -203,7 +250,7 @@ export class Performer {
         this.dead = false;
         this.shutFor = 0;
         this.secondBlink = 0;
-        this.face = 0;
+        this.phase = 0;
         this.shut = false;
         this.raised = new Set();
         this.duck = 1;
@@ -216,6 +263,7 @@ export class Performer {
         this.blinkRand = seeded((opts.seed ?? 1) ^ 0x5bd1e995);
         this.blinkIn = 1 + this.blinkRand() * 3;
         this.slug = actor.goal?.character ?? '';
+        owners.set(actor, this);
         actor.setPoseSource(this);
     }
     get state() {
@@ -243,143 +291,284 @@ export class Performer {
     }
     /** Enter a looping state, or `'idle'` to leave whichever is playing. */
     setState(name) {
-        if (this.dead)
-            return;
-        this.wake();
-        if (name === this.current)
-            return;
-        const prev = this.current;
-        this.current = name;
-        for (const l of this.layers)
-            if (l.kind === 'state' || l.kind === 'accent')
-                l.out = true;
-        const p = this.personality;
-        if (prev !== 'idle' && !this.reduced)
-            this.push('accent', `${prev}.exit`, STATES[prev].exit, false, 0.05, 0.2);
-        if (name !== 'idle') {
-            const s = STATES[name];
-            const loop = stateLoop(name, this.slug);
-            const fade = loop.fade ?? 1;
-            this.push('state', name, loop, true, s.fadeIn * p.tempo * fade, s.fadeOut * fade);
-            if (!this.reduced && prev === 'idle')
-                this.push('accent', `${name}.enter`, s.enter, false, 0.05, 0.2);
-        }
-        this.showFace();
-        this.actor.refreshPose();
+        this.change(() => {
+            if (this.dead)
+                return;
+            if (name !== 'idle' && !ownState(name)) {
+                this.opts.onInvalidFrame?.({ channel: 'state', value: name, kept: this.current });
+                return;
+            }
+            this.wake();
+            if (name === this.current)
+                return;
+            const prev = this.current;
+            this.current = name;
+            for (const l of this.layers)
+                if (l.kind === 'state' || l.kind === 'accent')
+                    l.out = true;
+            // No clock takes them away under reduced motion.
+            if (this.reduced)
+                this.layers = this.layers.filter((l) => !l.out);
+            const p = this.personality;
+            if (prev !== 'idle' && !this.reduced)
+                this.push('accent', `${prev}.exit`, STATES[prev].exit, false, 0.05, 0.2);
+            if (name !== 'idle') {
+                const s = STATES[name];
+                const loop = stateLoop(name, this.slug);
+                const fade = loop.fade ?? 1;
+                this.push('state', name, loop, true, s.fadeIn * p.tempo * fade, s.fadeOut * fade);
+                if (!this.reduced && prev === 'idle')
+                    this.push('accent', `${name}.enter`, s.enter, false, 0.05, 0.2);
+            }
+            this.showFace();
+            this.poseDue = true;
+        });
     }
     /** A one-shot answer to what just happened. */
     react(name, opts = {}) {
-        // As a destroyed renderer: nothing is called, so a chain ends here.
-        if (this.dead)
-            return;
-        this.wake();
-        const size = opts.size ?? 'medium';
-        const rank = rankOf(name, size);
-        const busy = this.layers.find((l) => l.kind === 'react' && !l.out);
-        if (busy) {
-            const same = busy.name === `${name}.${size}`;
-            if (rank < busy.rank)
-                return this.enqueue(name, size, opts.onEnd);
-            // A child hammering one button: let it finish rather than stutter.
-            if (same && busy.t / busy.clip.dur < 0.6)
-                return opts.onEnd?.('dropped');
-            if (same)
-                return this.enqueue(name, size, opts.onEnd);
-            this.end(busy, 'interrupted');
-            // Its onEnd may have destroyed the performer; so below.
+        this.change(() => {
+            // As a destroyed renderer: nothing is called, so a chain ends here.
             if (this.dead)
                 return;
-        }
-        this.start(name, size, opts.onEnd);
+            const onEnd = opts.onEnd;
+            if (name !== 'correct' && name !== 'tryAgain') {
+                this.opts.onInvalidFrame?.({ channel: 'reaction', value: name, kept: this.playing });
+                this.tell(onEnd, 'dropped');
+                return;
+            }
+            let size = opts.size ?? 'medium';
+            if (size !== 'small' && size !== 'medium' && size !== 'big') {
+                this.opts.onInvalidFrame?.({ channel: 'size', value: size, kept: 'medium' });
+                size = 'medium';
+            }
+            this.wake();
+            const rank = rankOf(name, size);
+            const busy = this.layers.find((l) => l.kind === 'react' && !l.out);
+            if (busy) {
+                const same = busy.name === `${name}.${size}`;
+                if (rank < busy.rank)
+                    return this.enqueue(name, size, onEnd);
+                // A child hammering one button: let it finish rather than stutter.
+                if (same && busy.t / busy.clip.dur < 0.6)
+                    return this.tell(onEnd, 'dropped');
+                if (same)
+                    return this.enqueue(name, size, onEnd);
+                this.end(busy, 'interrupted');
+                // What waited behind the old one is older news than this.
+                this.dropQueued();
+            }
+            this.start(name, size, onEnd);
+        });
     }
     /** A library gesture, with the performance stepping out of its way first. */
     playGesture(g, opts = {}) {
-        if (this.dead)
-            return;
-        this.wake();
-        for (const l of this.layers)
-            if (l.kind === 'react' && !l.out)
-                this.end(l, 'interrupted');
-        if (this.dead)
-            return;
-        this.gesture?.opts.onEnd?.('interrupted');
-        if (this.dead)
-            return;
-        this.gesture = { g, opts, wait: this.reduced ? 0 : 0.14, running: false };
-        if (this.reduced)
-            this.runGesture();
+        this.change(() => {
+            if (this.dead)
+                return;
+            // The renderer reports and skips a name it does not have; nothing steps aside for it.
+            if (!isKnownGesture(g)) {
+                this.post(() => this.actor.playGesture(g, opts));
+                return;
+            }
+            this.wake();
+            for (const l of this.layers)
+                if (l.kind === 'react' && !l.out)
+                    this.end(l, 'interrupted');
+            this.dropQueued();
+            this.clearStill();
+            if (this.gesture)
+                this.report(this.gesture, 'interrupted');
+            const held = { g, opts, wait: this.reduced ? 0 : 0.14, running: false, told: false };
+            this.gesture = held;
+            if (this.reduced)
+                this.post(() => this.runGesture(held));
+            this.showFace();
+        });
+    }
+    /**
+     * Stop everything: the reaction, the gesture, what was queued, idle variety
+     * and the state, leaving the character idle with the app's own face. Each
+     * request still waiting is told once, `'interrupted'`, or `'dropped'` if it
+     * never began. No exit accent plays, and speech carries on. A gesture asked
+     * for from one of those callbacks plays: it came after the stop.
+     */
+    stop() {
+        this.change(() => {
+            if (this.dead)
+                return;
+            this.idleFor = 0;
+            if (this.dozing) {
+                this.keepAppFace();
+                this.dozing = false;
+            }
+            for (const l of this.layers) {
+                if (l.kind === 'react' && !l.out)
+                    this.end(l, 'interrupted');
+                l.out = true;
+                l.fadeOut = Math.min(l.fadeOut, STOP_FADE);
+            }
+            // No clock runs to fade them out.
+            if (this.reduced || this.held) {
+                this.layers = [];
+                this.duck = 1;
+            }
+            this.current = 'idle';
+            this.clearStill();
+            this.dropQueued();
+            if (this.gesture) {
+                this.report(this.gesture, 'interrupted');
+                this.gesture = null;
+            }
+            this.extraFace = undefined;
+            this.stopDue = true;
+            this.poseDue = true;
+            this.faceNow = true;
+            this.showFace();
+        });
+    }
+    /**
+     * Set the app's own face. It shows now, and is what comes back after a
+     * reaction or a state. Channels left out keep their value. Wakes from doze.
+     */
+    setFace(face) {
+        this.change(() => {
+            if (this.dead)
+                return;
+            this.wake();
+            const given = {};
+            for (const k of [...FACE_KEYS, 'yaw']) {
+                if (face[k] !== undefined && face[k] !== null)
+                    Object.assign(given, { [k]: face[k] });
+            }
+            if (given.gaze)
+                given.gaze = { ...given.gaze };
+            if (this.baseFace) {
+                // What the renderer would refuse must not be kept for later.
+                const { yaw: _, ...saved } = sanitizeFrame(given, { ...this.actor.goal, ...this.baseFace });
+                Object.assign(this.baseFace, saved);
+            }
+            safely(() => this.actor.apply(given));
+        });
+    }
+    /** The app's own face, also while a state or a reaction is showing another. */
+    get face() {
+        const goal = this.actor.goal;
+        const base = this.baseFace ?? goal ?? {};
+        return {
+            emotion: base.emotion ?? 'neutral',
+            intensity: base.intensity ?? 1,
+            gaze: { ...(base.gaze ?? { x: 0, y: 0 }) },
+            browRaise: base.browRaise ?? 0,
+            yaw: goal?.yaw ?? 0,
+        };
     }
     /**
      * Freeze the whole character where it is: loops and reactions, and through
      * the renderer its blinks, breathing, gestures and speech.
      */
     pause() {
-        if (this.held || this.dead)
-            return;
-        this.held = true;
-        this.actor.pause?.();
-        if (this.stillTimer) {
-            clearTimeout(this.stillTimer);
-            this.stillTimer = null;
-        }
+        this.change(() => {
+            if (this.held || this.dead)
+                return;
+            this.held = true;
+            this.clearStill();
+            safely(() => this.actor.pause?.());
+        });
     }
     resume() {
-        if (!this.held)
-            return;
-        this.held = false;
-        this.actor.resume?.();
-        if (this.reduced)
-            this.holdStill();
-        this.showFace();
-        this.actor.refreshPose();
+        this.change(() => {
+            if (!this.held)
+                return;
+            this.held = false;
+            // This can report speech that ended meanwhile, and that may call back in.
+            safely(() => this.actor.resume?.());
+            if (this.dead || this.held)
+                return;
+            if (this.reduced)
+                this.holdStill();
+            this.showFace();
+            this.poseDue = true;
+        });
     }
     /** The child did something: idle variety starts over from the beginning. */
     wake() {
-        this.idleFor = 0;
-        this.nextFidget = this.gap();
-        for (const l of this.layers)
-            if (l.kind === 'fidget')
-                l.out = true;
-        if (this.dozing) {
-            this.dozing = false;
+        this.change(() => {
+            if (this.dead)
+                return;
+            this.idleFor = 0;
+            this.nextFidget = this.gap();
             for (const l of this.layers)
-                if (l.name === 'doze')
+                if (l.kind === 'fidget')
                     l.out = true;
-            if (!this.reduced)
-                this.push('accent', 'sleeping.exit', STATES.sleeping.exit, false, 0.05, 0.2);
-            this.showFace();
-        }
+            if (this.dozing) {
+                this.keepAppFace();
+                this.dozing = false;
+                for (const l of this.layers)
+                    if (l.name === 'doze')
+                        l.out = true;
+                if (!this.reduced)
+                    this.push('accent', 'sleeping.exit', STATES.sleeping.exit, false, 0.05, 0.2);
+                this.showFace();
+            }
+        });
     }
     /** Detach and put the face back. */
     destroy() {
-        if (this.dead)
-            return;
-        // Reported last, once this is taken down: what they ask for is ignored.
-        const cut = this.layers.flatMap((l) => (l.kind === 'react' && l.onEnd ? [l.onEnd] : []));
-        const queued = this.queued?.onEnd;
-        // A gesture still waiting its turn never reached the renderer, which
-        // reports the running ones itself.
-        const waiting = this.gesture?.running === false ? this.gesture.opts.onEnd : undefined;
-        if (waiting)
-            this.gesture = null;
-        this.queued = null;
-        this.layers = [];
-        this.current = 'idle';
-        this.dozing = false;
-        this.clearStill();
-        if (this.held)
-            this.actor.resume?.();
-        this.held = false;
-        this.showFace();
-        this.dead = true;
-        this.actor.setPoseSource(null);
-        for (const onEnd of cut)
-            onEnd('interrupted');
-        queued?.('dropped');
-        waiting?.('interrupted');
+        this.change(() => {
+            if (this.dead)
+                return;
+            // Sent once this is taken down: what they ask of it is ignored.
+            for (const l of this.layers)
+                if (l.kind === 'react')
+                    this.end(l, 'interrupted');
+            this.dropQueued();
+            // A gesture still waiting its turn never reached the renderer, which
+            // reports the running ones itself.
+            if (this.gesture?.running === false) {
+                this.report(this.gesture, 'interrupted');
+                this.gesture = null;
+            }
+            this.clearStill();
+            const base = this.baseFace;
+            const owner = owners.get(this.actor);
+            const wasHeld = this.held;
+            this.layers = [];
+            this.current = 'idle';
+            this.dozing = false;
+            this.held = false;
+            this.baseFace = null;
+            this.faceDue = this.poseDue = false;
+            this.dead = true;
+            if (wasHeld && !(owner !== this && owner?.held))
+                safely(() => this.actor.resume?.());
+            if (owner !== this && owner) {
+                // Another performer has the actor now: it keeps it, and the app's own face.
+                if (base) {
+                    if (owner.baseFace)
+                        owner.baseFace = base;
+                    else
+                        safely(() => this.actor.apply(base));
+                }
+                return;
+            }
+            owners.delete(this.actor);
+            if (base)
+                safely(() => this.actor.apply(base));
+            safely(() => this.actor.setPoseSource(null));
+        });
     }
     // ---------------------------------------------------------------- clock ---
     tick(dt, ctx) {
+        if (this.dead)
+            return {};
+        this.change(() => this.advance(this.held ? 0 : dt, ctx));
+        // Posed after the callbacks, so it shows whatever they asked for.
+        if (this.dead)
+            return {};
+        this.tickBlink(this.held ? 0 : dt, ctx);
+        return this.reduced ? this.still(ctx) : this.compose(ctx);
+    }
+    advance(dt, ctx) {
         if (ctx.spec.slug !== this.slug) {
             this.slug = ctx.spec.slug;
             this.compiled = new WeakMap();
@@ -388,16 +577,10 @@ export class Performer {
                     l.clip = stateLoop(l.name, this.slug);
             }
         }
-        if (ctx.reduced !== this.reduced) {
-            this.reduced = ctx.reduced;
-            if (this.reduced)
-                this.layers = this.layers.filter((l) => l.kind === 'state');
-        }
-        if (this.held)
-            dt = 0;
-        this.tickBlink(dt, ctx);
+        if (ctx.reduced !== this.reduced)
+            this.setReduced(ctx.reduced);
         if (this.reduced)
-            return this.still(ctx);
+            return;
         this.tickGesture(dt, ctx);
         this.tickIdle(dt, ctx);
         let ended = false;
@@ -407,19 +590,94 @@ export class Performer {
                 ? l.fade - dt / Math.max(0.01, l.fadeOut)
                 : Math.min(1, l.fade + dt / Math.max(0.01, l.fadeIn));
             if (!l.loop && l.t >= l.clip.dur && !l.out) {
-                l.out = true;
+                this.end(l, 'done');
                 l.fade = 0;
                 ended = true;
-                this.report(l, 'done');
             }
         }
         this.layers = this.layers.filter((l) => !(l.out && l.fade <= 0));
         if (ended)
             this.afterEnd();
         const react = this.layers.find((l) => l.kind === 'react' && !l.out);
-        if (react && this.facePhase(react) !== this.face)
+        if (react && this.facePhase(react) !== this.phase)
             this.showFace();
-        return this.compose(ctx);
+    }
+    /** A reaction carries across the switch, in either direction, and still ends once. */
+    setReduced(on) {
+        this.reduced = on;
+        if (on) {
+            this.layers = this.layers.filter((l) => !l.out && (l.kind === 'react' || (l.kind === 'state' && l.name !== 'doze')));
+            this.dozing = false;
+            if (!this.held)
+                this.holdStill();
+            const waiting = this.gesture;
+            if (waiting && !waiting.running)
+                this.post(() => this.runGesture(waiting));
+        }
+        else
+            this.clearStill();
+        this.showFace();
+    }
+    // ------------------------------------------------------------ calling out ---
+    /**
+     * Every change of state goes through here. The face, the pose and the
+     * callbacks wait until the outermost change is complete.
+     */
+    change(update) {
+        this.depth++;
+        try {
+            update();
+        }
+        finally {
+            if (--this.depth === 0)
+                this.callOut();
+        }
+    }
+    post(call) {
+        this.outbox.push(call);
+    }
+    tell(onEnd, how) {
+        if (onEnd)
+            this.post(() => onEnd(how));
+    }
+    report(held, how) {
+        if (held.told)
+            return;
+        held.told = true;
+        const onEnd = held.opts.onEnd;
+        if (onEnd)
+            this.post(() => onEnd(how));
+    }
+    callOut() {
+        // Before the callbacks, so that a gesture one of them asks for is not stopped.
+        if (this.stopDue) {
+            this.stopDue = false;
+            if (!this.dead)
+                safely(() => this.actor.stopGesture?.());
+        }
+        if (this.faceDue) {
+            this.faceDue = false;
+            const extra = this.extraFace;
+            this.extraFace = undefined;
+            safely(() => this.applyFace(extra));
+        }
+        if (this.poseDue) {
+            this.poseDue = false;
+            if (!this.dead)
+                safely(() => this.actor.refreshPose());
+        }
+        // Already sending further down the stack: it takes these in turn.
+        if (this.sending)
+            return;
+        this.sending = true;
+        for (let sent = 0; this.outbox.length; sent++) {
+            if (sent === CHAIN) {
+                setTimeout(() => this.change(() => { }), 0);
+                break;
+            }
+            safely(this.outbox.shift());
+        }
+        this.sending = false;
     }
     facePhase(l) {
         const [name, size] = l.name.split('.');
@@ -513,38 +771,43 @@ export class Performer {
             if (!g.running) {
                 g.wait -= dt;
                 if (g.wait <= 0)
-                    this.runGesture();
+                    this.post(() => this.runGesture(g));
             }
         }
         else if (ctx.frame.gesture === null) {
             this.duck = Math.min(1, this.duck + dt / 0.25);
         }
     }
-    runGesture() {
-        const g = this.gesture;
-        if (!g || g.running)
+    runGesture(held) {
+        // Replaced or reported before its turn came.
+        if (this.gesture !== held || held.running)
             return;
-        g.running = true;
-        this.actor.playGesture(g.g, {
-            onEnd: (how) => {
-                if (this.gesture === g)
+        held.running = true;
+        this.actor.playGesture(held.g, {
+            onEnd: (how) => this.change(() => {
+                if (this.gesture === held)
                     this.gesture = null;
-                g.opts.onEnd?.(how);
-            },
+                this.report(held, how);
+            }),
         });
     }
     tickIdle(dt, ctx) {
         const idle = this.opts.idle;
         if (idle === false || dt <= 0)
             return;
-        if (this.current !== 'idle' || this.gesture || ctx.frame.gesture || ctx.frame.locomotion !== 'idle' ||
-            ctx.frame.viseme !== 'rest' || this.layers.some((l) => l.kind === 'react'))
+        // Speech, a gesture, walking, or a change to a dozing actor's frame.
+        const app = !!ctx.busy || ctx.frame.gesture !== null || ctx.frame.locomotion !== 'idle' ||
+            ctx.frame.viseme !== 'rest' || (this.dozing && this.appChanged());
+        if (app && (this.idleFor > 0 || this.dozing))
+            this.wake();
+        if (app || this.current !== 'idle' || this.gesture || this.layers.some((l) => l.kind === 'react'))
             return;
         this.idleFor += dt;
         if (this.dozing)
             return;
         if (this.idleFor >= (idle?.sleep ?? 45)) {
             this.dozing = true;
+            this.worn = null;
             this.push('state', 'doze', STATES.sleeping.loop, true, 2.5, 0.3);
             this.showFace();
             return;
@@ -567,6 +830,30 @@ export class Performer {
             this.showFace({ gaze: { x: f.gaze.x * side, y: f.gaze.y } });
     }
     // ------------------------------------------------------------ internals ---
+    appChanged() {
+        const goal = this.actor.goal;
+        if (!goal)
+            return false;
+        // Looked at from the tick after the doze began, once its face is on.
+        if (!this.worn) {
+            this.worn = { ...goal, gaze: { ...goal.gaze } };
+            return false;
+        }
+        const worn = this.worn;
+        return APP_KEYS.some((k) => JSON.stringify(goal[k]) !== JSON.stringify(worn[k]));
+    }
+    /** Face fields the app set during a doze are its own now, not to be undone. */
+    keepAppFace() {
+        const goal = this.actor.goal;
+        const worn = this.worn;
+        this.worn = null;
+        if (!goal || !worn || !this.baseFace)
+            return;
+        for (const k of FACE_KEYS) {
+            if (JSON.stringify(goal[k]) !== JSON.stringify(worn[k]))
+                Object.assign(this.baseFace, { [k]: goal[k] });
+        }
+    }
     gap() {
         return 3 + this.rand() * 4;
     }
@@ -611,23 +898,24 @@ export class Performer {
             return;
         if (this.reduced)
             this.holdStill();
-        this.actor.refreshPose();
+        this.poseDue = true;
     }
     end(l, how) {
         l.out = true;
-        this.report(l, how);
-    }
-    /** Taken off the layer first: a `destroy()` inside it must not report again. */
-    report(l, how) {
         const onEnd = l.onEnd;
         l.onEnd = undefined;
-        onEnd?.(how);
+        this.tell(onEnd, how);
+        if (this.reduced)
+            this.layers = this.layers.filter((x) => x !== l);
     }
     enqueue(name, size, onEnd) {
-        const was = this.queued;
-        // Replaced first: a `destroy()` inside the callback must not report it again.
+        this.dropQueued();
         this.queued = { name, size, onEnd };
-        was?.onEnd?.('dropped');
+    }
+    dropQueued() {
+        const queued = this.queued;
+        this.queued = null;
+        this.tell(queued?.onEnd, 'dropped');
     }
     afterEnd() {
         if (this.layers.some((l) => l.kind === 'react' && !l.out))
@@ -639,17 +927,25 @@ export class Performer {
         else
             this.showFace();
     }
-    /** The face for whatever is on top; the app's own face comes back when nothing is. */
+    /** Ask for the face to be brought up to date, once the state change is complete. */
     showFace(extra) {
+        this.faceDue = true;
+        if (extra)
+            this.extraFace = extra;
+    }
+    /** The face for whatever is on top; the app's own face comes back when nothing is. */
+    applyFace(extra) {
         // A paused character keeps its face; resume() shows the current one.
-        if (this.opts.face === false || this.dead || this.held)
+        const now = this.faceNow;
+        this.faceNow = false;
+        if (this.opts.face === false || this.dead || (this.held && !now))
             return;
         const react = this.layers.find((l) => l.kind === 'react' && !l.out);
         let want = null;
         if (react) {
             const [name, size] = react.name.split('.');
-            this.face = this.facePhase(react);
-            want = reactionFaces(name, size)[this.face][1];
+            this.phase = this.facePhase(react);
+            want = reactionFaces(name, size)[this.phase][1];
         }
         else if (this.current !== 'idle')
             want = STATE_FACE[this.current];
@@ -698,18 +994,23 @@ export class Performer {
         const l = this.layers.find((x) => x.kind === 'react' && !x.out);
         if (!l)
             return;
-        this.stillTimer = setTimeout(() => {
+        this.stillLayer = l;
+        this.stillSince = performance.now();
+        this.stillTimer = setTimeout(() => this.change(() => {
             this.stillTimer = null;
             this.end(l, 'done');
-            this.layers = this.layers.filter((x) => x !== l);
             this.afterEnd();
-            this.actor.refreshPose();
-        }, l.clip.dur * 1000);
+            this.poseDue = true;
+        }), Math.max(0, l.clip.dur - l.t) * 1000);
     }
+    /** Stop the held pose's timer, keeping the time it has already been held. */
     clearStill() {
-        if (this.stillTimer)
-            clearTimeout(this.stillTimer);
+        if (!this.stillTimer)
+            return;
+        clearTimeout(this.stillTimer);
         this.stillTimer = null;
+        const l = this.stillLayer;
+        l.t = Math.min(l.clip.dur, l.t + (performance.now() - this.stillSince) / 1000);
     }
 }
 /** Left for right. */

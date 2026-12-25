@@ -65,6 +65,8 @@ export declare class ActorModel {
     private source;
     private motionOverrides;
     private contrib;
+    /** stopped gestures on their way to rest, by target; `t` is seconds so far */
+    private easing;
     private postureNow;
     private out;
     private saccade;
@@ -143,6 +145,10 @@ export declare class ActorModel {
     private tickMood;
     /** Start a one-shot gesture, planned exactly as the SVG rig plans it. */
     playGesture(g: Gesture, opts?: PlayGestureOptions): void;
+    /** As `ActorRig.stopGesture`. */
+    stopGesture(): void;
+    private tickEase;
+    private dropEase;
     /** Extras go with their gesture's last main part. */
     private dropOrphans;
     /** Report `how` to every `onEnd` whose gesture has no part left playing. */

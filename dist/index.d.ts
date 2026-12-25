@@ -44,7 +44,7 @@ export { ActorRig, RIG_CSS, artKeyOf } from './rig.js';
 export type { RigOptions } from './rig.js';
 export { LocomotionDriver, GAITS, LOCO_TARGETS, LOCO_FALLBACK_POSES, LOCO_FALLBACK_DUR, WALK_PHASES, FLY_PHASES, ROLL_PHASES, WING_FOLD_SX, samplePhase, wrapPhase, canDrive, drivesGait, type GaitName, type LocoTarget, type Gait, type PhaseKey, } from './locomotion.js';
 export { Performer, seeded, sampleTrack } from './perform.js';
-export type { PerformerOptions, PerformEnd, ReactOptions, Performable, PoseSource, PoseContext } from './perform.js';
+export type { PerformerOptions, PerformEnd, AppFace, ReactOptions, Performable, PoseSource, PoseContext } from './perform.js';
 export { STATES, FIDGETS, PERSONALITIES, DEFAULT_PERSONALITY, reactionClip, stateLoop, SIGNATURES } from './clips.js';
 export type { Clip, Key, Channel, StateDef, StateName, ReactionName, ReactionSize, Personality, CorrectStyle, TryAgainStyle, Fidget, } from './clips.js';
 //# sourceMappingURL=index.d.ts.map

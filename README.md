@@ -286,6 +286,11 @@ rig.playGesture('wave', { onEnd: (how) => { /* 'done' | 'blocked' | 'skipped' | 
 reported right away. `interrupted` means a restart, another gesture taking its
 parts, or a character switch cut it short.
 
+`stopGesture()` ends every gesture now playing, one sent through the frame too:
+each `onEnd` is told `'interrupted'`, `gesture` becomes `null` and the parts ease
+to rest in about 0.2 s (at once when paused or under reduced motion). With
+nothing playing it does nothing.
+
 A destroyed rig calls nothing, also when `destroy()` is made inside one of its
 own callbacks. The one exception is a line being spoken: it ends `'stopped'`, so
 its `onEnd` is called and `done` resolves.
@@ -345,9 +350,29 @@ Each of the built-in characters has its own manner.
 | the same one again in its first 60% | it is `'dropped'`, so a button pressed repeatedly does not stutter |
 | the same one later | it waits its turn |
 | another while one already waits | the newest waits; the older one is `'dropped'` |
+| `playGesture`, or one that replaces the current reaction, while one waits | the waiting one is `'dropped'` |
 
 `onEnd` is called once with a `PerformEnd`: `'done'`, `'interrupted'` or
 `'dropped'`. `'dropped'` can be reported from inside the `react` call.
+
+**Callbacks.** The performer finishes updating itself before it calls you, so
+`onEnd` may call anything on it, `destroy()` included. One `onEnd` never runs
+inside another: those caused by a call you make from a callback run when that
+callback returns. An exception thrown by a callback is reported as an uncaught
+error and the animation carries on.
+
+Every request the performer has taken gets exactly one `onEnd`. That holds when
+an `onEnd` destroys the performer while `react()` or `playGesture()` is replacing
+a reaction: the new request is then reported `'interrupted'`. Requests made after
+`destroy()` are ignored, and their `onEnd` is not called. A destroyed rig or
+actor still calls nothing, so a gesture that is playing when you destroy the
+renderer itself is never reported: call `show.stop()` first if you need it.
+
+**Unknown names** do not throw. `setState`, `react` or a reaction `size` that
+the performer does not have is reported to the `onInvalidFrame` option of
+`new Performer` (`channel` is `'state'`, `'reaction'` or `'size'`). The state is
+kept, an unknown reaction ends `'dropped'`, and an unknown size plays as
+`'medium'`.
 
 **Interruption.** A new state never cuts a reaction. `show.playGesture()` does:
 the performance steps out of the way, plays the library gesture, and comes back.
@@ -356,15 +381,17 @@ so the two do not move the same parts. While a character walks, flies or rolls,
 the locomotion keeps its arms and legs.
 
 **Face.** A state or reaction sets `emotion`, `intensity`, `gaze` and
-`browRaise`, and puts back the face from before it started when it ends. A
-frame you send meanwhile overrides the state's face until the performer next
+`browRaise`, and puts back the face from before it started when it ends (or the
+one you gave `setFace`). A frame you send meanwhile overrides the state's face until the performer next
 changes it, and is lost when the old face comes back, so leave those four fields
 out while one plays. Pass `face: false` to keep
 the face entirely yours.
 
 **Idle life and seeding.** In `'idle'`, the character makes a small movement
-every 3 to 7 seconds, bigger ones after 15, and dozes off after 45. Call
-`wake()` when the person does something. Set the times with
+every 3 to 7 seconds, bigger ones after 15, and dozes off after 45. Anything
+the app does with the character wakes it: speaking, a gesture, walking,
+changing its frame, or a call on the performer. Call `wake()` when the person
+does something else. Set the times with
 `idle: { second, sleep }`, or turn it off with `idle: false`. `seed` (default 1)
 makes idle choices and blinks repeatable: two performers with one seed, given
 the same calls, move alike, which keeps a 2D and a 3D view in step.
@@ -377,6 +404,18 @@ and waits for `resume()`.
 while the audio plays on, so pause the audio element yourself. If the audio ends
 meanwhile, the end is reported at `resume()`. The renderers have `pause()` and
 `resume()` of their own, which the performer calls.
+
+**Stopping.** `show.stop()` ends the reaction, the gesture, the idle movement and
+the state, and leaves the character `'idle'` with your own face; a paused one is
+at rest at once. Each request still waiting is told once, `'interrupted'`, or
+`'dropped'` if it never began. No exit movement plays, and speech carries on
+(stop it through its handle). A gesture you ask for from one of those callbacks
+plays. A renderer of your own needs a `stopGesture()` for its gestures to stop.
+
+`show.setFace({ emotion, intensity, gaze, browRaise, yaw })` sets your own face:
+it shows at once, also during a state or a reaction, and is what comes back
+afterwards. Channels you leave out keep their value. `show.face` reads it, also
+while another face is showing.
 
 **Renderer changes and destroy.** When a `ThreeActor` changes renderer, the
 state, the queue and the pause carry over. Speech and a running gesture end
@@ -840,7 +879,7 @@ it on an already-mounted rig has no effect. `ActorModel` on its own has
 | mood idle animation, ear/tail/iris/brow CSS transitions | suppressed by stylesheet |
 | `playGesture()` | the gesture channel resolves at once, the same as every other channel snapping — no animation plays |
 | `PetDriver` | the expression still changes — a character that ignores the child reads as broken, not calm — but no gesture is emitted and `intensity` snaps instead of ramping. Suppressed on the JS path (`PetConfig.reducedMotion`); the stylesheet rule cannot see a driver that never asked CSS for anything |
-| `Performer` | a state is its face and one still pose; a reaction is its face and its peak pose, held for its usual length, and `onEnd` still fires. No entrances, idle movements or dozing |
+| `Performer` | a state is its face and one still pose; a reaction is its face and its peak pose, held for its usual length, and `onEnd` still fires, also when reduced motion is switched on or off part way. No entrances, idle movements or dozing |
 | motion engine (springs, head follow, lean, yaw) | lands at its target at once; nothing wobbles or lags |
 | `scrubGesture()` / `pinGaitPhase()` | still work: rather than pausing a CSS animation stylesheet rules would otherwise hide, both sample the pose directly and write it to `transform`, so a scrubbed frame stays visible |
 

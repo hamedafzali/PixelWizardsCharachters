@@ -91,6 +91,32 @@ export function composePoses(poses: Iterable<Pose>): Pose {
   return out
 }
 
+/** How long a stopped gesture takes to ease to rest, ms. @internal */
+export const STOP_EASE = 200
+
+/** A part of the way from rest to `p`: what is left of a pose being eased out. @internal */
+export function fadePose(p: Pose, w: number): Pose {
+  return {
+    x: (p.x ?? 0) * w, y: (p.y ?? 0) * w, z: (p.z ?? 0) * w,
+    rot: (p.rot ?? 0) * w, rotX: (p.rotX ?? 0) * w, rotY: (p.rotY ?? 0) * w,
+    sx: 1 + ((p.sx ?? 1) - 1) * w, sy: 1 + ((p.sy ?? 1) - 1) * w,
+  }
+}
+
+/** Call every one of `ends`, even past one that throws, until `gone()`. @internal */
+export function reportAll<T>(ends: ((how: T) => void)[], how: T, gone: () => boolean): void {
+  for (let i = 0; i < ends.length && !gone(); i++) {
+    let ok = false
+    try {
+      ends[i]!(how)
+      ok = true
+    } finally {
+      // The throw still reaches the caller, once the others have been told.
+      if (!ok) reportAll(ends.slice(i + 1), how, gone)
+    }
+  }
+}
+
 /** Weighted magnitude — how "big" a pose is, so we can find the action's peak. */
 function magnitude(p: Pose): number {
   return (

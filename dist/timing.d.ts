@@ -61,6 +61,12 @@ export declare function poseToTransform(p: Pose): string;
  * want `lyr-torso`'s `transform` and the last writer silently wins.
  */
 export declare function composePoses(poses: Iterable<Pose>): Pose;
+/** How long a stopped gesture takes to ease to rest, ms. @internal */
+export declare const STOP_EASE = 200;
+/** A part of the way from rest to `p`: what is left of a pose being eased out. @internal */
+export declare function fadePose(p: Pose, w: number): Pose;
+/** Call every one of `ends`, even past one that throws, until `gone()`. @internal */
+export declare function reportAll<T>(ends: ((how: T) => void)[], how: T, gone: () => boolean): void;
 /**
  * The compiled keyframe table: `[t, pose]` pairs sorted by `t ∈ [0,1]`, where
  * `t` is a fraction of the action's total `dur`.

@@ -624,7 +624,9 @@ function endShows() {
 /** A face chosen by hand wins: drop the state and any reaction on top of it. */
 function takeFace() {
   if (!faceOwned()) return
+  const held = paused
   endShows()
+  paused = held
   startShows()
 }
 const wake = () => shows.forEach((s) => s.wake())

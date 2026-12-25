@@ -22,7 +22,7 @@ import { defaultFrame } from '../types.js'
 import { resolveEmotion } from '../emotions.js'
 import { eyeWidenScale } from '../draw.js'
 import { easePosture, resolvePosture, posturePoses } from '../posture.js'
-import { composePoses, type Pose, type TimedAction } from '../timing.js'
+import { composePoses, type Pose, type TimedAction, fadePose, reportAll, STOP_EASE } from '../timing.js'
 import { armPose, armRig } from './arms.js'
 import type { PoseSource } from '../perform.js'
 import { gestureTarget, resolveGesture3D } from './gestures3d.js'
@@ -125,6 +125,8 @@ export class ActorModel {
   private source: PoseSource | null = null
   private motionOverrides: MotionOverrides | undefined
   private contrib = new Map<Target, Map<string, Pose>>()
+  /** stopped gestures on their way to rest, by target; `t` is seconds so far */
+  private easing = new Map<Target, { from: Pose; t: number }>()
   private postureNow: Required<PostureSpec> | null = null
   private out: MotionOutput | null = null
   private saccade = { x: 0, y: 0 }
@@ -185,6 +187,7 @@ export class ActorModel {
     if (dt > 0 && this.postureNow) this.writePosture(easePosture(this.postureNow, this.targetPosture(), dt))
     const source = this.source
     const poses = source.tick(dt, {
+      busy: (this.speech !== null && !this.speech.ended) || this.gestures.length > 0,
       spec: this.spec,
       has: this.has,
       reduced: this.reduced,
@@ -319,6 +322,7 @@ export class ActorModel {
     this.built = buildModel(spec)
     parent?.add(this.built.object)
     this.contrib.clear()
+    this.easing.clear()
     this.postureNow = null
     this.gestures = []
     this.endGone('interrupted')
@@ -356,6 +360,7 @@ export class ActorModel {
     this.saccade = m.gaze
     this.tickMood(dt)
     this.tickGestures(dt)
+    this.tickEase(dt)
     this.tickBlink(dt)
     this.tickSource(dt)
     this.runEngine(dt, false)
@@ -481,11 +486,59 @@ export class ActorModel {
       if (extra && this.gestures.some((a) => a.target === target && !a.extra)) continue
       this.gestures = this.gestures.filter((a) => a.target !== target)
       this.gestures.push({ gesture: g, target, action, extra, t: 0 })
+      this.dropEase(target)
     }
     this.dropOrphans()
     // ...and so does taking over every part of another gesture.
     this.endGone('interrupted')
     if (onEnd) this.ends.set(g, onEnd)
+  }
+
+  /** As `ActorRig.stopGesture`. */
+  stopGesture(): void {
+    if (this.disposed) return
+    const ends = [...this.ends.values()]
+    this.ends.clear()
+    const running = this.gestures.length > 0
+    this.gestures = []
+    // A paused character goes to rest at once, a stop already easing included.
+    const settle = this.held && this.easing.size > 0
+    if (this.held) this.dropEase()
+    const snap = this.held || this.reduced
+    for (const [target, bucket] of this.contrib) {
+      const pose = bucket.get('gesture')
+      if (!pose) continue
+      bucket.delete('gesture')
+      if (snap) continue
+      this.easing.set(target, { from: pose, t: 0 })
+      bucket.set('stop', pose)
+    }
+    if (snap && (running || settle)) {
+      this.runEngine(0, true)
+      this.flush()
+    }
+    try {
+      if (this.interp.goal.gesture !== null) this.commit({ gesture: null })
+    } finally {
+      // Told even if the app's `onFrame` threw.
+      reportAll(ends, 'interrupted', () => this.disposed)
+    }
+  }
+
+  private tickEase(dt: number): void {
+    for (const [target, e] of this.easing) {
+      e.t += dt
+      const k = (e.t * 1000) / STOP_EASE
+      if (k >= 1) this.dropEase(target)
+      else this.set(target, 'stop', fadePose(e.from, 1 - k * k * (3 - 2 * k)))
+    }
+  }
+
+  private dropEase(target?: Target): void {
+    for (const t of target ? [target] : [...this.easing.keys()]) {
+      this.easing.delete(t)
+      this.contrib.get(t)?.delete('stop')
+    }
   }
 
   /** Extras go with their gesture's last main part. */
@@ -641,9 +694,11 @@ export class ActorModel {
 
   /** Reduced motion and `finish()`: no micro-motion, no gestures, springs at rest. */
   private settle(): void {
+    this.easing.clear()
     for (const bucket of this.contrib.values()) {
       bucket.delete('micro')
       bucket.delete('gesture')
+      bucket.delete('stop')
       bucket.delete('mood')
       bucket.delete('locoFallback')
     }
@@ -772,6 +827,7 @@ export class ActorModel {
     this.speech?.stop()
     this.speech = null
     this.contrib.clear()
+    this.easing.clear()
     this.postureNow = null
     this.built.dispose()
   }

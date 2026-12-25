@@ -20,6 +20,11 @@
   `onEnd` of `'done'`, `'interrupted'` or `'dropped'`, seeded idle movements and
   dozing, and still poses under reduced motion. See
   [Performing](README.md#performing-states-and-reactions).
+- `onEnd` callbacks may call anything on the performer. Unknown state, reaction
+  and size names are reported to `onInvalidFrame`; `FrameIssue['channel']`
+  gains `'state'`, `'reaction'` and `'size'`.
+- `stop()`, `setFace()` and `face` on the performer (type `AppFace`), and
+  `stopGesture()` on `ActorRig`, `ThreeActor` and `ActorModel`.
 - `pause()` and `resume()` on the performer and on `ActorRig`, `ThreeActor` and
   `ActorModel`. They do not pause your app's audio. Destroying an actor does not
   destroy its performer.

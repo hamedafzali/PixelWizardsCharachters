@@ -231,14 +231,18 @@ export class SpeechTrack implements SpeechHandle {
     for (const [type, fn] of this.listeners) media?.removeEventListener?.(type, fn)
     for (const fn of this.cleanups.splice(0)) fn()
     // The next speech sets its own shape; do not flash shut between them.
-    if (how !== 'interrupted') {
-      this.closing = how
-      this.show('rest', 0)
-      how = this.closing
+    try {
+      if (how !== 'interrupted') {
+        this.closing = how
+        this.show('rest', 0)
+      }
+    } finally {
+      // Reported even if the app's `onFrame` threw on the closing shape.
+      how = this.closing ?? how
       this.closing = null
+      this.resolve(how)
+      this.opts.onEnd?.(how)
     }
-    this.resolve(how)
-    this.opts.onEnd?.(how)
   }
 }
 
@@ -257,8 +261,11 @@ export function scheduleSpeech(track: SpeechTrack): void {
   const raf = typeof requestAnimationFrame === 'function'
   let frame = 0
   const loop = (): void => {
-    step()
-    if (!track.ended) frame = requestAnimationFrame(loop)
+    try {
+      step()
+    } finally {
+      if (!track.ended) frame = requestAnimationFrame(loop)
+    }
   }
   track.sync = step
   const timer = setInterval(step, raf ? 250 : 16)

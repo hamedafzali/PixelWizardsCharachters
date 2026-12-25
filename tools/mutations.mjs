@@ -28,6 +28,7 @@ const REDUCTION = ['test/viseme-reduction.test.mjs']
 const REDUCED = ['test/rig-integration.test.mjs', 'test/scrub.test.mjs']
 const THREE = ['test/three.test.mjs']
 const MOTION = ['test/motion.test.mjs']
+const STOP = ['test/stop.test.mjs']
 
 export default [
   // ── blink lids are parented where the eyes are ─────────────────────────────
@@ -769,5 +770,113 @@ export default [
     tests: THREE,
     mutate: replace('  for (const i of off) filled[i] = 0\n', '  for (const i of off) filled[i] = 1\n'),
     expect: 'filled[i] = 1',
+  },
+
+  // ── stopping ───────────────────────────────────────────────────────────────
+  {
+    id: 'M79',
+    note: 'stopGesture() tells no onEnd (SVG)',
+    file: 'src/rig.ts',
+    tests: STOP,
+    mutate: replace('reportAll(runs.flatMap((run) => run.onEnd ?? []), \'interrupted\', () => this.destroyed)', 'void reportAll'),
+    expect: 'void reportAll\n',
+  },
+  {
+    id: 'M80',
+    note: 'stopGesture() tells no onEnd (3D)',
+    file: 'src/three/model.ts',
+    tests: STOP,
+    mutate: replace('reportAll(ends, \'interrupted\', () => this.disposed)', 'void reportAll'),
+    expect: 'void reportAll\n',
+  },
+  {
+    id: 'M81',
+    note: 'an onFrame that throws loses the stopped onEnds (SVG)',
+    file: 'src/rig.ts',
+    tests: STOP,
+    mutate: replace('    try {\n      if (this.interp.goal.gesture !== null) this.commit({ gesture: null })\n    } finally {\n      // Told even if the app\'s `onFrame` threw.\n', '    {\n      if (this.interp.goal.gesture !== null) this.commit({ gesture: null })\n      // Not protected.\n'),
+    expect: '// Not protected.',
+  },
+  {
+    id: 'M82',
+    note: 'an onFrame that throws loses the stopped onEnds (3D)',
+    file: 'src/three/model.ts',
+    tests: STOP,
+    mutate: replace('    try {\n      if (this.interp.goal.gesture !== null) this.commit({ gesture: null })\n    } finally {\n      // Told even if the app\'s `onFrame` threw.\n', '    {\n      if (this.interp.goal.gesture !== null) this.commit({ gesture: null })\n      // Not protected.\n'),
+    expect: '// Not protected.',
+  },
+  {
+    id: 'M83',
+    note: 'destroy inside a stopped onEnd does not silence the others (SVG)',
+    file: 'src/rig.ts',
+    tests: STOP,
+    mutate: replace('\'interrupted\', () => this.destroyed)', '\'interrupted\', () => false)'),
+    expect: '\'interrupted\', () => false)',
+  },
+  {
+    id: 'M84',
+    note: 'a stopped arm snaps instead of easing (SVG)',
+    file: 'src/rig.ts',
+    tests: STOP,
+    mutate: replace('this.raf !== null) this.easeFrom(poses)', 'this.raf !== null) void poses'),
+    expect: 'void poses',
+  },
+  {
+    id: 'M85',
+    note: 'a stopped arm snaps instead of easing (3D)',
+    file: 'src/three/model.ts',
+    tests: STOP,
+    mutate: replace('      if (snap) continue\n', '      if (snap || pose) continue\n'),
+    expect: 'snap || pose',
+  },
+  {
+    id: 'M86',
+    note: 'a stopped gesture keeps its end callbacks (3D)',
+    file: 'src/three/model.ts',
+    tests: STOP,
+    mutate: replace('    const ends = [...this.ends.values()]\n    this.ends.clear()\n', '    const ends = [...this.ends.values()]\n'),
+    absent: 'const ends = [...this.ends.values()]\n    this.ends.clear()',
+    expect: 'const ends = [...this.ends.values()]',
+  },
+  {
+    id: 'M87',
+    note: 'ThreeActor.stopGesture() misses the SVG stand-in',
+    file: 'src/three/actor.ts',
+    tests: STOP,
+    mutate: replace('if (this.svgRig) this.svgRig.stopGesture()', 'if (this.svgRig) void 0'),
+    expect: 'if (this.svgRig) void 0',
+  },
+  {
+    id: 'M88',
+    note: 'Performer.stop() leaves the renderer playing',
+    file: 'src/perform.ts',
+    tests: STOP,
+    mutate: replace('safely(() => this.actor.stopGesture?.())', 'void this.actor'),
+    expect: 'void this.actor\n',
+  },
+  {
+    id: 'M89',
+    note: 'a performer gesture can be reported twice',
+    file: 'src/perform.ts',
+    tests: STOP,
+    mutate: replace('    if (held.told) return\n', ''),
+    absent: 'if (held.told) return',
+    expect: 'held.told = true',
+  },
+  {
+    id: 'M90',
+    note: 'Performer.face answers with the face on top, not the app one',
+    file: 'src/perform.ts',
+    tests: STOP,
+    mutate: replace('const base: Face = this.baseFace ?? goal ?? {}', 'const base: Face = goal ?? {}'),
+    expect: 'const base: Face = goal ?? {}',
+  },
+  {
+    id: 'M91',
+    note: 'setFace() is forgotten when a reaction ends',
+    file: 'src/perform.ts',
+    tests: STOP,
+    mutate: replace('Object.assign(this.baseFace, saved)', 'void saved'),
+    expect: 'void saved',
   },
 ]

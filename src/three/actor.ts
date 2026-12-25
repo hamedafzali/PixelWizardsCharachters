@@ -280,9 +280,13 @@ export class ThreeActor {
     const step = (now: number): void => {
       const dt = Math.min(now - this.last, 100) / 1000
       this.last = now
-      this.model?.tick(dt)
-      this.draw()
-      if (loop === this.loop && this.raf !== null) this.raf = requestAnimationFrame(step)
+      try {
+        this.model?.tick(dt)
+        this.draw()
+      } finally {
+        // A callback that throws must not stop the clock.
+        if (loop === this.loop && this.raf !== null) this.raf = requestAnimationFrame(step)
+      }
     }
     this.raf = requestAnimationFrame(step)
   }
@@ -499,6 +503,12 @@ export class ThreeActor {
     if (this.svgRig) this.svgRig.playGesture(g, opts)
     else if (this.model) this.model.playGesture(g, opts)
     else if (!this.destroyed) opts?.onEnd?.('skipped')
+  }
+
+  /** As `ActorRig.stopGesture`. */
+  stopGesture(): void {
+    if (this.svgRig) this.svgRig.stopGesture()
+    else this.model?.stopGesture()
   }
 
   /**

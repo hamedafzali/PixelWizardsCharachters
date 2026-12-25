@@ -640,3 +640,54 @@ test('3D: destroy inside onFallback at a lost context, and the gesture hears not
   expect(result).toEqual({ ends: [], backend: null, left: 0 })
   expect(errors).toEqual([])
 })
+
+test('stopGesture() eases a playing arm to rest without a snap, and at once when paused', async ({ page }) => {
+  const errors = await open(page)
+  const result = await page.evaluate(async () => {
+    const { ActorRig, CHARACTERS } = window.pw
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
+    const make = () => {
+      const host = document.createElement('div')
+      document.body.append(host)
+      const rig = new ActorRig(CHARACTERS.roozi, { size: 160, blink: false, micro: false }).mount(host)
+      const arm = host.querySelector('.lyr-nearArm')
+      const angle = () => {
+        const m = new DOMMatrix(getComputedStyle(arm).transform)
+        return Math.abs(Math.atan2(m.b, m.a)) * 180 / Math.PI
+      }
+      return { rig, arm, angle }
+    }
+
+    const a = make()
+    a.rig.playGesture('wave')
+    await wait(600)
+    const up = a.angle()
+    a.rig.stopGesture()
+    const atStop = a.angle()
+    const way = []
+    const from = performance.now()
+    while (performance.now() - from < 400) { await frame(); way.push(a.angle()) }
+
+    const b = make()
+    b.rig.playGesture('wave')
+    await wait(600)
+    b.rig.pause()
+    b.rig.stopGesture()
+    const paused = b.angle()
+    b.rig.resume()
+    await wait(80)
+    return {
+      up, atStop, way, paused, resumed: b.angle(),
+      running: b.arm.getAnimations().filter((x) => x.animationName?.startsWith('caG_')).length,
+    }
+  })
+  expect(result.up).toBeGreaterThan(20)
+  expect(Math.abs(result.atStop - result.up), 'no snap at the stop').toBeLessThan(8)
+  expect(result.way.some((d) => d > 3 && d < result.up - 3), 'passes through the middle').toBe(true)
+  expect(result.way.at(-1)).toBeLessThan(1)
+  expect(result.paused).toBeLessThan(1)
+  expect(result.resumed).toBeLessThan(1)
+  expect(result.running).toBe(0)
+  expect(errors).toEqual([])
+})

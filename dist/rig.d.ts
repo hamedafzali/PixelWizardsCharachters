@@ -198,6 +198,8 @@ export declare class ActorRig {
     private source;
     /** CSS gestures in flight — invisible to JS otherwise; see {@link basePose} */
     private cssGestures;
+    /** stopped gestures on their way to rest, by target; `t` is ms so far */
+    private easing;
     /** the CSS loco fallback on `.rig-root`, and when it started */
     private rootLoco;
     private rootAnim;
@@ -447,6 +449,21 @@ export declare class ActorRig {
      * other channel there rather than leaving it to travel unseen.
      */
     playGesture(g: Gesture, opts?: PlayGestureOptions): void;
+    /**
+     * End every gesture now playing, one started through `frame.gesture` too:
+     * each `onEnd` is told `'interrupted'`, the gesture channel clears and the
+     * parts ease to rest in about 0.2 s. At once when paused or under reduced
+     * motion. Does nothing when no gesture is playing.
+     */
+    stopGesture(): void;
+    /**
+     * Carry each target on from where its gesture left it. The animation replaced
+     * the target's own transform, so what is eased out is the difference.
+     */
+    private easeFrom;
+    private tickEase;
+    /** Forget what is easing on `target`, or on every target. */
+    private dropEase;
     /**
      * How this gesture would play right now — which layers, or why not.
      *
