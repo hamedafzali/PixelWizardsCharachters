@@ -31,9 +31,13 @@ import { MotionEngine, resolveMotion } from './motion.js';
  * rendered pixel box — wrong at every `size` but 200.)
  *
  * Injected once per document. Respects `prefers-reduced-motion`.
+ *
+ * `overflow:visible`: tall characters have next to no room above them, so a
+ * jump, a stretch or a hop goes past the box. It is drawn there rather than cut
+ * off, as the three.js canvas, which is wider than its box, already does.
  */
 export const RIG_CSS = `
-.ca-svg{display:block}
+.ca-svg{display:block;overflow:visible}
 .ca-svg .rig-root{transform-origin:${CARRIER_ORIGIN.root};will-change:transform}
 .ca-svg .rig-body{transform-origin:${CARRIER_ORIGIN.body};will-change:transform}
 .ca-svg .rig-mood{transform-origin:100px 150px;will-change:transform}
@@ -298,7 +302,6 @@ export class ActorRig {
             if (this.postureNow)
                 this.writePosture(this.targetPosture());
             this.flushTransforms();
-            this.svg?.style.removeProperty('overflow');
         }
     }
     /** Ask the pose source again without advancing time, and write the result. */
@@ -311,9 +314,6 @@ export class ActorRig {
             return;
         if (dt > 0 && this.postureNow)
             this.writePosture(easePosture(this.postureNow, this.targetPosture(), dt));
-        // A hop would lose its ear tips on the box edge: tall characters have as
-        // little as 6 art units of headroom.
-        this.svg.style.overflow = 'visible';
         const source = this.source;
         const poses = source.tick(dt, {
             busy: this.speaking || this.playing.size > 0,

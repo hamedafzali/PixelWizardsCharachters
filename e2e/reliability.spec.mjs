@@ -691,3 +691,43 @@ test('stopGesture() eases a playing arm to rest without a snap, and at once when
   expect(result.running).toBe(0)
   expect(errors).toEqual([])
 })
+
+/** The highest point each character reaches in the gestures that rise, in the real renderers. */
+test('2D: nothing that rises above the box is cut off', async ({ page }) => {
+  await open(page)
+  await page.setViewportSize({ width: 600, height: 600 })
+  const strip = { x: 100, y: 0, width: 300, height: 200 }
+  const slugs = await page.evaluate(() => Object.keys(window.pw.CHARACTERS))
+  const empty = await page.screenshot({ clip: strip })
+  let risen = 0
+  for (const slug of slugs) {
+    for (const [gesture, at] of [['jump', 0.3], ['bounce', 0.2], ['stretch', 0.45]]) {
+      const above = await page.evaluate(([slug, gesture, at]) => {
+        const { ActorRig, CHARACTERS } = window.pw
+        document.querySelector('#box')?.remove()
+        const host = document.createElement('div')
+        host.id = 'box'
+        host.style.cssText = 'position:absolute;left:150px;top:200px;width:200px;height:200px'
+        document.body.append(host)
+        const rig = new ActorRig(CHARACTERS[slug], { size: 200, blink: false, micro: false }).mount(host)
+        rig.scrubGesture(gesture, at)
+        // The highest painted point, in page pixels above the box.
+        let top = Infinity
+        for (const el of host.querySelectorAll('path,ellipse,circle,rect')) {
+          if (el.closest('defs,clipPath,mask') || !el.getClientRects().length) continue
+          const m = el.getScreenCTM()
+          for (let i = 0, n = el.getTotalLength(); i <= 60; i++) {
+            top = Math.min(top, el.getPointAtLength((n * i) / 60).matrixTransform(m).y)
+          }
+        }
+        return 200 - top
+      }, [slug, gesture, at])
+      // A few pixels over, so a hairline or an unfilled outline is not the test.
+      if (above < 4) continue
+      risen++
+      const shot = await page.screenshot({ clip: strip })
+      expect(shot.equals(empty), `${slug} ${gesture}: ${above.toFixed(1)} px above the box, drawn there`).toBe(false)
+    }
+  }
+  expect(risen, 'the cases that rise were reached').toBeGreaterThanOrEqual(8)
+})

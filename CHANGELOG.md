@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Nothing cut off the top**
+
+- A 2D rig now draws outside its box (`.ca-svg` has `overflow: visible`), also
+  without a `Performer`, so `jump`, `bounce` and `stretch` no longer lose a tall
+  character's head. Sizes and movements are unchanged. See
+  [Room to move](README.md#room-to-move).
+
 **New entry points**
 
 - `pixel-wizards-charachters/core` (the SVG rig) and `/three/core`

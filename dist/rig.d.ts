@@ -21,6 +21,10 @@ import { type MotionOverrides, type MotionSettings } from './motion.js';
  * rendered pixel box — wrong at every `size` but 200.)
  *
  * Injected once per document. Respects `prefers-reduced-motion`.
+ *
+ * `overflow:visible`: tall characters have next to no room above them, so a
+ * jump, a stretch or a hop goes past the box. It is drawn there rather than cut
+ * off, as the three.js canvas, which is wider than its box, already does.
  */
 export declare const RIG_CSS: string;
 /**

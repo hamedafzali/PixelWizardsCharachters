@@ -303,6 +303,16 @@ one of two ways:
 - **It refuses.** You cannot jump while flying. Nothing plays, and the optional
   `onGestureBlocked` callback tells you why.
 
+### Room to move
+
+The tall characters nearly fill their 200×200 box, so anything that rises, like
+`jump`, `bounce`, `stretch`, a `correct` reaction or the `speaking` state, goes
+above it. A 2D rig draws there (its `svg` has `overflow: visible`), and a
+`ThreeActor`'s canvas is larger than its box for the same reason, so nothing is
+cut and the character keeps its size. Leave about a quarter of the height free
+above it, or it passes over what is there, and do not put `overflow: hidden`
+close around it. With `overflow: false` a `ThreeActor` keeps to its box and cuts.
+
 `jump`, `bounce`, `clap`, `dance`, `peek` and `stomp` need footing (`idle` or `walk`); everything else
 also plays while flying or rolling. To check before offering a button:
 
@@ -426,9 +436,8 @@ one `'dropped'`, puts the face back, and afterwards the performer calls nothing
 of its own. A gesture the renderer is already playing is still the renderer's to
 report.
 
-**Room to move.** A performer lets a 2D rig draw outside its box, so a hop is
-not cut off. A host with `overflow: hidden` clips it; leave about a tenth of the
-height above the character.
+**Room to move.** Jumps, stretches and hops go past the box; see
+[Room to move](#room-to-move).
 
 In React, attach it from a callback ref:
 
