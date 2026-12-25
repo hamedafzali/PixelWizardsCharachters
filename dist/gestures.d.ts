@@ -35,6 +35,8 @@ import { type GaitName, type LocoTarget } from './locomotion.js';
 export interface GesturePart {
     layer: string;
     action: TimedAction;
+    /** left out, rather than calling for the fallback, when the character has no such layer */
+    optional?: boolean;
 }
 export interface GestureDef {
     /** Played together as one gesture. All layers must exist or the fallback runs. */

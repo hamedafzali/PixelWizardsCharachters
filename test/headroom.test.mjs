@@ -52,7 +52,7 @@ test('3D: every character stays inside the canvas at its highest', () => {
         model.tick(1 / 60)
         if (i % 4 === 0) highest = Math.min(highest, top(model.object))
       }
-      assert.ok(highest > -44, `${slug} ${name}: ${highest.toFixed(1)}`)
+      assert.ok(highest > -50, `${slug} ${name}: ${highest.toFixed(1)}`)
       show.destroy()
       model.dispose()
     }

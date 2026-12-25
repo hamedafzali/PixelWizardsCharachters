@@ -24,7 +24,7 @@ const FRAME = 200;
  * together equal both sides, so the canvas stays square and a stylesheet that
  * sizes it with `height: auto` still gets a square box.
  */
-const OVER = { side: 32, top: 44, bottom: 20 };
+const OVER = { side: 35, top: 50, bottom: 20 };
 const WIDER = (FRAME + 2 * OVER.side) / FRAME;
 function prefersReducedMotion() {
     return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

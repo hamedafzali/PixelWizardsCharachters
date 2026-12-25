@@ -325,17 +325,35 @@ export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   },
 
   peek: {
-    parts: [{
-      on: 'body',
-      poses: [
-        { sx: 1.08, sy: 0.76, rotX: 20 }, { sx: 1.1, sy: 0.72, rotX: 22 }, { sx: 1.1, sy: 0.72, rotX: 22 },
-        { sx: 1.09, sy: 0.74, rotX: 21 }, { y: -12, sx: 0.94, sy: 1.1, rotX: -7, z: 8 }, {},
-      ],
-    }],
-    extras: [
+    parts: [
+      {
+        on: 'body',
+        poses: [
+          { sx: 1.04, sy: 0.88, rot: -4, rotX: 8 }, { sx: 1.05, sy: 0.86, rot: -7, rotX: 9 },
+          { sx: 1.05, sy: 0.86, rot: 7, rotX: 9 }, { sx: 1.04, sy: 0.87, rot: 5, rotX: 8 },
+          { y: -10, sx: 0.96, sy: 1.08, rotX: -5, z: 6 }, {},
+        ],
+      },
+      {
+        // The head leads each side; chin kept up, since peeking means still looking.
+        on: 'head',
+        poses: [
+          { rot: -6, rotX: -5 }, { rot: -10, rotX: -6 }, { rot: 10, rotX: -6 }, { rot: 7, rotX: -5 }, { rotX: -4 }, {},
+        ],
+      },
+    ],
+    extras: [addArms('arms', [peekHide, peekHide, peekHide, peekHide, armsFling, 'rest'])],
+    // Laki, whose head cannot dip into the shell, still peeks with everything else.
+    fallback: [
+      {
+        on: 'body',
+        poses: [
+          { sx: 1.04, sy: 0.88, rot: -4, rotX: 8 }, { sx: 1.05, sy: 0.86, rot: -7, rotX: 9 },
+          { sx: 1.05, sy: 0.86, rot: 7, rotX: 9 }, { sx: 1.04, sy: 0.87, rot: 5, rotX: 8 },
+          { y: -10, sx: 0.96, sy: 1.08, rotX: -5, z: 6 }, {},
+        ],
+      },
       addArms('arms', [peekHide, peekHide, peekHide, peekHide, armsFling, 'rest']),
-      // Chin kept up while ducked: peeking means still looking.
-      add('head', pitch(-10, -12, -12, -11, -6, 0)),
     ],
   },
 
@@ -492,7 +510,10 @@ export function resolveGesture3D(
     return [...expand([main], false), ...expand(rest, true)]
   }
 
-  const main = def?.parts ? expand(def.parts, false) : flat.map((p) => ({ ...p, extra: false }))
+  // An optional part the plan left out stays out here too.
+  const main = def?.parts
+    ? expand(def.parts, false).filter((m) => flat.some((p) => p.target === m.target))
+    : flat.map((p) => ({ ...p, extra: false }))
   const extras = expand(def?.extras ?? [], true).filter(({ target }) => {
     if (main.some((p) => p.target === target)) return false
     if (gaitLayers?.has(`lyr-${target}`) && /(Arm|Leg)$/.test(target)) return false

@@ -19,7 +19,7 @@
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
-      "peek": "rig-body",
+      "peek": "rig-body+lyr-head",
       "stomp": "lyr-nearLeg+rig-body",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
@@ -43,7 +43,7 @@
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
-      "peek": "rig-body",
+      "peek": "rig-body+lyr-head",
       "stomp": "fallback:missing-layer",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
@@ -67,7 +67,7 @@
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
-      "peek": "rig-body",
+      "peek": "rig-body+lyr-head",
       "stomp": "fallback:missing-layer",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
@@ -91,7 +91,7 @@
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
-      "peek": "rig-body",
+      "peek": "fallback:character-opt-out",
       "stomp": "lyr-nearLeg+rig-body",
       "tilt": "lyr-head",
       "sneeze": "fallback:character-opt-out"
@@ -115,7 +115,7 @@
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
-      "peek": "rig-body",
+      "peek": "rig-body+lyr-head",
       "stomp": "fallback:missing-layer",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
@@ -163,7 +163,7 @@
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
-      "peek": "rig-body",
+      "peek": "rig-body+lyr-head",
       "stomp": "fallback:missing-layer",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
@@ -187,7 +187,7 @@
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
-      "peek": "rig-body",
+      "peek": "rig-body+lyr-head",
       "stomp": "fallback:missing-layer",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
@@ -235,7 +235,7 @@
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
-      "peek": "rig-body",
+      "peek": "rig-body+lyr-head",
       "stomp": "fallback:missing-layer",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
@@ -499,6 +499,7 @@
       "highfive",
       "nod",
       "nuzzle",
+      "peek",
       "sneeze",
       "stretch"
     ]
@@ -527,6 +528,10 @@
       "nuzzle": {
         "overlap": 248.64,
         "t": 0.846
+      },
+      "peek": {
+        "overlap": 199.84,
+        "t": 0.621
       },
       "tilt": {
         "overlap": 261.12,
@@ -562,6 +567,10 @@
       "nuzzle": {
         "overlap": 438,
         "t": 0.85
+      },
+      "peek": {
+        "overlap": 378.75,
+        "t": 0.621
       },
       "tilt": {
         "overlap": 454.25,
@@ -1130,31 +1139,32 @@
       }
     },
     "peek": {
-      "dur": 1.5,
+      "dur": 1.7,
       "layers": [
-        "rig-body"
+        "rig-body",
+        "lyr-head"
       ],
       "at": {
         "0.1": [
           0,
-          0.443,
-          0,
-          1.029,
-          0.947
+          0.335,
+          -0.1,
+          1.017,
+          0.972
         ],
         "0.5": [
           0,
-          -0.109,
           0,
-          1.147,
-          0.607
+          5.069,
+          1.05,
+          0.85
         ],
         "0.9": [
           0,
-          -0.697,
+          -0.607,
           0,
-          0.971,
-          1.037
+          0.974,
+          1.034
         ]
       }
     },

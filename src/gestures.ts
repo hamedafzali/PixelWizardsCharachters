@@ -37,6 +37,8 @@ import { GAITS, type GaitName, type LocoTarget } from './locomotion.js'
 export interface GesturePart {
   layer: string
   action: TimedAction
+  /** left out, rather than calling for the fallback, when the character has no such layer */
+  optional?: boolean
 }
 
 export interface GestureDef {
@@ -449,16 +451,44 @@ export const GESTURES: Record<Gesture, GestureDef> = {
   },
 
   peek: {
-    parts: [{
+    parts: [
+      {
+        layer: 'rig-body',
+        action: {
+          // Dip, look round one side and then the other, pop up past full height.
+          // A dip, not a squash: the face has to stay readable all the way.
+          dur: 1.7,
+          poses: [
+            { sx: 1.05, sy: 0.86, rot: -4 }, { sx: 1.06, sy: 0.84, rot: -7 }, { sx: 1.06, sy: 0.84, rot: 7 },
+            { sx: 1.05, sy: 0.85, rot: 5 }, { y: -8, sx: 0.96, sy: 1.07 }, { y: 0 },
+          ],
+          anticipation: 0.15, settle: 0.4, antTime: 0.08, settleTime: 0.16,
+        },
+      },
+      {
+        layer: 'lyr-head',
+        optional: true,
+        action: {
+          // The head leads each side with a tilt of its own.
+          dur: 1.7,
+          poses: [{ y: 6, rot: -6 }, { y: 8, rot: -10 }, { y: 8, rot: 10 }, { y: 6, rot: 7 }, { y: -2 }, {}],
+          anticipation: 0.15, settle: 0.4, antTime: 0.08, settleTime: 0.16,
+        },
+      },
+    ],
+    // A character with no head of its own still dips and sways.
+    fallback: {
       layer: 'rig-body',
       action: {
-        // Duck, stay down, pop up past full height.
-        dur: 1.5,
-        poses: [{ sx: 1.14, sy: 0.62 }, { sx: 1.16, sy: 0.58 }, { sx: 1.16, sy: 0.58 }, { sx: 1.15, sy: 0.6 }, { y: -8, sx: 0.92, sy: 1.12 }, { y: 0 }],
-        anticipation: 0.2, settle: 0.5, antTime: 0.08, settleTime: 0.2,
+        dur: 1.7,
+        poses: [
+          { sx: 1.05, sy: 0.86, rot: -4 }, { sx: 1.06, sy: 0.84, rot: -7 }, { sx: 1.06, sy: 0.84, rot: 7 },
+          { sx: 1.05, sy: 0.85, rot: 5 }, { y: -8, sx: 0.96, sy: 1.07 }, { y: 0 },
+        ],
+        anticipation: 0.15, settle: 0.4, antTime: 0.08, settleTime: 0.16,
       },
-    }],
-    // Ducks toward the ground, so there has to be one.
+    },
+    // Dips toward the ground, so there has to be one.
     during: GROUNDED,
   },
 
@@ -599,7 +629,10 @@ export function planGesture(
   const def = GESTURES[g]
   if (!def.during.includes(locomotion)) return { mode: 'blocked', reason: 'semantic' }
 
-  const missing = def.parts.some((p) => !hasLayer(p.layer))
+  const parts = def.parts.every((p) => !p.optional || hasLayer(p.layer))
+    ? def.parts
+    : def.parts.filter((p) => !p.optional || hasLayer(p.layer))
+  const missing = parts.some((p) => !hasLayer(p.layer))
   const busy = drivenGait !== null && conflictsWithGait(g, drivenGait)
   const optedOut = !!optOut?.includes(g)
   if (missing || busy || optedOut) {
@@ -612,5 +645,5 @@ export function planGesture(
     const reason = missing ? 'missing-layer' : busy ? 'gait-owns-layer' : 'character-opt-out'
     return { mode: 'fallback', parts: [def.fallback], reason }
   }
-  return { mode: 'parts', parts: def.parts }
+  return { mode: 'parts', parts }
 }

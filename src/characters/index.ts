@@ -579,7 +579,7 @@ export const laki: CharacterSpec = {
   // `sneeze` is the same wall (-1.03 at t=0.512). `cheer`, `highfive` and
   // `stretch` are the other kind: a flipper is short and sits behind the shell,
   // so raising it hides it. The whole turtle rises instead.
-  gestureFallback: ['nod', 'nuzzle', 'sneeze', 'cheer', 'highfive', 'stretch'],
+  gestureFallback: ['nod', 'nuzzle', 'sneeze', 'cheer', 'highfive', 'stretch', 'peek'],
   // Read off the layers below. The head pokes out ahead of the shell, so it is
   // centred 14 forward: a 30-radius ball at (100, 52, 14) puts the eyes at
   // z≈38, the brows at z≈34 and the mouth at z≈38. The back flippers (the arm

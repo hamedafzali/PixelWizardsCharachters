@@ -9,6 +9,17 @@
   character's head. Sizes and movements are unchanged. See
   [Room to move](README.md#room-to-move).
 
+**`peek` keeps the face**
+
+- `peek` dips and looks round one side and then the other instead of squashing
+  flat, in 2D and 3D. It now moves the head as well as the body (a character
+  without a head layer gets the body part alone), and lasts 1.7 s instead of
+  1.5 s. Laki's head would dip into the shell, so `peek` joins his
+  `gestureFallback` and `planGesture` reports `fallback` for him.
+- A `ThreeActor`'s canvas reaches a little further past its box (50 art units
+  above and 35 to each side, from 44 and 32) so that a taller jump fits. The box,
+  and the character's size in it, are unchanged.
+
 **New entry points**
 
 - `pixel-wizards-charachters/core` (the SVG rig) and `/three/core`
