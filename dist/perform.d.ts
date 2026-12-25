@@ -148,6 +148,8 @@ export declare class Performer implements PoseSource {
     private tracks;
     private start;
     private end;
+    /** Taken off the layer first: a `destroy()` inside it must not report again. */
+    private report;
     private enqueue;
     private afterEnd;
     /** The face for whatever is on top; the app's own face comes back when nothing is. */

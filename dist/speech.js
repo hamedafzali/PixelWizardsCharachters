@@ -39,6 +39,8 @@ export class SpeechTrack {
         this.elapsed = 0;
         this.shown = -2;
         this.over = false;
+        /** how it is ending, while the closing shape is drawn */
+        this.closing = null;
         this.held = false;
         /** an end the audio reported while held */
         this.pending = null;
@@ -155,8 +157,12 @@ export class SpeechTrack {
     }
     /** End now, closing the mouth. */
     end(how) {
-        if (this.over)
+        if (this.over) {
+            // A callback of the closing shape destroyed or stopped it: a stop.
+            if (how === 'stopped' && this.closing)
+                this.closing = 'stopped';
             return;
+        }
         this.over = true;
         const media = this.opts.audio;
         for (const [type, fn] of this.listeners)
@@ -164,8 +170,12 @@ export class SpeechTrack {
         for (const fn of this.cleanups.splice(0))
             fn();
         // The next speech sets its own shape; do not flash shut between them.
-        if (how !== 'interrupted')
+        if (how !== 'interrupted') {
+            this.closing = how;
             this.show('rest', 0);
+            how = this.closing;
+            this.closing = null;
+        }
         this.resolve(how);
         this.opts.onEnd?.(how);
     }

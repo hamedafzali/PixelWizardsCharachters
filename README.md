@@ -284,7 +284,11 @@ rig.playGesture('wave', { onEnd: (how) => { /* 'done' | 'blocked' | 'skipped' | 
 
 `blocked` and `skipped` (an unknown name, reduced motion, nothing to move) are
 reported right away. `interrupted` means a restart, another gesture taking its
-parts, or a character switch cut it short. A destroyed rig calls nothing.
+parts, or a character switch cut it short.
+
+A destroyed rig calls nothing, also when `destroy()` is made inside one of its
+own callbacks. The one exception is a line being spoken: it ends `'stopped'`, so
+its `onEnd` is called and `done` resolves.
 
 Not every gesture fits every situation, and the library resolves that for you in
 one of two ways:
@@ -379,7 +383,9 @@ state, the queue and the pause carry over. Speech and a running gesture end
 `'interrupted'`. Destroying the actor does **not** destroy the performer, and
 pending reactions are only reported when it is destroyed: call
 `show.destroy()`. That reports a running reaction `'interrupted'` and a waiting
-one `'dropped'`, puts the face back, and afterwards the performer calls nothing.
+one `'dropped'`, puts the face back, and afterwards the performer calls nothing
+of its own. A gesture the renderer is already playing is still the renderer's to
+report.
 
 **Room to move.** A performer lets a 2D rig draw outside its box, so a hop is
 not cut off. A host with `overflow: hidden` clips it; leave about a tenth of the

@@ -26,12 +26,6 @@ const FRAME = 200;
  */
 const OVER = { side: 32, top: 44, bottom: 20 };
 const WIDER = (FRAME + 2 * OVER.side) / FRAME;
-/** What a renderer switch cut short, reported once the switch is over. */
-function cutOff(gestures, speech) {
-    for (const onEnd of gestures)
-        onEnd('interrupted');
-    speech?.end('interrupted');
-}
 function prefersReducedMotion() {
     return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -106,7 +100,7 @@ export class ThreeActor {
             this.during(() => this.build(host));
         }
         finally {
-            cutOff(pending, speech);
+            this.cutOff(pending, speech);
         }
         return this;
     }
@@ -128,6 +122,15 @@ export class ThreeActor {
                 if (this.host)
                     call();
         }
+    }
+    /** What a renderer switch cut short, reported once the switch is over. */
+    cutOff(gestures, speech) {
+        // One of these may destroy the actor. From then on no gesture reports, and
+        // the speech ends as destroy() ends it, so its `done` still resolves.
+        for (const onEnd of gestures)
+            if (!this.destroyed)
+                onEnd('interrupted');
+        speech?.end(this.destroyed ? 'stopped' : 'interrupted');
     }
     emit(call) {
         if (this.held)
@@ -311,7 +314,7 @@ export class ThreeActor {
             this.early = carried;
             this.mountFallback(cover, error);
         });
-        cutOff(pending, speech);
+        this.cutOff(pending, speech);
     }
     /**
      * The browser gave the context back: build a model again and, once it is
@@ -357,7 +360,7 @@ export class ThreeActor {
             this.draw();
             this.startLoop();
         });
-        cutOff(pending, speech);
+        this.cutOff(pending, speech);
     }
     /** No WebGL: the SVG rig takes `target`, with the options they share and the frame so far. */
     mountFallback(target, error) {

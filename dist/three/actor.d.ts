@@ -99,6 +99,8 @@ export declare class ThreeActor {
      * that one which destroys the actor, or speaks, finds it whole.
      */
     private during;
+    /** What a renderer switch cut short, reported once the switch is over. */
+    private cutOff;
     private emit;
     private deferred;
     private build;

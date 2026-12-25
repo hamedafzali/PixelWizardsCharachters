@@ -127,11 +127,12 @@ export class ActorModel {
     tickSource(dt) {
         for (const bucket of this.contrib.values())
             bucket.delete('perform');
-        if (!this.source)
+        if (!this.source || this.disposed)
             return;
         if (dt > 0 && this.postureNow)
             this.writePosture(easePosture(this.postureNow, this.targetPosture(), dt));
-        const poses = this.source.tick(dt, {
+        const source = this.source;
+        const poses = source.tick(dt, {
             spec: this.spec,
             has: this.has,
             reduced: this.reduced,
@@ -139,10 +140,13 @@ export class ActorModel {
             blink: this.opts.blink === true && !this.reduced,
             solveArm: (arm, key) => armPose(armRig(this.spec, arm), key),
         });
+        // A callback of its tick may have detached it (`Performer.destroy()`).
+        if (this.source !== source)
+            return;
         for (const t of Object.keys(poses))
             this.set(t, 'perform', poses[t]);
         // Lands at once: the source has already timed it.
-        if (this.source.eyesShut)
+        if (source.eyesShut)
             this.lid = 1;
         else if (this.shut <= 0)
             this.lid = 0;
@@ -203,7 +207,11 @@ export class ActorModel {
     apply(frame) {
         if (this.disposed)
             return;
-        let clean = sanitizeFrame(frame, this.frame, this.opts.onInvalidFrame);
+        // One report may dispose this; the other channels have nothing to say then.
+        let clean = sanitizeFrame(frame, this.frame, (issue) => {
+            if (!this.disposed)
+                this.opts.onInvalidFrame?.(issue);
+        });
         // Same rule as `ActorRig.apply`: a known character switches, an unknown
         // one is reported and the current one kept.
         if (clean.character !== undefined && clean.character !== this.spec.slug) {
@@ -211,7 +219,8 @@ export class ActorModel {
             if (spec)
                 this.setCharacter(spec);
             else {
-                this.opts.onInvalidFrame?.({ channel: 'character', value: clean.character, kept: this.spec.slug });
+                if (!this.disposed)
+                    this.opts.onInvalidFrame?.({ channel: 'character', value: clean.character, kept: this.spec.slug });
                 clean = { ...clean, character: this.spec.slug };
             }
         }
@@ -253,6 +262,9 @@ export class ActorModel {
     }
     /** Swap to a different character: a new body, the same frame and clock. */
     setCharacter(spec) {
+        // Nothing to build or report on a disposed model.
+        if (this.disposed)
+            return;
         const parent = this.built.object.parent;
         this.built.dispose();
         this.spec = spec;
@@ -276,11 +288,16 @@ export class ActorModel {
             return;
         // Speech keeps real time: clamped, it would fall behind after every long frame.
         this.speech?.update(dt);
+        // Here and below: a callback may have disposed the model.
+        if (this.disposed)
+            return;
         dt = Math.min(dt, 0.1);
         this.clock += dt;
         if (this.interp.settling) {
             this.frame = this.interp.tick(dt * 1000);
             this.sync();
+            if (this.disposed)
+                return;
         }
         if (this.reduced) {
             this.settle();
@@ -318,8 +335,10 @@ export class ActorModel {
         if (g && g !== this.lastGesture)
             this.playGesture(g);
         this.lastGesture = g;
+        if (this.disposed)
+            return;
         this.opts.onFrame?.(this.frame);
-        if (!this.interp.settling && !this.settledFired) {
+        if (!this.disposed && !this.interp.settling && !this.settledFired) {
             this.settledFired = true;
             this.opts.onSettled?.(this.frame);
         }
@@ -385,21 +404,32 @@ export class ActorModel {
         if (this.disposed)
             return;
         const plan = this.planFor(g);
+        // onInvalidFrame may have disposed it, as may any callback below.
+        if (this.disposed)
+            return;
         if (plan === null)
             return onEnd?.('skipped');
         if (plan.mode === 'blocked') {
             this.clearGesture(g);
+            if (this.disposed)
+                return;
             this.opts.onGestureBlocked?.(g, plan.reason);
+            if (this.disposed)
+                return;
             return onEnd?.('blocked');
         }
         if (this.reduced) {
             this.clearGesture(g);
+            if (this.disposed)
+                return;
             return onEnd?.('skipped');
         }
         const driven = this.drivenGait();
         const parts = resolveGesture3D(g, plan, this.spec, this.has, driven ? gaitDrivenLayers(driven) : undefined);
         if (!parts.length) {
             this.clearGesture(g);
+            if (this.disposed)
+                return;
             return onEnd?.('skipped');
         }
         // A restart cuts the run in flight short, the same as in the SVG rig.

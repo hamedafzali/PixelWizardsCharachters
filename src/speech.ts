@@ -107,6 +107,8 @@ export class SpeechTrack implements SpeechHandle {
   private elapsed = 0
   private shown = -2
   private over = false
+  /** how it is ending, while the closing shape is drawn */
+  private closing: SpeechEnd | null = null
   private held = false
   /** an end the audio reported while held */
   private pending: SpeechEnd | null = null
@@ -219,13 +221,22 @@ export class SpeechTrack implements SpeechHandle {
 
   /** End now, closing the mouth. */
   end(how: SpeechEnd): void {
-    if (this.over) return
+    if (this.over) {
+      // A callback of the closing shape destroyed or stopped it: a stop.
+      if (how === 'stopped' && this.closing) this.closing = 'stopped'
+      return
+    }
     this.over = true
     const media = this.opts.audio as MediaClock | undefined
     for (const [type, fn] of this.listeners) media?.removeEventListener?.(type, fn)
     for (const fn of this.cleanups.splice(0)) fn()
     // The next speech sets its own shape; do not flash shut between them.
-    if (how !== 'interrupted') this.show('rest', 0)
+    if (how !== 'interrupted') {
+      this.closing = how
+      this.show('rest', 0)
+      how = this.closing
+      this.closing = null
+    }
     this.resolve(how)
     this.opts.onEnd?.(how)
   }

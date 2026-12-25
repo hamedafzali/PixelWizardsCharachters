@@ -581,3 +581,62 @@ for (const direction of ['loss', 'restore']) {
     expect(errors).toEqual([])
   })
 }
+
+test('3D: destroy inside an onEnd of a second mount stays destroyed', async ({ page }) => {
+  const errors = await open(page)
+  await actors(page, 1)
+  test.skip(await noWebGL(page), 'no WebGL here')
+  const result = await page.evaluate(async () => {
+    const { host, actor } = window.items[0]
+    const ends = []
+    actor.playGesture('wave', { onEnd: (how) => { ends.push(['wave', how]); actor.destroy() } })
+    actor.playGesture('nod', { onEnd: (how) => ends.push(['nod', how]) })
+    actor.mount(host)
+    await new Promise((r) => setTimeout(r, 100))
+    return { ends, backend: actor.backend, left: host.childElementCount }
+  })
+  expect(result).toEqual({ ends: [['wave', 'interrupted']], backend: null, left: 0 })
+  expect(errors).toEqual([])
+})
+
+test('3D: destroy inside onFrame of a second mount stays destroyed', async ({ page }) => {
+  const errors = await open(page)
+  await actors(page, 1)
+  test.skip(await noWebGL(page), 'no WebGL here')
+  const result = await page.evaluate(async () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    let armed = false
+    const actor = new window.three.ThreeActor(window.pw.CHARACTERS.roozi, {
+      size: 60, skin: false, onFrame: () => { if (armed) actor.destroy() },
+    }).mount(host)
+    actor.apply({ emotion: 'happy' })
+    actor.finish()
+    armed = true
+    actor.mount(host)
+    await new Promise((r) => setTimeout(r, 100))
+    return { backend: actor.backend, left: host.childElementCount }
+  })
+  expect(result).toEqual({ backend: null, left: 0 })
+  expect(errors).toEqual([])
+})
+
+test('3D: destroy inside onFallback at a lost context, and the gesture hears nothing', async ({ page }) => {
+  const errors = await open(page)
+  await actors(page, 1)
+  test.skip(await noWebGL(page), 'no WebGL here')
+  const result = await page.evaluate(async () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const ends = []
+    const actor = new window.three.ThreeActor(window.pw.CHARACTERS.roozi, {
+      size: 60, skin: false, onFallback: () => actor.destroy(),
+    }).mount(host)
+    actor.playGesture('wave', { onEnd: (how) => ends.push(how) })
+    const ctx = await window.contextOf({ host })
+    await ctx.lose()
+    return { ends, backend: actor.backend, left: host.childElementCount }
+  })
+  expect(result).toEqual({ ends: [], backend: null, left: 0 })
+  expect(errors).toEqual([])
+})

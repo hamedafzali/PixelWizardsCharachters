@@ -312,15 +312,19 @@ export class ActorRig {
         // A hop would lose its ear tips on the box edge: tall characters have as
         // little as 6 art units of headroom.
         this.svg.style.overflow = 'visible';
-        const poses = this.source.tick(dt, {
+        const source = this.source;
+        const poses = source.tick(dt, {
             spec: this.spec,
             has: (l) => !!this.layers[l],
             reduced: this.reduced,
             frame: this.frame,
             blink: this.opts.blink === true && !this.reduced,
         });
-        this.showShut(!!this.source.eyesShut);
-        this.showFront(this.source.front);
+        // A callback of its tick may have detached it (`Performer.destroy()`).
+        if (this.source !== source)
+            return;
+        this.showShut(!!source.eyesShut);
+        this.showFront(source.front);
         // Emptied, not deleted, so a target the source has let go of is rewritten.
         for (const bucket of this.contrib.values())
             if (bucket.has('perform'))
@@ -398,6 +402,9 @@ export class ActorRig {
         // The art is bare; a frame applied before mount lands on it now, not at
         // the next change.
         this.paint();
+        // A callback from the frame's gesture may have destroyed it.
+        if (this.destroyed)
+            return this;
         if (this.opts.blink && !this.reduced)
             this.scheduleBlink();
         if (!this.reduced)
@@ -405,7 +412,8 @@ export class ActorRig {
         if (rm === 'auto')
             this.unwatchReduced = watchReducedMotion((on) => this.setReduced(on));
         for (const run of ended)
-            run.onEnd?.('interrupted');
+            if (!this.destroyed)
+                run.onEnd?.('interrupted');
         return this;
     }
     /**
@@ -466,6 +474,9 @@ export class ActorRig {
             if (this.interp.settling) {
                 this.frame = this.interp.tick(dtMs);
                 this.syncFrame();
+                // A callback may have destroyed it: the pose source is not asked again.
+                if (this.destroyed)
+                    return;
             }
             // Locomotion and micro-motion run regardless — a settled character still
             // walks and breathes. Both share this one clock, which is the point:
@@ -844,7 +855,11 @@ export class ActorRig {
         // Before anything else: a name the library does not have would otherwise
         // reach a lookup deep in render() and throw there, losing the whole
         // performance to one bad word.
-        let clean = sanitizeFrame(frame, this.frame, this.opts.onInvalidFrame);
+        // One report may destroy this; the other channels have nothing to say then.
+        let clean = sanitizeFrame(frame, this.frame, (issue) => {
+            if (!this.destroyed)
+                this.opts.onInvalidFrame?.(issue);
+        });
         // A frame that names another character switches to it (PW-01) — a driver
         // that serialises frames has no other way to ask. An unknown name keeps
         // the current character, like every other channel.
@@ -853,7 +868,8 @@ export class ActorRig {
             if (spec)
                 this.setCharacter(spec);
             else {
-                this.opts.onInvalidFrame?.({ channel: 'character', value: clean.character, kept: this.spec.slug });
+                if (!this.destroyed)
+                    this.opts.onInvalidFrame?.({ channel: 'character', value: clean.character, kept: this.spec.slug });
                 clean = { ...clean, character: this.spec.slug };
             }
         }
@@ -887,7 +903,11 @@ export class ActorRig {
         if (this.destroyed)
             return;
         this.paint();
+        if (this.destroyed)
+            return;
         this.opts.onFrame?.(this.frame);
+        if (this.destroyed)
+            return;
         // Armed by apply(), so arrival fires exactly once per transition — and an
         // apply() that changes nothing never arms it at all.
         if (!this.interp.settling && !this.settledFired) {
@@ -1158,6 +1178,9 @@ export class ActorRig {
             return onEnd?.('skipped');
         const svg = this.svg;
         const plan = this.planFor(g);
+        // onInvalidFrame may have destroyed it, as may any callback below.
+        if (this.destroyed)
+            return;
         if (plan === null)
             return onEnd?.('skipped');
         if (plan.mode === 'blocked') {
@@ -1165,11 +1188,17 @@ export class ActorRig {
             // holds a gesture that will never play and the next apply() of the same
             // gesture would be a no-op change.
             this.clearGesture(g);
+            if (this.destroyed)
+                return;
             this.opts.onGestureBlocked?.(g, plan.reason);
+            if (this.destroyed)
+                return;
             return onEnd?.('blocked');
         }
         if (this.reduced) {
             this.clearGesture(g);
+            if (this.destroyed)
+                return;
             return onEnd?.('skipped');
         }
         const suffix = plan.mode === 'fallback' ? '_fb' : '';
@@ -1196,6 +1225,8 @@ export class ActorRig {
         }
         if (!run.parts.length) {
             this.clearGesture(g);
+            if (this.destroyed)
+                return;
             return onEnd?.('skipped');
         }
         const prev = this.playing.get(g);
@@ -1218,6 +1249,8 @@ export class ActorRig {
                 mine = true;
             }
             this.clearGesture(g);
+            if (this.destroyed)
+                return;
             // Every part taken over by another gesture means this one was cut off.
             onEnd?.(mine ? 'done' : 'interrupted');
         }, dur * 1000);
@@ -1486,11 +1519,12 @@ export class ActorRig {
         this.destroyed = true;
         const speech = this.speech;
         this.speech = null;
-        if (speech && !speech.ended) {
-            speech.stop();
-            // Nothing is drawn any more, but a later mount must not show an open mouth.
+        const speaking = speech && !speech.ended;
+        // Also on a track that is just ending, which then reports 'stopped'.
+        speech?.stop();
+        // Nothing is drawn any more, but a later mount must not show an open mouth.
+        if (speaking)
             this.commit({ viseme: 'rest', mouthOpen: 0 });
-        }
         this.heldAt = null;
         this.detach();
         this.lastGesture = this.sentGesture = null;

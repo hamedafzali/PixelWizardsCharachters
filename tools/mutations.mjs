@@ -425,10 +425,10 @@ export default [
     file: 'src/rig.ts',
     tests: REDUCED,
     mutate: replace(
-      "    if (this.reduced) {\n      this.clearGesture(g)\n      return onEnd?.('skipped')\n    }\n\n    const suffix = plan.mode === 'fallback' ? '_fb' : ''",
+      "    if (this.reduced) {\n      this.clearGesture(g)\n      if (this.destroyed) return\n      return onEnd?.('skipped')\n    }\n\n    const suffix = plan.mode === 'fallback' ? '_fb' : ''",
       "    const suffix = plan.mode === 'fallback' ? '_fb' : ''",
     ),
-    absent: "if (this.reduced) {\n      this.clearGesture(g)\n      return onEnd?.('skipped')\n    }\n\n    const suffix",
+    absent: "if (this.reduced) {\n      this.clearGesture(g)\n      if (this.destroyed) return\n      return onEnd?.('skipped')\n    }\n\n    const suffix",
   },
   {
     id: 'M41',
@@ -621,7 +621,7 @@ export default [
     file: 'src/three/model.ts',
     tests: THREE,
     mutate: replace(
-      "    if (this.reduced) {\n      this.clearGesture(g)\n      return onEnd?.('skipped')\n    }\n    const driven",
+      "    if (this.reduced) {\n      this.clearGesture(g)\n      if (this.disposed) return\n      return onEnd?.('skipped')\n    }\n    const driven",
       '    const driven',
     ),
     absent: "return onEnd?.('skipped')\n    }\n    const driven",

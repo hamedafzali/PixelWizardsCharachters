@@ -286,6 +286,9 @@ export class Performer {
             if (same)
                 return this.enqueue(name, size, opts.onEnd);
             this.end(busy, 'interrupted');
+            // Its onEnd may have destroyed the performer; so below.
+            if (this.dead)
+                return;
         }
         this.start(name, size, opts.onEnd);
     }
@@ -297,7 +300,11 @@ export class Performer {
         for (const l of this.layers)
             if (l.kind === 'react' && !l.out)
                 this.end(l, 'interrupted');
+        if (this.dead)
+            return;
         this.gesture?.opts.onEnd?.('interrupted');
+        if (this.dead)
+            return;
         this.gesture = { g, opts, wait: this.reduced ? 0 : 0.14, running: false };
         if (this.reduced)
             this.runGesture();
@@ -403,7 +410,7 @@ export class Performer {
                 l.out = true;
                 l.fade = 0;
                 ended = true;
-                l.onEnd?.('done');
+                this.report(l, 'done');
             }
         }
         this.layers = this.layers.filter((l) => !(l.out && l.fade <= 0));
@@ -608,12 +615,19 @@ export class Performer {
     }
     end(l, how) {
         l.out = true;
-        l.onEnd?.(how);
+        this.report(l, how);
+    }
+    /** Taken off the layer first: a `destroy()` inside it must not report again. */
+    report(l, how) {
+        const onEnd = l.onEnd;
         l.onEnd = undefined;
+        onEnd?.(how);
     }
     enqueue(name, size, onEnd) {
-        this.queued?.onEnd?.('dropped');
+        const was = this.queued;
+        // Replaced first: a `destroy()` inside the callback must not report it again.
         this.queued = { name, size, onEnd };
+        was?.onEnd?.('dropped');
     }
     afterEnd() {
         if (this.layers.some((l) => l.kind === 'react' && !l.out))

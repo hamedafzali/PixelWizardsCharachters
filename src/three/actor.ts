@@ -77,12 +77,6 @@ const WIDER = (FRAME + 2 * OVER.side) / FRAME
 
 type Pending = ((how: GestureEnd) => void)[]
 
-/** What a renderer switch cut short, reported once the switch is over. */
-function cutOff(gestures: Pending, speech: SpeechTrack | null): void {
-  for (const onEnd of gestures) onEnd('interrupted')
-  speech?.end('interrupted')
-}
-
 function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 }
@@ -165,7 +159,7 @@ export class ThreeActor {
     try {
       this.during(() => this.build(host))
     } finally {
-      cutOff(pending, speech)
+      this.cutOff(pending, speech)
     }
     return this
   }
@@ -184,6 +178,14 @@ export class ThreeActor {
       // One of these may destroy the actor; the rest have nothing to report then.
       for (const call of held) if (this.host) call()
     }
+  }
+
+  /** What a renderer switch cut short, reported once the switch is over. */
+  private cutOff(gestures: Pending, speech: SpeechTrack | null): void {
+    // One of these may destroy the actor. From then on no gesture reports, and
+    // the speech ends as destroy() ends it, so its `done` still resolves.
+    for (const onEnd of gestures) if (!this.destroyed) onEnd('interrupted')
+    speech?.end(this.destroyed ? 'stopped' : 'interrupted')
   }
 
   private emit(call: () => void): void {
@@ -364,7 +366,7 @@ export class ThreeActor {
       this.early = carried
       this.mountFallback(cover, error)
     })
-    cutOff(pending, speech)
+    this.cutOff(pending, speech)
   }
 
   /**
@@ -406,7 +408,7 @@ export class ThreeActor {
       this.draw()
       this.startLoop()
     })
-    cutOff(pending, speech)
+    this.cutOff(pending, speech)
   }
 
   /** No WebGL: the SVG rig takes `target`, with the options they share and the frame so far. */

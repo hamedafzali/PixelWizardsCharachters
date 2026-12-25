@@ -361,6 +361,8 @@ export class Performer implements PoseSource {
       if (same && busy.t / busy.clip.dur < 0.6) return opts.onEnd?.('dropped')
       if (same) return this.enqueue(name, size, opts.onEnd)
       this.end(busy, 'interrupted')
+      // Its onEnd may have destroyed the performer; so below.
+      if (this.dead) return
     }
     this.start(name, size, opts.onEnd)
   }
@@ -370,7 +372,9 @@ export class Performer implements PoseSource {
     if (this.dead) return
     this.wake()
     for (const l of this.layers) if (l.kind === 'react' && !l.out) this.end(l, 'interrupted')
+    if (this.dead) return
     this.gesture?.opts.onEnd?.('interrupted')
+    if (this.dead) return
     this.gesture = { g, opts, wait: this.reduced ? 0 : 0.14, running: false }
     if (this.reduced) this.runGesture()
   }
@@ -466,7 +470,7 @@ export class Performer implements PoseSource {
         l.out = true
         l.fade = 0
         ended = true
-        l.onEnd?.('done')
+        this.report(l, 'done')
       }
     }
     this.layers = this.layers.filter((l) => !(l.out && l.fade <= 0))
@@ -657,13 +661,21 @@ export class Performer implements PoseSource {
 
   private end(l: Layer, how: PerformEnd): void {
     l.out = true
-    l.onEnd?.(how)
+    this.report(l, how)
+  }
+
+  /** Taken off the layer first: a `destroy()` inside it must not report again. */
+  private report(l: Layer, how: PerformEnd): void {
+    const onEnd = l.onEnd
     l.onEnd = undefined
+    onEnd?.(how)
   }
 
   private enqueue(name: ReactionName, size: ReactionSize, onEnd?: (how: PerformEnd) => void): void {
-    this.queued?.onEnd?.('dropped')
+    const was = this.queued
+    // Replaced first: a `destroy()` inside the callback must not report it again.
     this.queued = { name, size, onEnd }
+    was?.onEnd?.('dropped')
   }
 
   private afterEnd(): void {

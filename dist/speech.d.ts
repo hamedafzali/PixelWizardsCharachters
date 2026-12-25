@@ -83,6 +83,8 @@ export declare class SpeechTrack implements SpeechHandle {
     private elapsed;
     private shown;
     private over;
+    /** how it is ending, while the closing shape is drawn */
+    private closing;
     private held;
     /** an end the audio reported while held */
     private pending;

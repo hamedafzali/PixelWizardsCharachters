@@ -153,6 +153,13 @@
 - `playGesture()` on a destroyed `ThreeActor` or `ActorModel` calls nothing, as
   on a destroyed `ActorRig`. `destroy()` inside a callback while a
   `ThreeActor` changes renderer no longer throws.
+- `destroy()` or `dispose()` inside a callback ends that renderer's callbacks:
+  no `onSettled`, gesture `onEnd`, second `onInvalidFrame` or pose-source tick
+  follows. A line being spoken ends `'stopped'`. `ActorModel.setCharacter()`
+  after `dispose()` does nothing.
+- `Performer.destroy()` inside a reaction's `onEnd` no longer calls that
+  `onEnd` twice or starts what was asked next, and inside its own tick no
+  longer throws.
 - Restarting a gesture while it played no longer stops the restart early. The
   first run's end timer used to clear the animation partway through the
   second.
