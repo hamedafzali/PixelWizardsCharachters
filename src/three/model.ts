@@ -227,6 +227,34 @@ export class ActorModel {
     return this.interp.settling
   }
 
+  /**
+   * Hide the emotion's mark while an effect draws the same thing; see `effect()`.
+   *
+   * @internal
+   */
+  muteMark(mark: string, on: boolean): void {
+    const group = this.object.getObjectByName('fx-mark')
+    if (group) group.visible = !(on && resolveEmotion(this.frame.emotion, this.opts.emotions).mark === mark)
+  }
+
+  /**
+   * The face's anchor points in world space, for `…/effects`: the mouth, the
+   * two eyes, a point above the head and one in front of the mouth.
+   *
+   * @internal
+   */
+  facePoints(): THREE.Vector3[] | null {
+    const face = this.built.face
+    if (!face || face.eyes.length < 2) return null
+    this.built.object.updateWorldMatrix(true, true)
+    const m = face.mouth.node
+    const [left, right] = face.eyes.map((e) => e.node.getWorldPosition(new THREE.Vector3()))
+    const mouth = m.getWorldPosition(new THREE.Vector3())
+    const rise = left!.y - mouth.y + this.spec.eyes.r * 3.6
+    return [mouth, left!, right!,
+      m.localToWorld(new THREE.Vector3(0, rise, 0)), m.localToWorld(new THREE.Vector3(0, 0, 30))]
+  }
+
   get reduced(): boolean {
     return !!this.opts.reducedMotion
   }

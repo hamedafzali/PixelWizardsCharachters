@@ -30,6 +30,10 @@
       "types": "./dist/core.d.ts",
       "default": "./dist/core.js"
     },
+    "./effects": {
+      "types": "./dist/effects.d.ts",
+      "default": "./dist/effects.js"
+    },
     "./characters": {
       "types": "./dist/characters/index.d.ts",
       "default": "./dist/characters/index.js"
@@ -49,6 +53,9 @@
       ],
       "core": [
         "./dist/core.d.ts"
+      ],
+      "effects": [
+        "./dist/effects.d.ts"
       ],
       "characters": [
         "./dist/characters/index.d.ts"

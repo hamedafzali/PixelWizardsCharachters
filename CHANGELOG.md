@@ -22,6 +22,9 @@
 
 **New entry points**
 
+- `pixel-wizards-charachters/effects`: `effect(actor, name)` plays `hearts`,
+  `stars`, `confetti`, `zzz`, `tears` or `fire` over an `ActorRig` or a
+  `ThreeActor`. See [Effects](README.md#effects).
 - `pixel-wizards-charachters/core` (the SVG rig) and `/three/core`
   (`ThreeActor`, `ActorModel`) come without the roster, and
   `pixel-wizards-charachters/characters` has each character by name, so an app

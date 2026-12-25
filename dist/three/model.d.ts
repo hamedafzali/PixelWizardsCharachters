@@ -106,6 +106,19 @@ export declare class ActorModel {
     /** The frame as last requested, before easing. */
     get goal(): ActorFrame;
     get settling(): boolean;
+    /**
+     * Hide the emotion's mark while an effect draws the same thing; see `effect()`.
+     *
+     * @internal
+     */
+    muteMark(mark: string, on: boolean): void;
+    /**
+     * The face's anchor points in world space, for `…/effects`: the mouth, the
+     * two eyes, a point above the head and one in front of the mouth.
+     *
+     * @internal
+     */
+    facePoints(): THREE.Vector3[] | null;
     get reduced(): boolean;
     /** Switch reduced motion after construction; turning it on lands everything now. */
     setReducedMotion(on: boolean): void;

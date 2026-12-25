@@ -5,6 +5,7 @@ import { type GesturePlan } from './gestures.js';
 import { SpeechTrack, type VisemeCue, type SpeakOptions, type SpeechHandle } from './speech.js';
 import { type OnInvalidFrame } from './validate.js';
 import type { PoseSource } from './perform.js';
+import type { EffectAnchors } from './effects.js';
 import { type MotionOverrides, type MotionSettings } from './motion.js';
 /**
  * CSS the rig needs.
@@ -542,6 +543,8 @@ export declare class ActorRig {
     private later;
     /** Whether {@link pause} is in effect. */
     get paused(): boolean;
+    /** Where the face is on screen, for `…/effects`. `null` when not mounted. */
+    effectAnchors(): EffectAnchors | null;
     /**
      * Freeze the character exactly as it looks: the loop, blinks, gestures,
      * speech and every CSS animation and transition.

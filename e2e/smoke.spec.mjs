@@ -265,3 +265,73 @@ test('the studio respects reduced motion', async ({ page }) => {
   expect(await pose()).toBe(a)
   expect(errors).toEqual([])
 })
+
+test('effects sit on the mouth in both renderers, go behind a turned back and survive a lost context', async ({ page }) => {
+  // `dist/three` imports `three` by name, so this page needs an import map.
+  await page.route('**/e2e/effects.html', (route) => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><meta charset="utf-8"><title>effects</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<body style="margin:0"><script type="module">
+  import * as pw from '../dist/index.js'
+  window.pw = pw
+</script>`,
+  }))
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/e2e/effects.html')
+  await page.waitForFunction(() => window.pw)
+  await page.evaluate(async () => {
+    const { ActorRig, CHARACTERS } = window.pw
+    const { ThreeActor } = await import('/dist/three/index.js')
+    const { effect } = await import('/dist/effects.js')
+    const make = () => document.body.appendChild(Object.assign(document.createElement('div'), { style: 'width:200px' }))
+    window.fx = {
+      effect,
+      two: new ActorRig(CHARACTERS.roozi, { size: 200 }).mount(make()),
+      three: new ThreeActor(CHARACTERS.roozi, { size: 200 }).mount(make()),
+      host: document.body.lastElementChild,
+    }
+  })
+  const shape = await page.evaluate(() => {
+    const { two, three, effect } = window.fx
+    effect(two, 'fire', { duration: 60 })
+    window.fx.h = effect(three, 'fire', { duration: 60 })
+    const a = two.effectAnchors()
+    const b = three.effectAnchors()
+    return { a, b, gl: three.backend }
+  })
+  // the two renderers agree where the mouth is, in art units
+  if (shape.gl === 'webgl') {
+    expect(Math.abs(shape.a.mouth.x - shape.b.mouth.x)).toBeLessThan(6)
+    expect(Math.abs(shape.a.mouth.y - shape.b.mouth.y)).toBeLessThan(6)
+  }
+  const layer = () => page.evaluate(() => {
+    const s = window.fx.host.querySelector(':scope > svg.ca-fx')
+    const box = s?.getBoundingClientRect()
+    const host = window.fx.host.getBoundingClientRect()
+    return s && { z: s.style.zIndex, width: box.width, dx: box.left - host.left, dy: box.top - host.top, n: s.querySelectorAll('path').length }
+  })
+  await expect.poll(async () => (await layer())?.n ?? 0).toBeGreaterThan(0)
+  const on = await layer()
+  expect(Math.abs(on.width - 200)).toBeLessThan(2)
+  expect(Math.abs(on.dx)).toBeLessThan(2)
+  expect(Math.abs(on.dy)).toBeLessThan(2)
+  if (shape.gl === 'webgl') {
+    await page.evaluate(() => { window.fx.three.actor.object.rotation.y = Math.PI })
+    await expect.poll(async () => (await layer()).z).toBe('-1')
+    await page.evaluate(() => {
+      window.fx.three.actor.object.rotation.y = 0
+      window.fx.lose = window.fx.host.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context')
+      window.fx.lose.loseContext()
+    })
+    await expect.poll(() => page.evaluate(() => window.fx.three.backend)).toBe('svg')
+    await expect.poll(async () => (await layer())?.n ?? 0).toBeGreaterThan(0)
+    await page.evaluate(() => window.fx.lose.restoreContext())
+    await expect.poll(() => page.evaluate(() => window.fx.three.backend)).toBe('webgl')
+    await expect.poll(async () => (await layer())?.z).toBe('1')
+  }
+  const end = await page.evaluate(() => { window.fx.three.destroy(); return window.fx.h.done })
+  expect(end).toBe('destroyed')
+  expect(errors).toEqual([])
+})

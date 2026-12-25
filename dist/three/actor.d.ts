@@ -14,6 +14,7 @@ import type { MotionOverrides, MotionSettings } from '../motion.js';
 import { type VisemeCue, type SpeakOptions, type SpeechHandle } from '../speech.js';
 import { ActorModel, type ActorModelOptions } from './model.js';
 import type { PoseSource } from '../perform.js';
+import type { EffectAnchors } from '../effects.js';
 import { type SkinOptions } from './skin.js';
 export interface ThreeActorOptions extends Omit<ActorModelOptions, 'reducedMotion'> {
     /** the box the actor takes in the page, in CSS pixels, square; default 240 */
@@ -148,6 +149,8 @@ export declare class ThreeActor {
     get settling(): boolean;
     get motion(): MotionSettings | null;
     get paused(): boolean;
+    /** As {@link ActorRig.effectAnchors}. */
+    effectAnchors(): EffectAnchors | null;
     /** As {@link ActorRig.pause}. */
     pause(): void;
     resume(): void;

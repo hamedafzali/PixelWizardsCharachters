@@ -1550,6 +1550,37 @@ export class ActorRig {
     get paused() {
         return this.heldAt !== null;
     }
+    /** Where the face is on screen, for `…/effects`. `null` when not mounted. */
+    effectAnchors() {
+        const { host, svg, mouthG, mouth } = this;
+        if (!host || !svg || !mouth)
+            return null;
+        const rect = svg.getBoundingClientRect();
+        // From the mouth's own space into the art box, through every transform on it.
+        const base = svg.getScreenCTM?.();
+        const own = base && mouthG?.getScreenCTM?.();
+        const m = own ? base.inverse().multiply(own) : null;
+        const at = (x, y) => (m ? { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f } : { x, y });
+        const { x: [left, right], y: eyeY, r } = this.spec.eyes;
+        const facing = this.frame.facing === 'left' ? -1 : 1;
+        return {
+            host,
+            box: { left: rect.left, top: rect.top, size: rect.width },
+            mouth: at(mouth.cx, mouth.cy),
+            eyes: [at(left, eyeY), at(right, eyeY)],
+            crown: at(mouth.cx, eyeY - r * 3.6),
+            side: (facing * ((this.frame.yaw ?? 0) < -0.15 ? -1 : 1)),
+            away: false,
+            hidden: false,
+            reducedMotion: this.reduced,
+            muteMark: (mark, on) => {
+                const el = svg.querySelector('.faceFx');
+                const same = resolveEmotion(this.frame.emotion, this.opts.emotions).mark === mark;
+                if (el)
+                    el.style.display = on && same ? 'none' : '';
+            },
+        };
+    }
     /**
      * Freeze the character exactly as it looks: the loop, blinks, gestures,
      * speech and every CSS animation and transition.

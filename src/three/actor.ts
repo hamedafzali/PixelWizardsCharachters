@@ -19,6 +19,7 @@ import { knownCharacter } from '../registry.js'
 import { unspoken, type SpeechTrack, type VisemeCue, type SpeakOptions, type SpeechHandle } from '../speech.js'
 import { ActorModel, type ActorModelOptions } from './model.js'
 import type { PoseSource } from '../perform.js'
+import type { EffectAnchors, Point } from '../effects.js'
 import { skinModel, type SkinOptions } from './skin.js'
 
 export interface ThreeActorOptions extends Omit<ActorModelOptions, 'reducedMotion'> {
@@ -455,6 +456,48 @@ export class ThreeActor {
 
   get paused(): boolean {
     return this.isPaused
+  }
+
+  /** As {@link ActorRig.effectAnchors}. */
+  effectAnchors(): EffectAnchors | null {
+    const { host, webgl, model, svgRig } = this
+    // The stand-in draws inside a `display: contents` cover; the layer belongs on the host.
+    if (svgRig) {
+      const a = svgRig.effectAnchors()
+      return a && host ? { ...a, host } : null
+    }
+    const points = model?.facePoints()
+    if (!host || !webgl || !model || !points) return null
+    const over = this.opts.overflow !== false
+    const rect = webgl.domElement.getBoundingClientRect()
+    const size = over ? rect.width / WIDER : rect.width
+    const span = over ? FRAME * WIDER : FRAME
+    const side = over ? OVER.side : 0
+    const top = over ? OVER.top : 0
+    this.camera.updateMatrixWorld()
+    // World to the 200×200 art box, through the same camera that draws it.
+    const project = (v: THREE.Vector3): Point => {
+      const p = v.clone().project(this.camera)
+      return { x: ((p.x + 1) / 2) * span - side, y: ((1 - p.y) / 2) * span - top }
+    }
+    const [mouth, left, right, crown, ahead] = points as
+      [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]
+    const m = project(mouth)
+    const lean = project(ahead).x - m.x
+    const facing = model.goal.facing === 'left' ? -1 : 1
+    return {
+      host,
+      box: { left: rect.left + (size * side) / FRAME, top: rect.top + (size * top) / FRAME, size },
+      mouth: m,
+      eyes: [project(left), project(right)],
+      crown: project(crown),
+      // Looking at the viewer there is no sideways lean to follow: take `facing`.
+      side: Math.abs(lean) > 6 ? (lean < 0 ? -1 : 1) : facing,
+      away: ahead.z < mouth.z - 8,
+      hidden: webgl.getContext().isContextLost(),
+      reducedMotion: model.reduced,
+      muteMark: (mark, on) => model.muteMark(mark, on),
+    }
   }
 
   /** As {@link ActorRig.pause}. */
