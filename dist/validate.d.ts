@@ -44,10 +44,10 @@
  * as documented on `ActorFrame`.
  *
  * `character` is checked by the renderers rather than here, through
- * {@link knownCharacter}: a rig may be showing a custom spec that is in no
+ * `knownCharacter` in `registry.ts`: a rig may be showing a custom spec that is in no
  * registry, and only the rig knows its own slug.
  */
-import type { ActorFrame, CharacterSpec } from './types.js';
+import type { ActorFrame } from './types.js';
 /**
  * Is this a gesture the library actually has?
  *
@@ -56,14 +56,6 @@ import type { ActorFrame, CharacterSpec } from './types.js';
  * away from what `sanitizeFrame` accepts.
  */
 export declare function isKnownGesture(g: unknown): boolean;
-/**
- * The built-in character a frame's `character` names, or `null`.
- *
- * Shared by `ActorRig` and `ActorModel`, which both switch characters when a
- * frame names a different one (PW-01), so the two cannot disagree about which
- * names exist.
- */
-export declare function knownCharacter(name: unknown): CharacterSpec | null;
 /** One channel of one frame that named something the library does not have. */
 export interface FrameIssue {
     channel: 'emotion' | 'viseme' | 'gesture' | 'locomotion' | 'facing' | 'character' | 'intensity' | 'mouthOpen' | 'browRaise' | 'speed' | 'yaw' | 'gaze';
@@ -79,6 +71,20 @@ export interface FrameIssue {
  * test suite or a strict driver can install a thrower and find out immediately.
  */
 export type OnInvalidFrame = (issue: FrameIssue) => void;
+/**
+ * `frame` without the channels that say nothing: a key holding `undefined`.
+ * Merged as they are, they would erase the current value. A frame
+ * that is not an object at all reads as empty. A clean frame is returned by
+ * identity.
+ *
+ * @internal
+ */
+export declare function definedOnly<T extends Partial<ActorFrame>>(frame: T): T;
+/**
+ * A usable CSS pixel size, or the default. A numeric string counts: plain
+ * JavaScript reading an attribute passes one. @internal
+ */
+export declare function validSize(size: unknown, fallback: number): number;
 /**
  * Return `frame` with any unknown name or non-numeric number replaced.
  *

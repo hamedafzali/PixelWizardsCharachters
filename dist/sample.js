@@ -102,6 +102,8 @@ function lerpPose(a, b, t) {
         rotY: lerp(a.rotY ?? 0, b.rotY ?? 0, t),
         sx: lerp(a.sx ?? 1, b.sx ?? 1, t),
         sy: lerp(a.sy ?? 1, b.sy ?? 1, t),
+        rotX: lerp(a.rotX ?? 0, b.rotX ?? 0, t),
+        z: lerp(a.z ?? 0, b.z ?? 0, t),
     };
 }
 /**

@@ -1,13 +1,15 @@
 import type {
   ActorFrame, CharacterSpec, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides, LayerName,
+  PostureSpec,
 } from './types.js'
 import { defaultFrame } from './types.js'
-import { renderArtSVG, drawMouth, CARRIER_ORIGIN } from './render.js'
+import { renderArtSVG, drawMouth, mouthSize, namespaceIds, CARRIER_ORIGIN } from './render.js'
+import { writeMarkup } from './csp.js'
 import { resolveEmotion } from './emotions.js'
 import { eyeWidenScale, eyeWidenTransform, eyeLidRy } from './draw.js'
-import { resolvePosture, posturePoses } from './posture.js'
+import { easePosture, resolvePosture, posturePoses } from './posture.js'
 import { lookTarget } from './rest.js'
-import { ensureAction, appendStyle, styleRootOf, composePoses, poseToTransform, type Pose, type StyleRoot, type TimedAction } from './timing.js'
+import { ensureAction, appendStyle, styleLive, styleRootOf, composePoses, poseToTransform, type Pose, type StyleRoot, type TimedAction } from './timing.js'
 import { sampleAction } from './sample.js'
 import { IdleMicroMotion, blinkStyle, type MicroConfig } from './micro.js'
 import { FrameInterpolator, type InterpolationProfile } from './interpolate.js'
@@ -16,8 +18,11 @@ import {
   type GaitName, type LocoTarget,
 } from './locomotion.js'
 import { planGesture, type GesturePart, type GesturePlan } from './gestures.js'
-import { VISEMES, textToVisemes } from './visemes.js'
-import { sanitizeFrame, isKnownGesture, knownCharacter, type OnInvalidFrame } from './validate.js'
+import { VISEMES } from './visemes.js'
+import { SpeechTrack, scheduleSpeech, speakArgs, unspoken, type VisemeCue, type SpeakOptions, type SpeechHandle } from './speech.js'
+import { sanitizeFrame, validSize, isKnownGesture, type OnInvalidFrame } from './validate.js'
+import { knownCharacter } from './registry.js'
+import type { PoseSource } from './perform.js'
 import { MotionEngine, resolveMotion, type MotionOverrides, type MotionSettings, type MotionTarget } from './motion.js'
 
 /**
@@ -45,6 +50,8 @@ export const RIG_CSS = `
 .ca-svg .browsG{transition:transform .16s ease}
 .ca-svg .blinkLid{transition:transform .09s ease;transform:scaleY(0)}
 .ca-svg .blinkLid.shut{transform:scaleY(1)}
+.ca-svg .blinkLine{opacity:0;transition:opacity .09s}
+.ca-svg .blinkLine.shut{opacity:1}
 /* torso + head are rewritten every frame by the micro-motion loop, so a
    transition on them would smear rather than ease. The remaining posture-only
    layers still ease here. */
@@ -55,7 +62,7 @@ export const RIG_CSS = `
    rewrites them every frame, and a 0.35s transition would smear the swing into
    mush — the same reason torso and head are excluded above. */
 /* Only unlayered fliers animate wings in CSS — none currently in the roster
-   (سیمرغ converted in v1.3.0), but the rules stay for whichever character is
+   (Simorgh converted in v1.3.0), but the rules stay for whichever character is
    next added unlayered. Converted characters (boomi, simorgh) are driven by
    the phase table in locomotion.ts, get no limb rules here, and must never
    carry .wingL/.wingR — nested under a driven layer, the CSS animation would
@@ -94,9 +101,9 @@ const MOOD_ANIM: Record<string, { name: string; dur: number; once?: boolean }> =
   surprised: { name: 'caPop', dur: 0.4, once: true },
   sleepy: { name: 'caDroop', dur: 6 },
   love: { name: 'caFloaty', dur: 2.4 },
-  // گیج tilts and drifts — caSway, faster than thinking's, so the head reads as
-  // searching rather than musing. مغرور holds itself still and only breathes,
-  // slower and deeper than neutral. خجالتی sways very slightly, like sad's
+  // `confused` tilts and drifts — caSway, faster than thinking's, so the head reads as
+  // searching rather than musing. `proud` holds itself still and only breathes,
+  // slower and deeper than neutral. `shy` sways very slightly, like sad's
   // droop but shallower; both use existing keyframes because a new @keyframes
   // per emotion is how the mood layer stops being legible at a glance.
   confused: { name: 'caSway', dur: 2.2 },
@@ -131,7 +138,8 @@ export function artKeyOf(f: ActorFrame): string {
 const rigCSS = new WeakMap<StyleRoot, HTMLStyleElement>()
 function ensureCSS(root: StyleRoot): void {
   // Still in place? A removed <style> (HMR, a head reset) is injected again.
-  if (rigCSS.get(root)?.getRootNode() === root) return
+  const had = rigCSS.get(root)
+  if (had && styleLive(root, had)) return
   rigCSS.set(root, appendStyle(root, RIG_CSS, 'data-pixel-wizards-charachters'))
 }
 
@@ -214,27 +222,13 @@ export interface RigOptions {
 
 let rigSeq = 0
 
-/**
- * Give every id this rig's own suffix, and every reference to it.
- *
- * Ids are authored per character (`fxH`, `avS`, `mouthG`) or derived from eye
- * geometry (`cl84_82`), so two rigs showing the same character put two
- * identical ids in one document, and `url(#fxH)` resolves to whichever came
- * first — harmless while both were identical, wrong the moment depth shading
- * moves one of them. Up to 1.6.0 only the gradients in `<defs>` were renamed,
- * which left the eye clips and `#mouthG` duplicated (PW-16). The mouth is
- * found by its `.mouthG` class instead.
- */
-function namespaceIds(html: string, suffix: string): string {
-  for (const m of html.matchAll(/\sid="([^"]+)"/g)) {
-    const id = m[1]!
-    const to = `${id}-${suffix}`
-    html = html
-      .split(`id="${id}"`).join(`id="${to}"`)
-      .split(`url(#${id})`).join(`url(#${to})`)
-      .split(`href="#${id}"`).join(`href="#${to}"`)
-  }
-  return html
+/** One `playGesture` call still in flight. */
+interface PlayingGesture {
+  onEnd: PlayGestureOptions['onEnd']
+  /** whose layers it moves; a character switch leaves them behind */
+  slug: string
+  start: number
+  parts: { layer: string; el: SVGElement; name: string; action: TimedAction }[]
 }
 
 /** A CSS gesture in flight, kept so the motion engine can see it. */
@@ -315,9 +309,19 @@ export class ActorRig {
   private mood: SVGElement | null = null
   private layers: Partial<Record<LayerName, SVGElement>> = {}
   private blinkTimer: ReturnType<typeof setTimeout> | null = null
-  private speakTimer: ReturnType<typeof setTimeout> | null = null
+  private speech: SpeechTrack | null = null
+  /** true between the first and the last shape of a sentence */
+  private get speaking(): boolean {
+    return this.speech !== null && !this.speech.ended
+  }
   /** one-shot timers (gesture end, blink reopen, double blink); see {@link later} */
-  private timers = new Set<ReturnType<typeof setTimeout>>()
+  private timers = new Map<ReturnType<typeof setTimeout>, { fn: () => void; due: number }>()
+  /** when {@link pause} was called; null while running */
+  private heldAt: number | null = null
+  private heldTimers: { fn: () => void; left: number }[] = []
+  private heldAnimations: Animation[] = []
+  private lines: SVGElement[] = []
+  private sourceShut = false
   private lastArtKey = ''
   /** per target, per source — composed into one transform each tick */
   private contrib = new Map<TransformTarget, Map<string, Pose>>()
@@ -338,8 +342,15 @@ export class ActorRig {
    */
   private sentGesture: Gesture | null = null
   /** the run in flight per gesture, so a restart can tell its timer apart */
-  private playing = new Map<Gesture, { onEnd?: (how: GestureEnd) => void }>()
+  private playing = new Map<Gesture, PlayingGesture>()
+  /** which gesture run each animated element belongs to */
+  private owners = new WeakMap<SVGElement, PlayingGesture>()
+  /** set by destroy(), cleared by mount(): nothing runs in between */
+  private destroyed = false
+  /** bumped per animation loop, so a stopped one cannot re-arm itself */
+  private loop = 0
   private raf: number | null = null
+  private postureNow: Required<PostureSpec> | null = null
   private lastTick = 0
   private reduced = false
   /** stops following the OS reduced-motion setting; see {@link watchReducedMotion} */
@@ -348,6 +359,8 @@ export class ActorRig {
   private pinnedPhase: number | null = null
   private motionOverrides: MotionOverrides | undefined
   private engine: MotionEngine
+  /** an outside performance layer; see {@link setPoseSource} */
+  private source: PoseSource | null = null
   /** CSS gestures in flight — invisible to JS otherwise; see {@link basePose} */
   private cssGestures: CssGesture[] = []
   /** the CSS loco fallback on `.rig-root`, and when it started */
@@ -363,7 +376,7 @@ export class ActorRig {
 
   constructor(spec: CharacterSpec, opts: RigOptions = {}) {
     this.spec = spec
-    this.opts = { blink: true, size: 160, ...opts }
+    this.opts = { blink: true, ...opts, size: validSize(opts.size, 160) }
     this.frame = defaultFrame(spec.slug)
     this.micro = new IdleMicroMotion(opts.micro)
     this.interp = new FrameInterpolator(this.frame, opts.interpolation)
@@ -387,6 +400,80 @@ export class ActorRig {
     this.settleMotionIfStill()
   }
 
+  /** Compose another layer of poses on this rig's clock; see `Performer`. */
+  setPoseSource(source: PoseSource | null): void {
+    this.source = source
+    if (this.mood) this.updateMotion()
+    if (!source) {
+      this.showShut(false)
+      this.showFront(undefined)
+    }
+    for (const bucket of this.contrib.values()) if (bucket.has('perform')) bucket.set('perform', {})
+    if (source) this.refreshPose()
+    else {
+      if (this.postureNow) this.writePosture(this.targetPosture())
+      this.flushTransforms()
+      this.svg?.style.removeProperty('overflow')
+    }
+  }
+
+  /** Ask the pose source again without advancing time, and write the result. */
+  refreshPose(): void {
+    this.tickSource(0)
+    this.flushTransforms()
+  }
+
+  private tickSource(dt: number): void {
+    if (!this.source || !this.svg) return
+    if (dt > 0 && this.postureNow) this.writePosture(easePosture(this.postureNow, this.targetPosture(), dt))
+    // A hop would lose its ear tips on the box edge: tall characters have as
+    // little as 6 art units of headroom.
+    this.svg.style.overflow = 'visible'
+    const poses = this.source.tick(dt, {
+      spec: this.spec,
+      has: (l) => !!this.layers[l],
+      reduced: this.reduced,
+      frame: this.frame,
+      blink: this.opts.blink === true && !this.reduced,
+    })
+    this.showShut(!!this.source.eyesShut)
+    this.showFront(this.source.front)
+    // Emptied, not deleted, so a target the source has let go of is rewritten.
+    for (const bucket of this.contrib.values()) if (bucket.has('perform')) bucket.set('perform', {})
+    for (const t of Object.keys(poses) as MotionTarget[]) this.setContribution(t, 'perform', poses[t]!)
+  }
+
+  private showShut(shut: boolean): void {
+    // Art redrawn mid-blink comes back with open lids, so look at them.
+    const open = this.lids[0] && !this.lids[0].classList.contains('shut')
+    if (shut !== this.sourceShut || (shut && open)) {
+      this.sourceShut = shut
+      this.setLids(shut)
+    }
+  }
+
+  /**
+   * Paint an arm in front of its later siblings (the head), and put it back.
+   * A marker holds its place; a redraw of the art takes both away together.
+   */
+  private showFront(front: ReadonlySet<LayerName> | undefined): void {
+    for (const name of ['nearArm', 'farArm'] as const) {
+      const el = this.layers[name]
+      const parent = el?.parentNode
+      if (!el || !parent) continue
+      const marker = Array.from(parent.childNodes).find((n) => n.nodeType === 8 && n.nodeValue === name)
+      if (front?.has(name)) {
+        if (!marker) {
+          parent.insertBefore(el.ownerDocument.createComment(name), el)
+          parent.appendChild(el)
+        }
+      } else if (marker) {
+        parent.insertBefore(el, marker)
+        marker.remove()
+      }
+    }
+  }
+
   /** The frame as last requested, before easing. */
   get goal(): ActorFrame {
     return this.interp.goal
@@ -402,14 +489,19 @@ export class ActorRig {
     this.interp.finish()
     this.frame = this.interp.current
     this.syncFrame()
+    if (this.source && this.svg) this.writePosture(this.targetPosture())
     // "Arrive now" includes the springs, or a finish() mid-wobble would still
     // be wobbling.
+    this.tickSource(0)
     this.tickMotion(0, true)
     this.flushTransforms()
   }
 
   /** Mount into a host element and start the idle + blink loops. */
   mount(host: HTMLElement): this {
+    // A second mount moves the rig: nothing of the first one stays behind.
+    const ended = this.host ? this.detach() : []
+    this.destroyed = false
     this.host = host
     const rm = this.opts.reducedMotion ?? 'auto'
     this.reduced = rm === 'auto' ? prefersReducedMotion() : rm
@@ -417,13 +509,16 @@ export class ActorRig {
     // wrong: a posture applied before mount went to `.rig-body`, the no-torso
     // fallback, and stayed there.
     this.contrib.clear()
+    this.postureNow = null
     this.render()
+    this.tickSource(0)
     // The art is bare; a frame applied before mount lands on it now, not at
     // the next change.
     this.paint()
     if (this.opts.blink && !this.reduced) this.scheduleBlink()
     if (!this.reduced) this.startLoop()
     if (rm === 'auto') this.unwatchReduced = watchReducedMotion((on) => this.setReduced(on))
+    for (const run of ended) run.onEnd?.('interrupted')
     return this
   }
 
@@ -463,7 +558,14 @@ export class ActorRig {
   private startLoop(): void {
     if (this.raf !== null || typeof requestAnimationFrame !== 'function') return
     this.lastTick = performance.now()
+    const loop = ++this.loop
     const step = (now: number): void => {
+      // Paused: keep the frame armed so later applies still wait their turn.
+      if (this.heldAt !== null) {
+        this.lastTick = now
+        if (loop === this.loop && this.raf !== null) this.raf = requestAnimationFrame(step)
+        return
+      }
       const dtMs = Math.min(now - this.lastTick, 100)
       this.lastTick = now
       // Checked *before* ticking so the tick that lands the last channel still
@@ -485,10 +587,12 @@ export class ActorRig {
       // outright. Held on the instance so `updateGaze` — which also runs from
       // `syncFrame`, off this loop — sees the same value.
       this.saccade = m.gaze
+      this.tickSource(dtMs / 1000)
       this.tickMotion(dtMs / 1000)
       this.updateGaze()
       this.flushTransforms()
-      this.raf = requestAnimationFrame(step)
+      // A callback during this tick may have destroyed or remounted the rig.
+      if (loop === this.loop && this.raf !== null) this.raf = requestAnimationFrame(step)
     }
     this.raf = requestAnimationFrame(step)
   }
@@ -616,6 +720,7 @@ export class ActorRig {
   /** The mouth rides the face slide; see {@link tickMotion}. */
   private updateFace(): void {
     if (this.mouthG) this.mouthG.style.transform = this.faceX ? `translate(${this.faceX.toFixed(3)}px,0px)` : ''
+    for (const line of this.lines) line.style.transform = this.faceX ? `translate(${this.faceX.toFixed(3)}px,0px)` : ''
     for (const lid of this.lids) {
       const cx = Number(lid.getAttribute('data-cx')) + this.faceX
       const cy = lid.getAttribute('cy')
@@ -660,8 +765,10 @@ export class ActorRig {
   private render(): void {
     if (!this.host) return
     this.mouth = this.mouthMarkup = null
-    this.host.innerHTML = namespaceIds(
-      renderArtSVG(this.spec, this.frame, this.opts.size, this.opts.emotions), this.uid)
+    // Before the markup: it decides how that markup's styles can be applied.
+    ensureCSS(styleRootOf(this.host))
+    writeMarkup(this.host, namespaceIds(
+      renderArtSVG(this.spec, this.frame, this.opts.size, this.opts.emotions), this.uid))
     this.svg = this.host.querySelector('svg')
     if (!this.svg) return
     // Again on every render: a host mounted while detached and attached into a
@@ -696,7 +803,30 @@ export class ActorRig {
     this.rootLoco = null
     this.injectLids()
     this.markSpringLayers()
+    this.replayGestures()
     this.lastArtKey = this.artKey(this.frame)
+  }
+
+  /**
+   * A full redraw replaces the layers a gesture is animating. Carry each one
+   * over to the new elements, at the point in its timeline it had reached.
+   */
+  private replayGestures(): void {
+    const svg = this.svg!
+    for (const run of this.playing.values()) {
+      for (const part of run.parts) {
+        if (this.owners.get(part.el) !== run) continue
+        // The old element is gone either way; another character's is not taken.
+        this.owners.delete(part.el)
+        if (run.slug !== this.spec.slug) continue
+        const el = svg.querySelector<SVGElement>(`.${part.layer}`)
+        if (!el) continue
+        part.el = el
+        this.owners.set(el, run)
+        el.style.animation = ensureAction(styleRootOf(svg), part.name, part.action)
+        el.style.animationDelay = `${-((this.heldAt ?? performance.now()) - run.start) / 1000}s`
+      }
+    }
   }
 
   /**
@@ -712,7 +842,7 @@ export class ActorRig {
    *     carriers — `.rig-root` (locomotion), `.rig-body` (gesture and squash)
    *     and `.rig-mood` (emotion idle). For a character with a head layer that
    *     was invisible, since the head layer was used instead. For the two
-   *     characters with no head layer (بومی, سیمرغ) it meant a blink during a
+   *     characters with no head layer (Boomi, Simorgh) it meant a blink during a
    *     walk, a gesture or any non-neutral posture closed the lid over empty
    *     art-space while the eyes had moved away.
    *
@@ -727,7 +857,8 @@ export class ActorRig {
     const parent = eyeParent ?? this.layers.head ?? this.svg.querySelector<SVGElement>('.rig-flip') ?? this.svg
     const ns = 'http://www.w3.org/2000/svg'
     const { x, y, r } = this.spec.eyes
-    this.lids = x.map((cx) => {
+    this.lines = []
+    this.lids = x.map((cx, i) => {
       const el = document.createElementNS(ns, 'ellipse')
       el.setAttribute('class', 'blinkLid')
       el.setAttribute('cx', String(cx))
@@ -737,7 +868,20 @@ export class ActorRig {
       el.setAttribute('ry', String(r * 1.5))
       el.setAttribute('fill', this.spec.lidColor)
       el.style.transformOrigin = `${cx}px ${y}px`
+      // An eye the emotion already draws closed has nothing to blink.
+      if (this.eyeGs[i]?.hasAttribute('data-shut')) el.setAttribute('display', 'none')
       parent.appendChild(el)
+      // The closed eye itself, the same curve the drawn-shut eyes and 3D use.
+      const line = document.createElementNS(ns, 'path')
+      line.setAttribute('class', 'blinkLine')
+      line.setAttribute('d', `M${cx - r * 1.05} ${y - r * 0.25} Q ${cx} ${y + r * 1.25} ${cx + r * 1.05} ${y - r * 0.25}`)
+      line.setAttribute('stroke', '#2a1a12')
+      line.setAttribute('stroke-width', String(r * 0.36))
+      line.setAttribute('stroke-linecap', 'round')
+      line.setAttribute('fill', 'none')
+      if (this.eyeGs[i]?.hasAttribute('data-shut')) line.setAttribute('display', 'none')
+      parent.appendChild(line)
+      this.lines.push(line as unknown as SVGElement)
       return el as unknown as SVGElement
     })
   }
@@ -792,6 +936,7 @@ export class ActorRig {
    * silently never arriving.
    */
   apply(frame: Partial<ActorFrame>): void {
+    if (this.destroyed) return
     // Before anything else: a name the library does not have would otherwise
     // reach a lookup deep in render() and throw there, losing the whole
     // performance to one bad word.
@@ -824,12 +969,14 @@ export class ActorRig {
     this.interp.target(clean)
     if (this.interp.settling) this.settledFired = false
     if (this.reduced || this.raf === null) this.interp.finish()
+    else if (this.heldAt !== null) this.interp.land('mouthOpen')
     this.frame = this.interp.current
     this.syncFrame()
   }
 
   /** Push the current (already eased) frame into the DOM. */
   private syncFrame(): void {
+    if (this.destroyed) return
     this.paint()
     this.opts.onFrame?.(this.frame)
     // Armed by apply(), so arrival fires exactly once per transition — and an
@@ -851,6 +998,7 @@ export class ActorRig {
     this.updatePosture()
     this.updateMotion()
     this.settleMotionIfStill()
+    if (this.heldAt !== null) this.holdAnimations()
   }
 
   private updateMouth(): void {
@@ -859,7 +1007,12 @@ export class ActorRig {
       emotion: resolveEmotion(this.frame.emotion, this.opts.emotions),
       intensity: this.frame.intensity,
     }).mouth
-    const markup = drawMouth(this.mouth, VISEMES[this.frame.viseme], this.frame.mouthOpen)
+    const markup = drawMouth(this.mouth, VISEMES[this.frame.viseme], this.frame.mouthOpen, {
+      mouth: resolveEmotion(this.frame.emotion, this.opts.emotions).mouth,
+      intensity: this.frame.intensity,
+      speaking: this.speaking,
+      size: mouthSize(this.spec),
+    })
     // Most ticks move nothing in the mouth; rewriting it anyway reparsed it.
     if (markup === this.mouthMarkup) return
     this.mouthMarkup = markup
@@ -870,7 +1023,7 @@ export class ActorRig {
    * Where the eyes point, from three sources that stack:
    *
    *   1. the frame's `gaze` — what the driver asked for, and always dominant;
-   *   2. the emotion's own `gaze`, scaled by intensity — خجالتی looks away
+   *   2. the emotion's own `gaze`, scaled by intensity — `shy` looks away
    *      without being told to, so a driver that never touches gaze still gets
    *      eyes that mean something;
    *   3. the idle saccade — the eyes are never perfectly still, even fixated.
@@ -906,10 +1059,20 @@ export class ActorRig {
    * these inline transforms; during `walk` the arms and legs belong to the
    * cycle, while spine/head/ears/tail keep posing. That is the intended split.
    */
-  private updatePosture(): void {
-    const p = resolvePosture(this.frame.emotion, this.frame.intensity, this.spec.posture)
+  private targetPosture(): Required<PostureSpec> {
+    return resolvePosture(this.frame.emotion, this.frame.intensity, this.spec.posture)
+  }
+
+  private writePosture(p: Required<PostureSpec>): void {
+    this.postureNow = p
     const poses = posturePoses(p)
     for (const l of Object.keys(poses) as LayerName[]) this.setContribution(l as TransformTarget, 'posture', poses[l]!)
+  }
+
+  private updatePosture(): void {
+    // Under a performer with the clock running, `tickSource` eases it in.
+    if (this.source && this.raf !== null && !this.reduced && this.postureNow) return
+    this.writePosture(this.targetPosture())
     // Write immediately: when the loop is off (reduced motion, SSR-ish hosts)
     // posture is still a held pose that must land.
     this.flushTransforms()
@@ -920,7 +1083,9 @@ export class ActorRig {
     const speed = Math.max(0.3, this.frame.speed)
     const mood = MOOD_ANIM[this.frame.emotion]
     if (this.mood) {
-      this.mood.style.animation = mood
+      // A performer brings its own body motion, and a CSS animation that changes
+      // with the emotion restarts mid-swing: the whole character would jump.
+      this.mood.style.animation = mood && !this.source
         ? `${mood.name} ${(mood.dur / speed).toFixed(2)}s ease-in-out ${mood.once ? '1' : 'infinite'}`
         : ''
     }
@@ -1075,7 +1240,9 @@ export class ActorRig {
    * other channel there rather than leaving it to travel unseen.
    */
   playGesture(g: Gesture, opts: PlayGestureOptions = {}): void {
-    const { onEnd } = opts
+    // A destroyed rig calls nothing: a chain of gestures ends here.
+    if (this.destroyed) return
+    const onEnd = opts?.onEnd
     if (!this.svg) return onEnd?.('skipped')
     const svg = this.svg
     const plan = this.planFor(g)
@@ -1094,7 +1261,7 @@ export class ActorRig {
     }
 
     const suffix = plan.mode === 'fallback' ? '_fb' : ''
-    const started: { el: SVGElement; animation: string }[] = []
+    const run: PlayingGesture = { onEnd, slug: this.spec.slug, start: this.heldAt ?? performance.now(), parts: [] }
     let dur = 0
     for (const part of plan.parts) {
       const el = svg.querySelector<SVGElement>(`.${part.layer}`)
@@ -1105,20 +1272,20 @@ export class ActorRig {
       el.style.animation = 'none'
       void el.getBoundingClientRect()
       el.style.animation = animation
-      started.push({ el, animation })
+      run.parts.push({ layer: part.layer, el, name, action: part.action })
+      this.owners.set(el, run)
       dur = Math.max(dur, part.action.dur)
       const target = gestureTarget(part.layer)
       if (target) {
         this.cssGestures = this.cssGestures.filter((c) => c.target !== target)
-        this.cssGestures.push({ target, action: part.action, start: this.lastTick })
+        this.cssGestures.push({ target, action: part.action, start: this.heldAt ?? this.lastTick })
       }
     }
-    if (!started.length) {
+    if (!run.parts.length) {
       this.clearGesture(g)
       return onEnd?.('skipped')
     }
 
-    const run = { onEnd }
     const prev = this.playing.get(g)
     this.playing.set(g, run)
     prev?.onEnd?.('interrupted')
@@ -1128,8 +1295,11 @@ export class ActorRig {
       if (this.playing.get(g) !== run) return
       this.playing.delete(g)
       let mine = false
-      for (const { el, animation } of started) {
-        if (el.style.animation !== animation) continue
+      // By ownership, not by comparing `style.animation`: browsers rewrite the
+      // shorthand they are given, so it never reads back as assigned.
+      for (const { el } of run.parts) {
+        if (this.owners.get(el) !== run) continue
+        this.owners.delete(el)
         el.style.animation = ''
         mine = true
       }
@@ -1137,6 +1307,7 @@ export class ActorRig {
       // Every part taken over by another gesture means this one was cut off.
       onEnd?.(mine ? 'done' : 'interrupted')
     }, dur * 1000)
+    if (this.heldAt !== null) this.holdAnimations()
   }
 
   /**
@@ -1204,6 +1375,8 @@ export class ActorRig {
     for (const part of plan.parts) {
       const el = svg.querySelector<SVGElement>(`.${part.layer}`)
       if (!el) continue
+      // A scrub takes the element from whatever was playing on it.
+      this.owners.delete(el)
       if (t === null) {
         el.style.animation = ''
         el.style.animationDelay = ''
@@ -1240,31 +1413,28 @@ export class ActorRig {
   }
 
   /**
-   * Speak a Persian string: drive the mouth through its viseme sequence, then
-   * return to rest. `perViseme` is the ms each shape holds — one letter, one
-   * hold, at a fixed duration. See the docstring on `textToVisemes` for why
-   * that model is kept rather than replaced with syllable timing: it is
-   * measurably near the ceiling for a text-only, lexicon-free approach.
-   *
-   * For real timing accuracy — matching recorded or synthesized audio rather
-   * than approximating from text — drive `apply({ viseme, mouthOpen })`
-   * directly from a timed track (TTS phoneme marks, forced alignment) instead
-   * of calling `speak()`. That input path is not built; see README.md.
+   * Speak: a Persian or English string, or timed {@link VisemeCue}s from a
+   * speech service (see `cuesFromWords` and the other adapters). Pass `audio`
+   * to follow an `<audio>` element or an AudioContext; without it the wall
+   * clock is used, `perViseme` ms per letter. See `textToVisemes` for how text
+   * becomes shapes. A second call interrupts the first. After `destroy()`
+   * nothing is spoken: the handle reports `stopped`.
    */
-  speak(text: string, perViseme = 85): void {
-    if (this.speakTimer) clearTimeout(this.speakTimer)
-    const seq = textToVisemes(text)
-    let i = 0
-    const step = (): void => {
-      if (i >= seq.length) {
-        this.apply({ viseme: 'rest', mouthOpen: 0 })
-        return
-      }
-      this.apply({ viseme: seq[i]!, mouthOpen: 0 })
-      i++
-      this.speakTimer = setTimeout(step, perViseme)
+  speak(input: string | readonly VisemeCue[], options: number | SpeakOptions = {}): SpeechHandle {
+    if (this.destroyed) return unspoken()
+    const [said, opts] = speakArgs(input, options)
+    const track = new SpeechTrack(said, opts, (viseme, mouthOpen) => this.apply({ viseme, mouthOpen }))
+    // In place before the old one ends: its `onEnd` may destroy the rig or
+    // speak again, and either must be able to end this one.
+    const previous = this.speech
+    this.speech = track
+    previous?.end('interrupted')
+    if (!track.ended) {
+      scheduleSpeech(track)
+      // Spoken into a paused character: the first shape shows, then it waits.
+      if (this.heldAt !== null) track.hold()
     }
-    step()
+    return track
   }
 
   /**
@@ -1272,12 +1442,18 @@ export class ActorRig {
    * fraction of blinks come in pairs. Both are cheap and both read as alive.
    */
   private scheduleBlink(): void {
+    if (this.blinkTimer) clearTimeout(this.blinkTimer)
+    this.blinkTimer = null
+    if (this.heldAt !== null) return
     const s = blinkStyle(this.frame.emotion)
     const delay = (s.minGap + Math.random() * (s.maxGap - s.minGap)) * 1000
     this.blinkTimer = setTimeout(() => {
-      this.blink()
-      if (Math.random() < s.doubleChance) {
-        this.later(() => this.blink(), s.dur * 1000 + 90)
+      // An attached pose source keeps the blink's time; see PoseSource.
+      if (!this.source) {
+        this.blink()
+        if (Math.random() < s.doubleChance) {
+          this.later(() => this.blink(), s.dur * 1000 + 90)
+        }
       }
       this.scheduleBlink()
     }, delay)
@@ -1285,11 +1461,26 @@ export class ActorRig {
 
   /** One blink, held for as long as the current emotion's lids are heavy. */
   blink(): void {
+    if (this.heldAt !== null) return
     const dur = blinkStyle(this.frame.emotion).dur * 1000
-    for (const l of this.lids) l.classList.add('shut')
-    this.later(() => {
-      for (const l of this.lids) l.classList.remove('shut')
-    }, dur)
+    this.setLids(true)
+    this.later(() => this.setLids(this.sourceShut), dur)
+  }
+
+  private setLids(shut: boolean): void {
+    for (const l of [...this.lids, ...this.lines]) l.classList.toggle('shut', shut)
+  }
+
+  /**
+   * Hand over the `onEnd`s still waiting, for a renderer that is being replaced
+   * rather than destroyed.
+   *
+   * @internal
+   */
+  takePending(): ((how: GestureEnd) => void)[] {
+    const pending = [...this.playing.values()].flatMap((run) => run.onEnd ?? [])
+    this.playing.clear()
+    return pending
   }
 
   /**
@@ -1298,36 +1489,128 @@ export class ActorRig {
    * alive until it fired.
    */
   private later(fn: () => void, ms: number): void {
+    if (this.destroyed) return
+    if (this.heldAt !== null) {
+      this.heldTimers.push({ fn, left: ms })
+      return
+    }
     const id = window.setTimeout(() => {
       this.timers.delete(id)
       fn()
     }, ms)
-    this.timers.add(id)
+    this.timers.set(id, { fn, due: performance.now() + ms })
   }
 
-  /** Stop timers and detach. */
+  /** Whether {@link pause} is in effect. */
+  get paused(): boolean {
+    return this.heldAt !== null
+  }
+
+  /**
+   * Freeze the character exactly as it looks: the loop, blinks, gestures,
+   * speech and every CSS animation and transition.
+   */
+  pause(): void {
+    if (this.heldAt !== null || this.destroyed) return
+    const now = performance.now()
+    this.heldAt = now
+    if (this.blinkTimer) clearTimeout(this.blinkTimer)
+    this.blinkTimer = null
+    this.speech?.hold()
+    for (const [id, t] of this.timers) {
+      window.clearTimeout(id)
+      this.heldTimers.push({ fn: t.fn, left: Math.max(0, t.due - now) })
+    }
+    this.timers.clear()
+    this.holdAnimations()
+  }
+
+  /** Pause whatever CSS is running now; also for art drawn while already paused. */
+  private holdAnimations(): void {
+    for (const a of this.svg?.getAnimations?.({ subtree: true }) ?? []) {
+      if (a.playState !== 'running') continue
+      a.pause()
+      this.heldAnimations.push(a)
+    }
+  }
+
+  /** Carry on from where {@link pause} froze it. */
+  resume(): void {
+    if (this.heldAt === null || this.destroyed) return
+    const now = performance.now()
+    const gap = now - this.heldAt
+    this.heldAt = null
+    // Everything timed from a start moves along with the gap.
+    for (const g of this.cssGestures) g.start += gap
+    for (const run of this.playing.values()) run.start += gap
+    if (this.rootLoco) this.rootLoco.start += gap
+    this.lastTick = now
+    for (const a of this.heldAnimations) a.play()
+    this.heldAnimations = []
+    for (const t of this.heldTimers.splice(0)) this.later(t.fn, t.left)
+    this.speech?.release()
+    if (this.host && this.opts.blink && !this.reduced) this.scheduleBlink()
+  }
+
+  /**
+   * Hand over speech still running, for a renderer that is being replaced:
+   * `destroy()` will not stop it, and whoever takes it ends it.
+   *
+   * @internal
+   */
+  takeSpeech(): SpeechTrack | null {
+    const speech = this.speech
+    this.speech = null
+    return speech
+  }
+
+  /** Stop timers and detach. Gestures still in flight never report. */
   destroy(): void {
+    this.destroyed = true
+    const speech = this.speech
+    this.speech = null
+    if (speech && !speech.ended) {
+      speech.stop()
+      // Nothing is drawn any more, but a later mount must not show an open mouth.
+      this.commit({ viseme: 'rest', mouthOpen: 0 })
+    }
+    this.heldAt = null
+    this.detach()
+    this.lastGesture = this.sentGesture = null
+  }
+
+  /** Let go of the host: every timer but speech's, the loop and the DOM. Returns the gestures cut off. */
+  private detach(): PlayingGesture[] {
     this.unwatchReduced?.()
     this.unwatchReduced = null
     if (this.blinkTimer) clearTimeout(this.blinkTimer)
-    if (this.speakTimer) clearTimeout(this.speakTimer)
-    for (const id of this.timers) window.clearTimeout(id)
+    this.blinkTimer = null
+    for (const id of this.timers.keys()) window.clearTimeout(id)
     this.timers.clear()
+    // Held work belongs to the drawing that is going away.
+    this.heldTimers = []
+    this.heldAnimations = []
     if (this.raf !== null) cancelAnimationFrame(this.raf)
     this.raf = null
     this.contrib.clear()
+    this.postureNow = null
     this.cssGestures = []
     this.scrubbing.clear()
     this.grads = []
-    this.lastGesture = this.sentGesture = null
+    const ended = [...this.playing.values()]
     this.playing.clear()
+    this.owners = new WeakMap()
     if (this.host) this.host.innerHTML = ''
     this.host = this.svg = this.mouthG = this.browsG = null
     this.root = this.mood = null
     this.irises = []
     this.lids = []
+    this.lines = []
     this.lidsLo = []
     this.eyeGs = []
     this.layers = {}
+    this.lastArtKey = ''
+    this.rootAnim = ''
+    return ended
   }
 }

@@ -15,6 +15,8 @@
  * only declares what it does, never how it loads up or lands.
  */
 
+import { inlineStylesBlocked } from './csp.js'
+
 /** One key pose. All channels optional; omitted channels are identity. */
 export interface Pose {
   /** translate X, art units */
@@ -29,6 +31,13 @@ export interface Pose {
   sx?: number
   /** vertical scale, 1 = identity */
   sy?: number
+  /**
+   * 3D only: pitch in degrees, + tips the top toward the viewer. The SVG has no
+   * depth to show it in, so {@link poseToTransform} ignores it.
+   */
+  rotX?: number
+  /** 3D only: translate toward the viewer, art units; ignored by {@link poseToTransform} */
+  z?: number
 }
 
 /** An action described as key poses plus how hard to load up and land. */
@@ -68,7 +77,7 @@ export function poseToTransform(p: Pose): string {
  * want `lyr-torso`'s `transform` and the last writer silently wins.
  */
 export function composePoses(poses: Iterable<Pose>): Pose {
-  const out: Required<Pose> = { x: 0, y: 0, rot: 0, rotY: 0, sx: 1, sy: 1 }
+  const out: Required<Pose> = { x: 0, y: 0, rot: 0, rotY: 0, sx: 1, sy: 1, rotX: 0, z: 0 }
   for (const p of poses) {
     out.x += p.x ?? 0
     out.y += p.y ?? 0
@@ -76,6 +85,8 @@ export function composePoses(poses: Iterable<Pose>): Pose {
     out.rotY += p.rotY ?? 0
     out.sx *= p.sx ?? 1
     out.sy *= p.sy ?? 1
+    out.rotX += p.rotX ?? 0
+    out.z += p.z ?? 0
   }
   return out
 }
@@ -88,7 +99,9 @@ function magnitude(p: Pose): number {
     Math.abs(p.rot ?? 0) * 0.6 +
     Math.abs(p.rotY ?? 0) * 0.25 +
     Math.abs((p.sx ?? 1) - 1) * 40 +
-    Math.abs((p.sy ?? 1) - 1) * 40
+    Math.abs((p.sy ?? 1) - 1) * 40 +
+    Math.abs(p.rotX ?? 0) * 0.6 +
+    Math.abs(p.z ?? 0)
   )
 }
 
@@ -126,6 +139,8 @@ function anticipationPose(peak: Pose, k: number): Pose {
     rotY: counter(peak.rotY ?? 0, 0.1, 12, k),
     sx: 1 + 0.1 * k,
     sy: 1 - 0.13 * k,
+    rotX: counter(peak.rotX ?? 0, 0.18, 10, k),
+    z: counter(peak.z ?? 0, 0.16, 6, k),
   }
 }
 
@@ -216,13 +231,34 @@ export function styleRootOf(node: Node): StyleRoot {
   return node.ownerDocument as Document
 }
 
-/** A `<style>` appended to `root`: a document's head, or the shadow root itself. */
+/** The constructed sheets standing in for `<style>` elements a policy would refuse. */
+const adopted = new WeakMap<HTMLStyleElement, CSSStyleSheet>()
+
+/** Whether the rules {@link appendStyle} added are still in `root`. */
+export function styleLive(root: StyleRoot, style: HTMLStyleElement): boolean {
+  const sheet = adopted.get(style)
+  return sheet ? root.adoptedStyleSheets.includes(sheet) : style.getRootNode() === root
+}
+
+/**
+ * A `<style>` appended to `root`: a document's head, or the shadow root itself.
+ * Under a policy that refuses inline styles, a constructed stylesheet is adopted
+ * instead and the returned element is only the handle {@link styleLive} takes.
+ */
 export function appendStyle(root: StyleRoot, css: string, attr: string, value = ''): HTMLStyleElement {
   const isDoc = root.nodeType === 9
   const doc = (isDoc ? root : root.ownerDocument) as Document
   const style = doc.createElement('style')
   style.setAttribute(attr, value)
   style.textContent = css
+  const Sheet = doc.defaultView?.CSSStyleSheet
+  if (Sheet && root.adoptedStyleSheets && inlineStylesBlocked(doc)) {
+    const sheet = new Sheet()
+    sheet.replaceSync(css)
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet]
+    adopted.set(style, sheet)
+    return style
+  }
   ;(isDoc ? (doc.head ?? doc.documentElement) : root).appendChild(style)
   return style
 }
@@ -240,7 +276,7 @@ export function ensureAction(root: StyleRoot, name: string, a: TimedAction): str
   let names = injected.get(root)
   if (!names) injected.set(root, (names = new Map()))
   const hit = names.get(name)
-  if (hit && hit.style.getRootNode() === root) return hit.animation
+  if (hit && styleLive(root, hit.style)) return hit.animation
   const { css, animation } = buildAction(name, a)
   names.set(name, { animation, style: appendStyle(root, css, 'data-pixel-wizards-action', name) })
   return animation

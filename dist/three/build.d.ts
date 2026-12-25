@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import type { CharacterSpec, LayerName } from '../types.js';
 import { type MotionTarget } from '../motion.js';
+import type { Expression3D } from './face3d.js';
 /** The art-space y of the ground: the SVG shadow's centre line. */
 export declare const GROUND_Y = 188;
 /** `.rig-mood`'s transform-origin y in `RIG_CSS`. */
@@ -63,13 +64,15 @@ export interface MouthRig {
     tongue: THREE.Mesh;
     /** the resting smile, at viseme width 1 */
     smile: THREE.Mesh;
-    /** the lip press of a closed viseme (م ب پ), at width 1 */
+    /** the lip press of a closed viseme (m b p), at width 1 */
     press: THREE.Mesh;
     half: number;
     /** set when the 2D mouth is a beak; the lip meshes then stay hidden */
     beak: BeakRig | null;
 }
 export interface FaceRig {
+    /** emotion mouth, lids and marks; made by the model on its first frame */
+    fx?: Expression3D;
     eyes: EyeRig[];
     brows: BrowRig[];
     mouth: MouthRig;

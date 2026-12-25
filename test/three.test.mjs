@@ -170,13 +170,15 @@ test('facing left mirrors the whole tree, once', () => {
 test('a blink closes the eyes and opens them again; squint and widen scale them', () => {
   const m = model()
   m.finish()
-  const eye = m.parts.face.eyes[0].node
+  const { node: eye, iris } = m.parts.face.eyes[0]
   const open = eye.scale.y
   m.blink()
   run(m, 0.06)
-  assert.ok(eye.scale.y < open * 0.2, `shut: ${eye.scale.y}`)
+  // Shut is what 2D draws: the eyeball gives way to a lid, unsquashed.
+  assert.equal(iris.visible, false, 'lid over the iris')
+  assert.ok(near(eye.scale.y, open, 1e-3), 'eyeball keeps its shape')
   run(m, 0.6)
-  assert.ok(near(eye.scale.y, open, 1e-3), 'reopened')
+  assert.equal(iris.visible, true, 'reopened')
   m.apply({ emotion: 'surprised', intensity: 1 })
   m.finish()
   assert.ok(eye.scale.x > 1, 'surprise widens')

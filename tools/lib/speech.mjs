@@ -10,7 +10,7 @@
  *   through {@link P2V}.
  *
  * The single most important design decision in this file is that **P2V mirrors
- * the library's own consonant buckets exactly**. `ج` goes to the `l` bucket in
+ * the library's own consonant buckets exactly**. The letter *jim* goes to the `l` bucket in
  * the ideal sequence because it goes there in `PMAP`, even though a /dʒ/ is
  * visually a protruded `sh` and the bucket is arguably wrong. Same for every
  * other consonant.
@@ -25,9 +25,9 @@
  * Three places the ideal deliberately does *not* mirror the library, because
  * these are the mismatches under test rather than table opinions:
  *
- *   - short vowels that are spoken and unwritten get a viseme (کتاب → ke-tâb);
- *   - silent letters get none (خواهم → /xâham/, the و is not rounded);
- *   - `و` is `/u/` or `/v/` by position, so it maps to `u` or to `f`.
+ *   - short vowels that are spoken and unwritten get a viseme (*ketâb* "book" is written without the e);
+ *   - silent letters get none (*khâham* "I will" → /xâham/, the *vav* is not rounded);
+ *   - the letter *vav* is `/u/` or `/v/` by position, so it maps to `u` or to `f`.
  */
 
 import { readFileSync } from 'node:fs'

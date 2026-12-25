@@ -11,7 +11,7 @@ import type { MotionOverrides } from './motion.js';
 import type { Body3DSpec } from './body3d.js';
 export type EmotionName = 'neutral' | 'happy' | 'excited' | 'thinking' | 'encouraging' | 'sad' | 'surprised' | 'sleepy' | 'love' | 'confused' | 'proud' | 'shy';
 /**
- * Persian viseme groups (phoneme families that share a mouth shape).
+ * Viseme groups (phoneme families that share a mouth shape).
  *
  * Five shapes, not the eleven this library shipped before. `e`, `i`, `o`,
  * `f`, `sh` and `s` were each measurably indistinguishable from a survivor at
@@ -34,7 +34,7 @@ export declare const LOCOMOTIONS: readonly ["idle", "walk", "fly", "roll"];
 /** The valid values for `ActorFrame.facing`. */
 export declare const FACINGS: readonly ["left", "right"];
 export type Locomotion = typeof LOCOMOTIONS[number];
-export type Gesture = 'wave' | 'jump' | 'spin' | 'nod' | 'shake' | 'shrug' | 'point' | 'clap' | 'bounce' | 'nuzzle';
+export type Gesture = 'wave' | 'jump' | 'spin' | 'nod' | 'shake' | 'shrug' | 'point' | 'clap' | 'bounce' | 'nuzzle' | 'cheer' | 'highfive' | 'hug' | 'stretch' | 'bow' | 'dance' | 'wiggle' | 'giggle' | 'peek' | 'stomp' | 'tilt' | 'sneeze';
 /**
  * How one `playGesture` call ended, as its `onEnd` reports it:
  *
@@ -90,32 +90,29 @@ export interface ActorFrame {
 export declare function defaultFrame(character: string): ActorFrame;
 /** Brow shape key — a small vocabulary of eyebrow poses. */
 export type BrowKey = 'idle' | 'happy' | 'excited' | 'thinking' | 'encouraging' | 'sad' | 'surprised' | 'sleepy' | 'confused' | 'proud' | 'shy';
+/** The mouth an emotion rests on, and whose corners speech keeps. */
+export type MouthName = 'soft' | 'big' | 'frown' | 'o' | 'grin' | 'smirk' | 'wavy' | 'tiny' | 'yawn' | 'side';
+/** Eyelid / eye shape. */
+export type EyeStyle = 'open' | 'joy' | 'content' | 'wink' | 'heart' | 'wide' | 'star' | 'heavy' | 'sad' | 'half' | 'low' | 'side';
+/** A small cartoon mark beside the face. */
+export type FaceMark = 'none' | 'tear' | 'question' | 'zzz' | 'sparkle' | 'blush' | 'dots' | 'cheer';
 export interface EmotionSpec {
     /** lower-lid rise, 0..1 (a happy/sleepy squint) */
     squint: number;
     /** eye widen, 0..1 (surprise/excite) */
     wide: number;
-    /**
-     * Resting mouth when not speaking.
-     *
-     * **Currently unread.** `drawMouth` is driven entirely by the frame's
-     * `viseme` and `mouthOpen`; nothing consults this field, so setting it has no
-     * visible effect today. It is kept because the resting shape is a real part
-     * of an emotion's design and the presets already describe it — but do not
-     * assume a value here has been seen on screen, and do not tune it expecting
-     * one. Wiring it would change the resting face of nine shipped emotions
-     * (`sad` currently rests on a gentle smile), which is a deliberate decision
-     * that has not been taken.
-     */
-    mouth: 'soft' | 'big' | 'frown' | 'o';
+    /** resting mouth; speech keeps its corners */
+    mouth: MouthName;
+    eyes?: EyeStyle;
+    mark?: FaceMark;
     brow: BrowKey;
     /**
      * Where the emotion *itself* points the eyes, each axis -1..1, **added** to
      * the frame's `gaze` rather than replacing it.
      *
      * This is the difference between looking away and being told to look away.
-     * شرمگین looks down and off; مغرور lifts the chin and looks slightly past you;
-     * گیج looks up and to one side, which is the single most legible cue for
+     * `shy` looks down and off; `proud` lifts the chin and looks slightly past you;
+     * `confused` looks up and to one side, which is the single most legible cue for
      * "working something out". A driver that says nothing about gaze still gets
      * the right eyes, and one that sets `gaze` explicitly still wins on top.
      *
@@ -138,13 +135,13 @@ export interface VisemeSpec {
     o: number;
     /** width multiplier */
     w?: number;
-    /** roundness (>1 narrows and rounds, e.g. او) */
+    /** roundness (>1 narrows and rounds, e.g. "oo") */
     r?: number;
-    /** fully closed (م/ب/پ) */
+    /** fully closed (m/b/p) */
     closed?: boolean;
-    /** lower-lip tuck (ف) */
+    /** lower-lip tuck (f/v) */
     tuck?: boolean;
-    /** show tongue (ل/ن/ت/د/ر) */
+    /** show tongue (l/n/t/d/r) */
     tongue?: boolean;
     /** human-readable label */
     label: string;
@@ -183,7 +180,7 @@ export interface VisemeSpec {
  * `torsoFront` is the escape hatch for the opposite case: a head that belongs
  * *behind* the body. It is torso art that paints after the head — a shell rim, a
  * collar, a scarf — and it is nested inside `torso`, so it leans with the spine.
- * لاکی's shell lives there. Note what it costs: once the head tucks under
+ * Laki's shell lives there. Note what it costs: once the head tucks under
  * something, `headDrop` is bounded on both sides (too much buries the mouth,
  * too little detaches the head), so a character using it wants that window
  * measured and tested rather than guessed.
@@ -266,7 +263,7 @@ export interface CharacterSpec {
      * opt-in.
      *
      * Structural capability is not intent. `canDrive` only asks whether the
-     * required layers exist, so لاکی — whose back flippers map onto the arm
+     * required layers exist, so Laki — whose back flippers map onto the arm
      * slots, correctly, for its walk — reads as structurally able to fly. Nothing
      * in the geometry can tell a wing from a flipper, so eligibility is declared
      * rather than inferred.
@@ -283,7 +280,7 @@ export interface CharacterSpec {
      *
      * The structural fallback already covers "no such limb". This covers the
      * other case: the limb exists, but the character's art bounds how far it may
-     * travel, and the gesture asks for more. لاکی's head tucks behind its shell,
+     * travel, and the gesture asks for more. Laki's head tucks behind its shell,
      * so a 6.5-unit nod drops the mouth under the rim — the same wall its posture
      * window is measured against, arriving through a gesture instead.
      *

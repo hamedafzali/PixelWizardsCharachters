@@ -1,7 +1,7 @@
 {
   "name": "pixel-wizards-charachters",
   "version": "1.7.1",
-  "description": "Data-driven, AI-drivable animated children's characters for the web — emotion, gaze, gestures, locomotion and Persian-viseme lip-sync as one JSON frame. Zero runtime dependencies; React and three.js (3D renderer) optional.",
+  "description": "Data-driven, AI-drivable animated children's characters for the web — emotion, gaze, gestures, locomotion and Persian and English viseme lip-sync as one JSON frame. Zero runtime dependencies; React and three.js (3D renderer) optional.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hamedafzali/PixelWizardsCharachters.git"
@@ -25,6 +25,18 @@
     "./three": {
       "types": "./dist/three/index.d.ts",
       "default": "./dist/three/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.js"
+    },
+    "./characters": {
+      "types": "./dist/characters/index.d.ts",
+      "default": "./dist/characters/index.js"
+    },
+    "./three/core": {
+      "types": "./dist/three/core.d.ts",
+      "default": "./dist/three/core.js"
     }
   },
   "typesVersions": {
@@ -34,6 +46,15 @@
       ],
       "three": [
         "./dist/three/index.d.ts"
+      ],
+      "core": [
+        "./dist/core.d.ts"
+      ],
+      "characters": [
+        "./dist/characters/index.d.ts"
+      ],
+      "three/core": [
+        "./dist/three/core.d.ts"
       ]
     }
   },
@@ -43,7 +64,12 @@
     "README.md",
     "CHANGELOG.md"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/builtins.js",
+    "./dist/index.js",
+    "./dist/three/index.js",
+    "./dist/react.js"
+  ],
   "engines": {
     "node": ">=18"
   },
@@ -51,7 +77,7 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "demo": "npm run build && node scripts/serve.mjs",
-    "demo:3d": "npm run build && ENTRY=/examples/three.html node scripts/serve.mjs",
+    "demo:3d": "npm run demo",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run build",
     "test": "npm run build && node --test \"test/*.test.mjs\"",
@@ -59,6 +85,8 @@
     "check:dist": "node scripts/check-dist.mjs",
     "check:pack": "node scripts/check-pack.mjs",
     "check:consumer": "node scripts/check-consumer.mjs",
+    "check:readme": "npm run build && node scripts/check-readme.mjs",
+    "check:bundlers": "npm run build && node scripts/check-bundlers.mjs",
     "sheet": "npm run build && node tools/sheet.mjs",
     "export:flow": "npm run build && node tools/flow-export/index.mjs",
     "mutate": "node tools/mutate.mjs",
@@ -102,11 +130,13 @@
   },
   "devDependencies": {
     "@playwright/test": "1.62.1",
+    "@rollup/plugin-node-resolve": "^16.1.0",
     "@types/react": "^18.3.0",
     "@types/three": "^0.170.0",
     "jsdom": "^29.1.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "rollup": "^5.2.1",
     "three": "^0.170.0",
     "typescript": "^5.5.0"
   }

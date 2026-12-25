@@ -15,7 +15,7 @@ npm run check:consumer # imports the built entries with no DOM (any Node 18+)
 npm run sheet          # regenerates the contact sheets into out/ (gitignored)
 npm run baseline       # shows what moved against tools/baselines/geometry.json
 npm run mutate         # breaks the library on purpose, checks the guards notice
-npm run demo           # builds, then serves examples/studio on a local port
+npm run demo           # builds, then serves examples/studio (2D and 3D) on a local port
 ```
 
 `test:e2e` needs the browsers once: `npx playwright install chromium firefox webkit`.
@@ -54,7 +54,7 @@ what.
 The same rule applies to the example. `examples/studio.html` is the only place
 the library is assembled the way a user assembles it, and nothing compiles it —
 a renamed export breaks the page and no test notices. So `test/studio.test.mjs`
-extracts the page's own module script, points its one import at `dist/`, and
+extracts the page's own module script, points its imports at `dist/`, and
 runs it in jsdom: if the studio would throw on load, the suite fails. It drives
 the transport too, which is why the picker and scrub mutations (M14–M16) list it
 alongside their unit tests.
@@ -76,8 +76,8 @@ it — but `test/rig-cache.test.mjs` imports `tools/lib/probes.mjs`, and so do t
 sheet generators in `tools/sheets/`. **Breaking or deleting that module breaks
 the test suite.** It is not scratch work.
 
-The placement is deliberate. Those functions describe the *art* — where لاکی's
-shell rim runs, where تندپا's head crosses its body — not the library's
+The placement is deliberate. Those functions describe the *art* — where Laki's
+shell rim runs, where Tondpa's head crosses its body — not the library's
 behaviour, so they have no business shipping to consumers. But a guard and a
 contact sheet have to measure the same geometry with the same function, or a
 sheet that looks right and a test that passes stop being the same claim. Before
@@ -97,7 +97,7 @@ the test.
   anticipation beat and four settle beats that appear in no `poses` array, and
   the anticipation always loads *downward*. Use `sampleAction` /
   `worstOverAction`, not `action.poses`. A guard written the other way reported
-  3.00 units of لاکی mouth clearance where the real timeline has 2.05.
+  3.00 units of Laki mouth clearance where the real timeline has 2.05.
 - **Mutation-verify new guards.** Before trusting a new assertion, break the
   thing it protects in `dist/` and confirm the test fails. Always check the
   mutation actually applied — a pattern that silently matched nothing looks
@@ -139,7 +139,7 @@ codebase, and a character must use exactly one of them.
 `RIG_CSS` (`src/rig.ts`) with a fixed `transform-origin` and a `@keyframes`
 animation that runs whenever `.loco-fly` is on the root: `.ca-svg.loco-fly
 .wingL{transform-origin:50px 110px;animation:caWingL .4s ease-in-out
-infinite}`. سیمرغ was the worked example through v1.2.0; it is layer-rig
+infinite}`. Simorgh was the worked example through v1.2.0; it is layer-rig
 converted as of v1.3.0 (see CHANGELOG), so as of this version no character in
 the roster actually exercises this path — the rules stay in `RIG_CSS` for
 whichever future character is added unlayered, and `rig-cache.test.mjs`'s
@@ -149,10 +149,10 @@ against a converted character keeping them by mistake.
 **Converted characters** (a character with `farArm`/`nearArm` layers in
 `RigLayers`) are driven instead by the phase table in `locomotion.ts`,
 writing a per-frame inline `transform` to `.lyr-farArm`/`.lyr-nearArm`.
-بومی is the worked example, and its docstring in `characters/index.ts`
+Boomi is the worked example, and its docstring in `characters/index.ts`
 records the bug that made this a rule rather than a preference: an earlier
-version of بومی nested the legacy `.wingL`/`.wingR` wrapper *inside* the
-`lyr-farArm` layer, so a flying بومی matched both `.loco-fly .wingL` (the
+version of Boomi nested the legacy `.wingL`/`.wingR` wrapper *inside* the
+`lyr-farArm` layer, so a flying Boomi matched both `.loco-fly .wingL` (the
 CSS keyframe animation) and `.loco-fly .lyr-farArm` (the locomotion table's
 inline transform) at once — two different pivots animating the same
 element, fighting each other every frame. The fix was not a CSS
@@ -163,7 +163,7 @@ character keeps the old hook "just in case."
 The two conventions are kept apart by `canDrive()` deciding which gait a
 character's layer shape actually supports, and guarded by a test in
 `rig-cache.test.mjs` (`'no character carries both wing conventions at
-once'`) that would catch exactly the بومی regression above — a character
+once'`) that would catch exactly the Boomi regression above — a character
 that both has `farArm`/`nearArm` layers *and* still emits a
 `.wingL`/`.wingR` class is asserted to not exist.
 
@@ -180,14 +180,14 @@ the drawing. No such line, no `head` layer — the character's face is drawn
 straight onto `torso` instead, and `headTilt`/`headDrop` land on nothing,
 the same dead end as `tail` droop on a character with no tail.
 
-بومی is the worked example for the "no" case: an owl is one continuous
+Boomi is the worked example for the "no" case: an owl is one continuous
 barrel from talons to tufts, with no line anywhere that could be called
 where the head ends and the body begins. It has no `head` layer at all —
 the facial mass (discs, eyes, brows, beak) is drawn straight onto
-`lyr-torso`. The nod بومی *does* have is a whole-body lean, because that is
+`lyr-torso`. The nod Boomi *does* have is a whole-body lean, because that is
 genuinely what an owl does, not a substitute for a head nod it is missing.
 
-آوا is the worked example for the "yes, even without a neck" case: she has
+Ava is the worked example for the "yes, even without a neck" case: she has
 no drawn neck (it is hidden under her hair), which could look like another
 "one continuous form" character at a glance. But her head and dress are two
 distinct forms meeting on a definite collar line at y≈140 — a real edge in
@@ -207,7 +207,7 @@ happens inside a single layer's `art` string, because to `buildLayers` that
 string is one opaque blob of SVG, painted as a unit whichever layer it
 belongs to.
 
-آوا's face/crown collision (fixed in `e2d956d`) is the worked example. Her
+Ava's face/crown collision (fixed in `e2d956d`) is the worked example. Her
 `head.art` hand-concatenates several `<path>`/`<circle>` elements — the crown
 dome, the face-skin circle, an eye-socket shadow overlay — as one string, in
 source order. At one point the crown was written *before* the face circle, so
@@ -243,7 +243,7 @@ move independently.
 
 ## Base-pinned features risk clipping inward, not detaching outward
 
-آوا's and خرسی's ear/pigtail pivots (see "Measure, don't invent" above) are
+Ava's and Khersi's ear/pigtail pivots (see "Measure, don't invent" above) are
 chord-midpoints because the drawn feature's own visual centre sits *outside*
 the parent silhouette it overlaps — there is no drawn base to read a pivot
 from, so the guard that matters is whether rotating it can pull the whole
@@ -259,12 +259,12 @@ far enough that its own drawn curve dips back *under* the edge it grows from —
 clipping in, never pulling out — and a penetration guard built for the
 detach case measures the wrong thing entirely for it.
 
-چرخی is the worked example. Its twin roof antennas reuse the `earL`/`earR`
+Charkhi is the worked example. Its twin roof antennas reuse the `earL`/`earR`
 slots, but their origins — `(58, 80)` and `(142, 80)` — are the exact
 endpoints of the roof-shoulder cubics in the torso body's own `art` path
-string (see چرخی's docstring in `src/characters/index.ts`), the same
-on-curve-vertex convention بومی's headless tuft origins use, not the
-two-circle chord-midpoint آوا's and خرسی's pivots use. Because the pivot sits
+string (see Charkhi's docstring in `src/characters/index.ts`), the same
+on-curve-vertex convention Boomi's headless tuft origins use, not the
+two-circle chord-midpoint Ava's and Khersi's pivots use. Because the pivot sits
 on the roofline itself, an antenna cannot pull free of the body by
 construction — there is nothing for `avaPigtailPenetration`-style overlap
 math to ever catch. The real risk is the stalk's own curve swinging low
@@ -278,12 +278,12 @@ clearance against `charkhiRoofY`, in `tools/lib/probes.mjs`.
 The threshold itself is measured, not assumed, the same discipline every
 other guard margin in this file follows: `charkhiAntennaClip` is swept across
 the full emotion × intensity grid in `test/charkhi.test.mjs`
-(`"چرخی's antennas never clip into the roofline across the full emotion x
+(`"Charkhi's antennas never clip into the roofline across the full emotion x
 intensity range"`), finding a worst-case clearance of 1.302 art units (sad,
 intensity 1), and the rotation at which clipping would actually *begin* is
 found by bisection (`charkhiAntennaClipOnset`, asserted in the same file's
-`"the clip onset is well clear of what چرخی's own posture map ever asks
-for"`) at ≈69.7°, roughly 3.9× چرخی's own largest declared `ears` travel
+`"the clip onset is well clear of what Charkhi's own posture map ever asks
+for"`) at ≈69.7°, roughly 3.9× Charkhi's own largest declared `ears` travel
 (18°, at `sad`). `tools/mutations.mjs` (`M47`) regresses
 `charkhiAntennaClip`'s own degenerate-sampling floor — reintroducing the
 trap caught during development, where sampling starts exactly at the
@@ -292,8 +292,8 @@ swamping the real signal — and is killed by the same test.
 
 ## Characters
 
-سیمرغ is deliberately unlayered — it is the CSS-fallback case, and several
-cross-character tests exist only because it and بومی have no `head` layer.
+Simorgh is deliberately unlayered — it is the CSS-fallback case, and several
+cross-character tests exist only because it and Boomi have no `head` layer.
 Keep at least two headless characters in the roster; `rig-crosschar.test.mjs`
 asserts this, because that is the shape that broke blink parenting twice.
 
@@ -316,15 +316,15 @@ escape hatch:
   pivot rule" above).
 - **Vehicles with faces** — `charkhi`, so far the only member. No wheels,
   legs, arms or head layer; antennas standing in for the `earL`/`earR` slots.
-- **Robots** — `robo`. A machine with a drawn neck, so unlike چرخی it gets a
+- **Robots** — `robo`. A machine with a drawn neck, so unlike Charkhi it gets a
   measured `head` layer (the head box's bottom edge), plus `farArm`/`nearArm`
   pivoted on drawn shoulder bolts and twin antennas in `earL`/`earR`. Its
   wheeled base is static `torso` art and it declares `gaits: ['roll']` only:
   the arms make `fly` structurally drivable, but it is not declared.
 
-چرخی's build confirmed a category-level question raised when the taxonomy
+Charkhi's build confirmed a category-level question raised when the taxonomy
 was first proposed: does a vehicle need its own `ActorFrame` field, for
-headlight-blink or wheel-spin? For چرخی specifically, no — headlight-blink is
+headlight-blink or wheel-spin? For Charkhi specifically, no — headlight-blink is
 modeled as `eyes` (a headlight reads as an eye at this art scale), and
 wheel-spin is a `gaits`/locomotion-table question, not a frame field. `1.1.0`
 answered the locomotion-table half of that, partially: `charkhi.gaits` is now
@@ -344,7 +344,7 @@ confirms or breaks it.
 
 ## Architecture: measured and documented, not acted on
 
-Two questions came up in the architecture review that followed چرخی — skins/
+Two questions came up in the architecture review that followed Charkhi — skins/
 variants, and splitting the character bundle. Both were investigated,
 measured, and deliberately left unbuilt. Recorded here so the next person
 who wonders about either does not re-derive the same analysis, and knows
@@ -355,7 +355,7 @@ what would actually justify picking it back up.
 Color is not a separable concept anywhere in this codebase today. Every
 character's `render()` closes directly over hardcoded hex literals in
 gradient `<stop>` definitions and `fill=` attributes, fully interleaved with
-the geometry in one template string — لاکی's shell alone has five gradients
+the geometry in one template string — Laki's shell alone has five gradients
 and 11 hardcoded colors in `src/characters/index.ts`. `lidColor`/`browColor`
 on `CharacterSpec` are the only colors that exist outside an `art` string,
 and neither is meant as a palette hook; they're just the two values blink
@@ -371,7 +371,7 @@ That is a rewrite of the whole file, not an additive field.
 No character has an actual second-look request. This is the same rule
 argued everywhere else in this document: don't add a field speculatively.
 **Revisit trigger**: a real request for a second look on an *existing*
-character (a second livery for چرخی, say). When that happens, build it for
+character (a second livery for Charkhi, say). When that happens, build it for
 that one character first, as the worked example — the same process every
 other pattern here went through — and only generalize the palette shape
 once a second case confirms it.

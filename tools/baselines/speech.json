@@ -3,7 +3,7 @@
     "Hand-marked Persian reference corpus for lip-sync. This is INPUT data, not",
     "measurement output: every syllable break and phoneme here was marked by hand,",
     "and nothing in src/ produced any of it. That is the whole point — the library",
-    "currently has no ground truth to be measured against, so `speak('سلام')` can",
+    "currently has no ground truth to be measured against, so `speak()` on *salâm* (hello) can",
     "be neither right nor wrong, only unexamined.",
     "",
     "Structure is words → syllables → phonemes, three levels deep, because all",
@@ -22,7 +22,7 @@
     "modern Persian does not contrast it phonemically.",
     "",
     "Register: careful standard Persian, as written. Colloquial Tehrani differs and",
-    "differs a lot — می‌خواهم is /mixâham/ here and /mixâm/ in speech, which is 3",
+    "differs a lot — *mixâham* \"I want\" is /mixâham/ here and /mixâm/ in speech, which is 3",
     "syllables against 2. Marked as written because that is what a driver passes to",
     "`speak()`; where the two diverge sharply the entry carries a `colloquial` note",
     "and the gap tool reports both."
@@ -38,7 +38,7 @@
     "description of its weak points was itself wrong, and nothing caught it until",
     "somebody counted.",
     "",
-    "What the lexicon check changed: ستاره and متشکرم were confirmed exactly as",
+    "What the lexicon check changed: *setâre* (star) and *motashakkeram* (thank you) were confirmed exactly as",
     "marked, so the two entries flagged as least trustworthy were in fact fine.",
     "What it found instead was the opposite defect — three entries whose formal",
     "marking is correct but which reduce hard in Tehrani speech and carried no",
@@ -123,7 +123,7 @@
       "roman": "xubi",
       "gloss": "are you well?",
       "words": [[["x", "u"], ["b", "i"]]],
-      "note": "خو here is /xu/ — the same و is /v/ elsewhere, which a grapheme map cannot know"
+      "note": "*khu* here is /xu/ — the same letter *vav* is /v/ elsewhere, which a grapheme map cannot know"
     },
     {
       "text": "درخت",
@@ -207,8 +207,8 @@
       "gloss": "I am hungry",
       "words": [[["m", "a", "n"]], [["g", "o"], ["r", "o", "s"], ["n", "e"], ["a", "m"]]],
       "note": "carries a ZWNJ (U+200C), which textToVisemes skips — correctly, by accident of being unmapped",
-      "colloquial": "man gošname — گرسنه collapses from 3 syllables to 2",
-      "source": "en.wiktionary.org: گرسنه Iranian Persian [ɡ̥o.ɹos.né], Tehrani [ɡ̥oʃ.né]"
+      "colloquial": "man gošname — *gorosne* \"hungry\" collapses from 3 syllables to 2",
+      "source": "en.wiktionary.org: gorosne \"hungry\": Iranian Persian [ɡ̥o.ɹos.né], Tehrani [ɡ̥oʃ.né]"
     },
     {
       "text": "سلام بچه‌ها",
@@ -241,7 +241,7 @@
       "gloss": "I want to sleep",
       "words": [[["m", "i"], ["x", "â"], ["h", "a", "m"]], [["b", "e"], ["x", "â"], ["b", "a", "m"]]],
       "colloquial": "mixâm bexâbam — 5 syllables rather than 6",
-      "note": "both خوا clusters are /xâ/: the و is silent in each, and the library rounds the lips for it twice"
+      "note": "both *khâ* clusters are /xâ/: the *vav* is silent in each, and the library rounds the lips for it twice"
     }
   ]
 }

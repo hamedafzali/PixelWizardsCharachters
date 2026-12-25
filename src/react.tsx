@@ -3,8 +3,10 @@ import type { ActorFrame, EmotionOverrides, Gesture, PlayGestureOptions } from '
 import { defaultFrame } from './types.js'
 import { ActorRig, type RigOptions } from './rig.js'
 import { renderActorSVG } from './render.js'
-import { knownCharacter } from './validate.js'
-import { characterRoster, type RosterOptions } from './picker.js'
+import './builtins.js'
+import { knownCharacter } from './registry.js'
+import { characterRoster, keyTarget, type RosterOptions } from './picker.js'
+import { adoptStyles } from './csp.js'
 
 export interface CharacterActorProps extends Omit<RigOptions, 'size' | 'blink' | 'emotions'> {
   /** character slug from the built-in roster (roozi, ava, …) */
@@ -39,6 +41,11 @@ type BuildOptions = Pick<CharacterActorProps, 'micro' | 'interpolation'>
 
 /** The callback props, read through a ref so a new function takes effect without a remount. */
 type Callbacks = Pick<CharacterActorProps, 'onFrame' | 'onSettled' | 'onGestureBlocked' | 'onInvalidFrame'>
+
+/** An id that is the same on server and client, and safe inside `url(#…)`. */
+function useIdSuffix(): string {
+  return 'u' + React.useId().replace(/[^\w-]/g, '')
+}
 
 function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
   if (typeof ref === 'function') ref(value)
@@ -120,11 +127,13 @@ export function CharacterActor({
   const spec = knownCharacter(character)
   if (!spec) warnUnknown(character)
 
+  const idSuffix = useIdSuffix()
+
   // The static first paint, frozen: React compares `__html` between renders,
   // and a changed string would overwrite the rig's DOM.
   const [markup] = React.useState(() =>
     ssr && spec
-      ? { __html: renderActorSVG(spec, { ...defaultFrame(spec.slug), ...frame }, size, emotions, { motion }) }
+      ? { __html: renderActorSVG(spec, { ...defaultFrame(spec.slug), ...frame }, size, emotions, { motion, idSuffix }) }
       : undefined)
 
   const build: BuildOptions = { micro, interpolation }
@@ -194,8 +203,8 @@ export interface ActorHandle {
   readonly rig: ActorRig | null
   /** {@link ActorRig.apply}; nothing before mount */
   apply(frame: Partial<ActorFrame>): void
-  /** {@link ActorRig.speak}; nothing before mount */
-  speak(text: string, perViseme?: number): void
+  /** {@link ActorRig.speak}; `undefined` before mount */
+  speak(input: Parameters<ActorRig['speak']>[0], options?: Parameters<ActorRig['speak']>[1]): ReturnType<ActorRig['speak']> | undefined
   /**
    * {@link ActorRig.playGesture}. Before mount `onEnd` gets `'skipped'`, as the
    * rig itself reports a gesture it has nowhere to play.
@@ -230,7 +239,7 @@ export function useActor(): ActorHandle {
     rigRef,
     rig,
     apply: (frame) => current.current?.apply(frame),
-    speak: (text, perViseme) => current.current?.speak(text, perViseme),
+    speak: (input, options) => current.current?.speak(input, options),
     playGesture: (g, opts = {}) => {
       if (current.current) current.current.playGesture(g, opts)
       else opts.onEnd?.('skipped')
@@ -244,6 +253,8 @@ export interface CharacterPickerProps extends RosterOptions {
   value?: string
   onChange?: (slug: string) => void
   className?: string
+  /** the group's accessible name; default `'character'` */
+  label?: string
 }
 
 /**
@@ -263,17 +274,41 @@ export function CharacterPicker({
   value,
   onChange,
   className,
+  label = 'character',
   ...roster
 }: CharacterPickerProps): React.ReactElement {
+  const ownSuffix = useIdSuffix()
+  const idSuffix = roster.idSuffix ?? ownSuffix
   const entries = React.useMemo(
-    () => characterRoster(roster),
+    () => characterRoster({ ...roster, idSuffix }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [roster.size, roster.emotion, roster.intensity],
+    [roster.size, roster.emotion, roster.intensity, idSuffix],
   )
-  const selected = value ?? entries[0]?.slug
+  // A value naming nobody still has to leave the group reachable by Tab.
+  const selected = entries.some((e) => e.slug === value) ? value : entries[0]?.slug
+  const box = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if (box.current) adoptStyles(box.current)
+  }, [entries])
+
+  const onKeyDown = (ev: React.KeyboardEvent<HTMLDivElement>): void => {
+    const from = (ev.target as Element).closest('[data-slug]')?.getAttribute('data-slug')
+    const i = keyTarget(ev, entries.findIndex((e) => e.slug === from), entries.length)
+    if (i === null) return
+    ev.preventDefault()
+    const next = entries[i]!.slug
+    box.current?.querySelector<HTMLElement>(`[data-slug="${next}"]`)?.focus()
+    onChange?.(next)
+  }
 
   return (
-    <div className={className ? `ca-picker ${className}` : 'ca-picker'} role="radiogroup" aria-label="character">
+    <div
+      ref={box}
+      className={className ? `ca-picker ${className}` : 'ca-picker'}
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+    >
       {entries.map((e) => (
         <button
           key={e.slug}

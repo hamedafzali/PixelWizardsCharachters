@@ -86,7 +86,7 @@ export function measureAll() {
       .map(([name, l]) => [`${slug}.${name}`, rr(l.origin)])
   }))
 
-  // ── لاکی: the shell rim ───────────────────────────────────────────────────
+  // ── Laki: the shell rim ───────────────────────────────────────────────────
   out.laki = {
     rim: Object.fromEntries([38, 60, 80, 100, 120, 140, 162].map((x) => [x, r(lakiRimY(x))])),
     worstPosture: worstPosture('laki', (p) => {
@@ -99,12 +99,12 @@ export function measureAll() {
       const w = worstOverAction(parts[0].action, lakiClearance)
       return [[g, { margin: r(w.margin), channel: w.channel, t: r(w.t) }]]
     })),
-    // Both directions of the opt-out: what لاکی declares, and what the
+    // Both directions of the opt-out: what Laki declares, and what the
     // measurement says it should declare. They must agree.
     optOut: [...(CHARACTERS.laki.gestureFallback ?? [])].sort(),
   }
 
-  // ── تندپا / خرسی: the seams ───────────────────────────────────────────────
+  // ── Tondpa / Khersi: the seams ───────────────────────────────────────────────
   const seam = (slug, overlap, floorLabel) => ({
     seamY: r(discBodySeamY(...(slug === 'tondpa' ? [TP.disc, TP.body] : [KH.head, KH.body])).seamY),
     pivot: rr(headPivot(slug)),
@@ -145,7 +145,7 @@ export function measureAll() {
     return [g, { dur: r(a.dur), layers: GESTURES[g].parts.map((p) => p.layer), at: { 0.1: at(0.1), 0.5: at(0.5), 0.9: at(0.9) } }]
   }))
 
-  // ── چرخی: the antennas, clip-in rather than pull-out ─────────────────────
+  // ── Charkhi: the antennas, clip-in rather than pull-out ─────────────────────
   out.charkhi = {
     antennaPivots: Object.fromEntries(['earL', 'earR'].map((s) => [s, rr(headPivot('charkhi', s))])),
     roof: Object.fromEntries([30, 58, 100, 142, 170].map((x) => [x, r(charkhiRoofY(x))])),

@@ -80,6 +80,8 @@ export declare class FrameInterpolator {
     get current(): ActorFrame;
     /** The goal as last requested — unsmoothed, already clamped. */
     get goal(): ActorFrame;
+    /** Land one numeric channel on its goal now; the others keep travelling. */
+    land(c: NumericChannel): void;
     /**
      * Jump every channel to its goal immediately. The escape hatch for
      * `prefers-reduced-motion`, scene cuts and deterministic tests.

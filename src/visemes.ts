@@ -1,7 +1,7 @@
 import type { VisemeName, VisemeSpec } from './types.js'
 
 /**
- * Persian viseme table. Each entry is a mouth shape shared by a family of
+ * Viseme table for Persian and English. Each entry is a mouth shape shared by a family of
  * phonemes. This is deliberately a *group* mapping (grapheme → viseme family),
  * which gives readable, kid-friendly lip-sync without a full G2P pass. A backend
  * phonemiser can emit these same names for higher accuracy.
@@ -45,14 +45,14 @@ import type { VisemeName, VisemeSpec } from './types.js'
  * legibility at small size, not "the old table was broadly unreadable".
  */
 export const VISEMES: Record<VisemeName, VisemeSpec> = {
-  rest: { o: 0.05, w: 1, label: '— ف' },
-  aa: { o: 1, w: 1.12, label: 'آ اَ' }, // آب، دَر، ها
-  u: { o: 0.4, w: 0.66, r: 1.45, label: 'او و اُ ش چ ژ' }, // موش؛ absorbs او/اُ and ش‌گروه
-  mbp: { o: 0, closed: true, w: 1, label: 'م ب پ' },
-  l: { o: 0.42, w: 1, tongue: true, label: 'ل ن ت د ر ه ی س ز' },
+  rest: { o: 0.05, w: 1, label: 'relaxed, barely open (f v)' },
+  aa: { o: 1, w: 1.12, label: 'wide open (a e i)' },
+  u: { o: 0.4, w: 0.66, r: 1.45, label: 'rounded (o u w, sh ch)' }, // absorbs the old o and sh shapes
+  mbp: { o: 0, closed: true, w: 1, label: 'lips pressed shut (m b p)' },
+  l: { o: 0.42, w: 1, tongue: true, label: 'half open, tongue (l n t d r s)' },
 }
 
-/** Persian letter → viseme family. */
+/** Persian and Latin (English) letter → viseme family. */
 const PMAP: Record<string, VisemeName> = {}
 const put = (letters: string, v: VisemeName) => {
   for (const c of letters) PMAP[c] = v
@@ -65,10 +65,23 @@ put('ف', 'rest') // was its own shape f, merged as measured (1.54 apart, unambi
 put('شچژ', 'u') // was sh
 put('سزصثذضظ', 'l') // was s
 put('لنتدرطكکگقغخج', 'l')
+// Latin letters, keyed lowercase. An approximate letter map, not a phonetic
+// one: "th", "sh" and silent letters are read letter by letter. It follows the
+// Persian buckets above, so f and v rest, and q, j and y go with the other
+// consonants.
+put('aei', 'aa')
+put('ouw', 'u')
+put('mbp', 'mbp')
+put('fv', 'rest')
+put('cdghjklnqrstxyz', 'l')
 
 /**
- * Turn a Persian string into a viseme sequence for playback. Spaces become a
- * brief `rest`. Diacritics/unknowns are skipped. Never returns empty.
+ * Turn a Persian or English string into a viseme sequence for playback. Spaces
+ * become a brief `rest`. Diacritics/unknowns are skipped. Never returns empty.
+ * Latin letters are matched regardless of case.
+ *
+ * English is an approximation: one shape per written letter, with no spelling
+ * or pronunciation rules. The measurements below are for Persian only.
  *
  * One viseme per *written letter*, not per syllable or phoneme. That is a
  * deliberate, measured choice, not a placeholder waiting for a better model.
@@ -87,8 +100,9 @@ put('لنتدرطكکگقغخج', 'l')
  *
  * That is not a fluke of this corpus. Persian orthography drops enough
  * information that no rule reading only the written string can be right:
- * دوست (1 syllable) and دارم (2) share the exact consonant/vowel skeleton
- * CVCC, as do آفتاب (2) / آفرین (3) and اسم (2) / است (1). Separating them
+ * *dust* "friend" (1 syllable) and *daram* "I have" (2) share the exact
+ * consonant/vowel skeleton CVCC, as do *aftab* "sunlight" (2) / *afarin*
+ * "well done" (3) and *esm* "name" (2) / *ast* "is" (1). Separating them
  * requires knowing the word — a lexicon — which is a fundamentally different
  * feature (see the deferred Design 2 note in README.md) and not a tuning
  * knob on this function.
@@ -98,12 +112,13 @@ put('لنتدرطكکگقغخج', 'l')
  */
 export function textToVisemes(text: string): VisemeName[] {
   const out: VisemeName[] = []
-  for (const ch of text.trim()) {
+  // Not a string (a driver's missing field): nothing to say, not a throw.
+  for (const ch of typeof text === 'string' ? text.trim() : '') {
     if (ch === ' ') {
       out.push('rest')
       continue
     }
-    const v = PMAP[ch]
+    const v = PMAP[ch.toLowerCase()]
     if (v) out.push(v)
   }
   return out.length ? out : ['aa', 'mbp', 'aa']

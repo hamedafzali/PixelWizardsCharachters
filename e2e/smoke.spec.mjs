@@ -83,16 +83,16 @@ async function hasWebGL2(page) {
   return page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))
 }
 
-test('the three.js example renders a canvas without errors', async ({ page, browserName }) => {
+test('the studio 3D view renders a canvas without errors', async ({ page, browserName }) => {
   // Headless engines on a GPU-less CI runner may have no WebGL at all (Firefox
   // on Linux, for one). That case is the SVG fallback's, tested below.
   test.skip(!(await hasWebGL2(page)), `${browserName} has no WebGL2 here`)
 
-  const errors = await open(page, '/examples/three.html')
+  const errors = await open(page, '/examples/studio.html')
   // Fail on the page's own error as soon as it happens, not on a selector
   // timeout that hides it.
   await Promise.race([
-    page.waitForSelector('#three canvas', { timeout: 15_000 }),
+    page.waitForSelector('#host3d canvas', { timeout: 15_000 }),
     new Promise((_, reject) => page.once('pageerror', reject)),
   ])
   // Let the skin rasterise and a few frames run.
@@ -140,7 +140,7 @@ test('a rig in a shadow root gets its styles there, and a gesture animates', asy
   expect(result.running, 'jump keyframes resolve inside the shadow root').toBeGreaterThan(0)
 })
 
-test('with no WebGL, the three.js example falls back to the SVG rig', async ({ page }) => {
+test('with no WebGL, the studio 3D view falls back to the SVG rig', async ({ page }) => {
   // Every engine, every machine: refuse WebGL contexts before the page runs.
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext
@@ -148,9 +148,9 @@ test('with no WebGL, the three.js example falls back to the SVG rig', async ({ p
       return /webgl/.test(type) ? null : get.call(this, type, ...rest)
     }
   })
-  const errors = await open(page, '/examples/three.html')
-  await page.waitForSelector('#three svg.ca-svg', { state: 'attached', timeout: 15_000 })
-  expect(await page.locator('#three canvas').count()).toBe(0)
+  const errors = await open(page, '/examples/studio.html')
+  await page.waitForSelector('#host3d svg.ca-svg', { state: 'attached', timeout: 15_000 })
+  expect(await page.locator('#host3d canvas').count()).toBe(0)
   expect(errors).toEqual([])
 })
 
@@ -205,5 +205,63 @@ test('a static render lands every part where the settled rig puts it', async ({ 
     return worst
   }, frames)
   expect(worst.d, `largest box difference, at ${worst.at}`).toBeLessThan(0.5)
+  expect(errors).toEqual([])
+})
+
+test('the studio performance controls work from the keyboard and drive both views', async ({ page }) => {
+  const errors = await open(page, '/examples/studio.html?c=simorgh')
+  const bad = []
+  page.on('response', (r) => { if (r.status() >= 400) bad.push(r.url()) })
+  await page.reload()
+  await page.waitForSelector('#host3d > *', { state: 'attached', timeout: 15_000 })
+
+  const thinking = page.locator('#states [data-s="thinking"]')
+  await thinking.focus()
+  await page.keyboard.press('Enter')
+  await expect(thinking).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#perfStatus')).toContainText('State: thinking')
+
+  // Tab from the last state to the first reaction, and run it.
+  await page.locator('#states [data-s="sleeping"]').focus()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#reactions button').first()).toBeFocused()
+  expect(await page.locator('#reactions button').first().evaluate((b) => getComputedStyle(b).outlineStyle)).not.toBe('none')
+  await page.keyboard.press('Space')
+  await expect(page.locator('#perfStatus')).toContainText('Reaction "Correct: small": done', { timeout: 10_000 })
+
+  await page.locator('#pause').click()
+  await expect(page.locator('#pause')).toContainText('Resume')
+  expect(errors).toEqual([])
+  expect(bad).toEqual([])
+})
+
+test('the studio fits narrow windows with the two views side by side', async ({ page }) => {
+  for (const width of [390, 900]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/examples/studio.html')
+    await page.waitForSelector('#host3d > *', { state: 'attached', timeout: 15_000 })
+    const at = await page.evaluate(() => {
+      const box = (id) => document.getElementById(id).getBoundingClientRect()
+      return {
+        over: document.documentElement.scrollWidth - innerWidth,
+        a: box('host').right, b: box('host3d').left, top: Math.abs(box('host').top - box('host3d').top),
+      }
+    })
+    expect(at.over, `overflow at ${width}`).toBeLessThanOrEqual(0)
+    expect(at.a, `2D left of 3D at ${width}`).toBeLessThanOrEqual(at.b)
+    expect(at.top).toBeLessThan(2)
+  }
+})
+
+test('the studio respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const errors = await open(page, '/examples/studio.html')
+  await page.locator('#states [data-s="listening"]').click()
+  await expect(page.locator('#perfStatus')).toContainText('Reduced motion: still poses')
+  const pose = () => page.locator('#host svg').evaluate((s) => [...s.querySelectorAll('[class^="lyr-"], .rig-body')].map((e) => e.getAttribute('style')).join('|'))
+  await page.waitForTimeout(400)
+  const a = await pose()
+  await page.waitForTimeout(700)
+  expect(await pose()).toBe(a)
   expect(errors).toEqual([])
 })

@@ -83,10 +83,10 @@ function actionStrip(slug, action, measure, floor, unit, cols = 9) {
 const headParts = (g) => GESTURES[g].parts.filter((p) => p.layer === 'lyr-head')
 const headGestures = () => GESTURE_NAMES.filter((g) => headParts(g).length > 0)
 
-// ── لاکی ─────────────────────────────────────────────────────────────────────
+// ── Laki ─────────────────────────────────────────────────────────────────────
 
 function laki() {
-  const out = [`<h2>لاکی — the head behind the shell</h2>`]
+  const out = [`<h2>Laki — the head behind the shell</h2>`]
   const worstPosture = (p) => {
     const c = lakiClearance(posturePose(p))
     return Math.min(c.mouth, c.head)
@@ -99,7 +99,7 @@ function laki() {
     <span class="ph bad" style="display:inline">through the wall</span>.</p>`)
   out.push(postureGrid('laki', worstPosture, 1, 2))
 
-  out.push(`<h2 style="opacity:.8">لاکی — the same walls, through the gestures</h2>`)
+  out.push(`<h2 style="opacity:.8">Laki — the same walls, through the gestures</h2>`)
   out.push(`<p class="note">A gesture replaces the head pose outright for its duration, and the
     derived anticipation loads <b>downward</b> — which on this character is straight toward the rim.
     Sweeping the authored poses alone reports a margin the rig never holds: on <code>shake</code> it
@@ -113,7 +113,7 @@ function laki() {
     out.push(`<p class="note"><b>${esc(g)}</b> — worst ${worst.margin.toFixed(2)} on
       <code>${esc(worst.channel)}</code> at t=${worst.t.toFixed(3)}. ${
       opted
-        ? '<b>Rejected:</b> لاکی declares this a fallback, so it plays on the whole body instead. This strip is what it would look like if it did not.'
+        ? '<b>Rejected:</b> Laki declares this a fallback, so it plays on the whole body instead. This strip is what it would look like if it did not.'
         : 'Shipped: this plays on the head.'}</p>`)
     out.push(`<div class="wrap"><table><tr>${
       actionStrip('laki', action, (p) => {
@@ -129,12 +129,12 @@ function laki() {
   return out.join('\n')
 }
 
-// ── تندپا ────────────────────────────────────────────────────────────────────
+// ── Tondpa ────────────────────────────────────────────────────────────────────
 
 function tondpa() {
   const [ox, oy] = headPivot('tondpa')
   const { seamY } = discBodySeamY(TP.disc, TP.body)
-  const out = [`<h2>تندپا — the seam you cannot see</h2>`]
+  const out = [`<h2>Tondpa — the seam you cannot see</h2>`]
   out.push(`<p class="note">The head disc and the body ellipse carry the same fill, so the join at
     y≈${seamY.toFixed(1)} is invisible at rest and an over-wide posture would not be caught by
     looking. What <i>would</i> show is the head pulling free: a band of background across the neck.
@@ -143,7 +143,7 @@ function tondpa() {
   out.push(postureGrid('tondpa',
     (p) => tondpaSeamOverlap((p.headTilt ?? 0) + MICRO_WORST.rot, (p.headDrop ?? 0) + MICRO_WORST.y), 120, 0))
 
-  out.push(`<h2 style="opacity:.8">تندپا — shipped pivot vs the one that was rejected</h2>`)
+  out.push(`<h2 style="opacity:.8">Tondpa — shipped pivot vs the one that was rejected</h2>`)
   out.push(`<p class="note">The pivot sits at the measured head/body crossing (${ox}, ${oy}), not at
     the disc centre (${TP.disc.cx}, ${TP.disc.cy}). No overlap sweep can tell these apart — rotating a
     circle about its own centre moves nothing, so the rejected pivot passes every area check ever
@@ -154,18 +154,18 @@ function tondpa() {
   return out.join('\n')
 }
 
-// ── خرسی ─────────────────────────────────────────────────────────────────────
+// ── Khersi ─────────────────────────────────────────────────────────────────────
 
 function khersi() {
-  const out = [`<h2>خرسی — the one seam you can actually see</h2>`]
-  out.push(`<p class="note">Unlike تندپا, the head and body are different gradients, so this join is a
+  const out = [`<h2>Khersi — the one seam you can actually see</h2>`]
+  out.push(`<p class="note">Unlike Tondpa, the head and body are different gradients, so this join is a
     real tonal edge and the eye is a usable check. Overlap in square art units; detach at headDrop
     ${KH.detachAt}.</p>`)
   out.push(postureGrid('khersi',
     (p) => khersiSeamOverlap((p.headTilt ?? 0) + MICRO_WORST.rot, (p.headDrop ?? 0) + MICRO_WORST.y), 150, 0))
 
-  out.push(`<h2 style="opacity:.8">خرسی — the ears</h2>`)
-  out.push(`<p class="note">The ears are their own layer with their own pivot, so unlike تندپا's
+  out.push(`<h2 style="opacity:.8">Khersi — the ears</h2>`)
+  out.push(`<p class="note">The ears are their own layer with their own pivot, so unlike Tondpa's
     cheeks they are not rigid with the head and can in principle walk off it. The number is how deeply
     the ear still bites into the skull; positive is attached, and the guard wants more than 8.</p>`)
   out.push(withRig('khersi', {}, ({ svg, rig, dom }) => {
@@ -187,7 +187,7 @@ function khersi() {
 
   const [hx, hy] = headPivot('khersi')
   const { point } = earChordMidpoint(KH.ears.earL, KH.head)
-  out.push(`<h2 style="opacity:.8">خرسی — shipped ear pivot vs the one that was rejected</h2>`)
+  out.push(`<h2 style="opacity:.8">Khersi — shipped ear pivot vs the one that was rejected</h2>`)
   out.push(`<p class="note">An ear's centre sits outside the skull, so there is no drawn base to read
     a pivot off — it comes from the two-circle intersection, the chord midpoint at
     (${point[0].toFixed(1)}, ${point[1].toFixed(1)}). Its own centre would also "work" in the sense
@@ -211,12 +211,12 @@ function khersi() {
   return out.join('\n')
 }
 
-// ── آوا ──────────────────────────────────────────────────────────────────────
+// ── Ava ──────────────────────────────────────────────────────────────────────
 
 function ava() {
-  const out = [`<h2>آوا — the pigtails</h2>`]
-  out.push(`<p class="note">The bunches reuse the earL/earR slots (آوا has no drawn ears), so they ride
-    the shared <code>posture.ears</code> channel — including the default, since آوا never overrides
+  const out = [`<h2>Ava — the pigtails</h2>`]
+  out.push(`<p class="note">The bunches reuse the earL/earR slots (Ava has no drawn ears), so they ride
+    the shared <code>posture.ears</code> channel — including the default, since Ava never overrides
     <code>ears</code> for any emotion. The number is how deeply a bunch still overlaps the head disc;
     positive is attached, and the guard wants more than 8.</p>`)
   out.push(withRig('ava', {}, ({ svg, rig, dom }) => {
@@ -238,8 +238,8 @@ function ava() {
 
   const [hx, hy] = headPivot('ava')
   const { point } = earChordMidpoint(AV.pigtails.earL, AV.head)
-  out.push(`<h2 style="opacity:.8">آوا — shipped pivot vs the one that was rejected</h2>`)
-  out.push(`<p class="note">Unlike خرسی's ears, a bunch's own centre sits just <i>inside</i> the head
+  out.push(`<h2 style="opacity:.8">Ava — shipped pivot vs the one that was rejected</h2>`)
+  out.push(`<p class="note">Unlike Khersi's ears, a bunch's own centre sits just <i>inside</i> the head
     disc (d ≈ 42 &lt; head.r 45) — but the bunch is big enough that its circle still crosses the
     boundary, so the two-circle intersection is still well defined: the chord midpoint at
     (${point[0].toFixed(1)}, ${point[1].toFixed(1)}). The bunch's own centre is not a true no-op here
@@ -258,9 +258,9 @@ function ava() {
       cell([AV.pigtails.earL.cx, AV.pigtails.earL.cy], 'rejected — the bunch’s own centre')}</tr></table></div>`
   }))
 
-  out.push(`<h2 style="opacity:.8">آوا — the pigtails through nod and shake</h2>`)
-  out.push(`<p class="note">آوا natively drives <code>lyr-head</code> for both gestures (no
-    <code>gestureFallback</code>, unlike لاکی), so the posture sweep above is not the whole story.</p>`)
+  out.push(`<h2 style="opacity:.8">Ava — the pigtails through nod and shake</h2>`)
+  out.push(`<p class="note">Ava natively drives <code>lyr-head</code> for both gestures (no
+    <code>gestureFallback</code>, unlike Laki), so the posture sweep above is not the whole story.</p>`)
   for (const g of headGestures()) {
     const action = headParts(g)[0].action
     const worst = worstOverAction(action, (p) => ({
@@ -280,13 +280,13 @@ function ava() {
   return out.join('\n')
 }
 
-// ── چرخی ─────────────────────────────────────────────────────────────────────
+// ── Charkhi ─────────────────────────────────────────────────────────────────────
 
 function charkhi() {
-  const out = [`<h2>چرخی — the antennas, clipping in rather than pulling out</h2>`]
-  out.push(`<p class="note">آوا's and خرسی's ear/pigtail pivots are chord-midpoints because the
+  const out = [`<h2>Charkhi — the antennas, clipping in rather than pulling out</h2>`]
+  out.push(`<p class="note">Ava's and Khersi's ear/pigtail pivots are chord-midpoints because the
     drawn bunch's own centre sits outside the head disc, with no drawn base to read a pivot from —
-    so the failure they guard against is the bunch pulling <i>free</i> of the head. چرخی's antennas
+    so the failure they guard against is the bunch pulling <i>free</i> of the head. Charkhi's antennas
     are the opposite case: the root is drawn exactly on the roofline (a literal on-curve vertex of
     the torso path, (${CH.earL.base[0]}, ${CH.earL.base[1]}) / (${CH.earR.base[0]}, ${CH.earR.base[1]})),
     so the stalk cannot detach by rotating about a point that already is the body's own edge. What it
@@ -312,7 +312,7 @@ function charkhi() {
   const onsetL = charkhiAntennaClipOnset('earL')
   out.push(`<p class="note">Worst measured clearance across the full emotion × intensity grid is
     1.302 (sad, intensity 1) — found by sweeping, not assumed. Clipping itself would not begin until
-    ${onsetL.toFixed(1)}° of droop, roughly 3.9× چرخی's own largest declared <code>ears</code> travel
+    ${onsetL.toFixed(1)}° of droop, roughly 3.9× Charkhi's own largest declared <code>ears</code> travel
     (18° at <code>sad</code>). Roofline for reference: y=${charkhiRoofY(58).toFixed(0)} at the
     shoulder (x=58), falling to y=${charkhiRoofY(100).toFixed(0)} at the apex (x=100).</p>`)
   return out.join('\n')

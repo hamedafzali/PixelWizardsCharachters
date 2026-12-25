@@ -10,7 +10,7 @@
  * the test suite. It is not scratch work and it is not a demo.
  *
  * That placement is deliberate. These functions describe the *art* — where
- * لاکی's shell rim runs, where تندپا's head crosses its body — not the library's
+ * Laki's shell rim runs, where Tondpa's head crosses its body — not the library's
  * behaviour, so they have no business shipping to consumers. But a guard and a
  * contact sheet must measure the same geometry with the same function, or a
  * sheet that looks right and a test that passes stop being the same claim. This
@@ -118,10 +118,10 @@ export function discBodySeamY(disc, body, samples = 20000) {
  */
 export const MICRO_WORST = { y: -0.9, rot: -1.3 }
 
-// ── لاکی: the head behind the shell ──────────────────────────────────────────
+// ── Laki: the head behind the shell ──────────────────────────────────────────
 
 /**
- * لاکی's shell rim, drawn as two cubics meeting at the apex. Evaluated from the
+ * Laki's shell rim, drawn as two cubics meeting at the apex. Evaluated from the
  * real path data rather than approximated by a flat y=76, which would quietly
  * stop being true if the shell were redrawn.
  */
@@ -145,11 +145,11 @@ export function lakiRimY(x) {
   return cubic(seg.y, (lo + hi) / 2)
 }
 
-/** لاکی's head pivot and the extremes of the art that ride it. */
+/** Laki's head pivot and the extremes of the art that ride it. */
 export const LAKI = { ox: 100, oy: 78, discCx: 100, discCy: 52, discR: 30, mouthCy: 63, mouthReach: 9 }
 
 /**
- * The two walls لاکی's head sits between, for one pose.
+ * The two walls Laki's head sits between, for one pose.
  *
  * Returns signed margins in art units, both **positive when safe**:
  *   `mouth` — how far the widest open viseme stays clear of the rim.
@@ -174,8 +174,8 @@ export const posturePose = (p) => ({ rot: p.headTilt ?? 0, y: p.headDrop ?? 0 })
  *
  * This is the correction that motivated the tooling. Sweeping `action.poses`
  * measures keyframes the rig never holds alone: the anticipation always loads
- * downward (`y` positive, plus a vertical squash), which on لاکی is straight
- * toward the shell rim. On `shake`, the one head gesture لاکی plays, the
+ * downward (`y` positive, plus a vertical squash), which on Laki is straight
+ * toward the shell rim. On `shake`, the one head gesture Laki plays, the
  * authored sweep reports 4.00 units of mouth clearance and the real timeline
  * has 3.05 — a quarter of the margin, in frames no `poses` array contains.
  *
@@ -194,7 +194,7 @@ export function worstOverAction(action, clearance, steps = 240) {
   return worst
 }
 
-// ── تندپا: the invisible seam ────────────────────────────────────────────────
+// ── Tondpa: the invisible seam ────────────────────────────────────────────────
 //
 // The head disc and the body ellipse carry the same `tpB` fill, so the seam
 // cannot be seen at rest and an over-wide posture would not be caught by eye.
@@ -210,18 +210,18 @@ export const TP = {
   detachAt: -10.6,
 }
 
-/** Head ∩ body area for تندپا, in square art units. */
+/** Head ∩ body area for Tondpa, in square art units. */
 export function tondpaSeamOverlap(rot, dy, pivot = headPivot('tondpa'), dx = 0) {
   const parts = [TP.disc, ...TP.cheeks].map((c) => spin(c, pivot, rot, dy, dx))
   const body = inEllipse(TP.body)
   return areaWhere((x, y) => body(x, y) && parts.some((p) => inDisc(p)(x, y)), { y1: 190 })
 }
 
-// ── خرسی: the one seam you can actually see ─────────────────────────────────
+// ── Khersi: the one seam you can actually see ─────────────────────────────────
 //
-// Unlike تندپا, the head (`khHh`) and body (`khB`) are different gradients, so
+// Unlike Tondpa, the head (`khHh`) and body (`khB`) are different gradients, so
 // the join is a real tonal edge and the eye is a usable check. The ears are
-// their own layer with their own pivot, so unlike تندپا's cheeks they are not
+// their own layer with their own pivot, so unlike Tondpa's cheeks they are not
 // rigid with the head and can in principle walk off it.
 
 export const KH = {
@@ -231,7 +231,7 @@ export const KH = {
   detachAt: -14.6,
 }
 
-/** Head ∩ body area for خرسی. */
+/** Head ∩ body area for Khersi. */
 export function khersiSeamOverlap(tilt, drop, pivot = headPivot('khersi'), dx = 0) {
   const h = spin(KH.head, pivot, tilt, drop, dx)
   const body = inEllipse(KH.body)
@@ -268,10 +268,10 @@ export function earChordMidpoint(ear, head) {
   return { d, point: [head.cx + (a / d) * dx, head.cy + (a / d) * dy] }
 }
 
-// ── آوا: pigtails ────────────────────────────────────────────────────────────
+// ── Ava: pigtails ────────────────────────────────────────────────────────────
 //
 // The pigtails reuse the earL/earR slots (ava has no drawn ears), so they ride
-// the same `posture.ears` channel خرسی's ears do — including the shared
+// the same `posture.ears` channel Khersi's ears do — including the shared
 // `POSTURES` default, since ava never overrides `ears` for any emotion. That
 // makes them exactly the same "own layer, own pivot, not rigid with the head"
 // case, for a reason ava never opted into on purpose: whatever swing the
@@ -293,11 +293,11 @@ export function avaPigtailPenetration(side, earDeg, tilt, drop, dx = 0) {
   return h.r - (Math.hypot(e.cx - h.cx, e.cy - h.cy) - e.r)
 }
 
-// ── چرخی: antennas rooted on the roofline ────────────────────────────────────
+// ── Charkhi: antennas rooted on the roofline ────────────────────────────────────
 //
-// آوا's and خرسی's ear/pigtail pivots are chord-midpoints because the drawn
+// Ava's and Khersi's ear/pigtail pivots are chord-midpoints because the drawn
 // bunch's own centre sits *outside* the head disc, with no drawn base to read
-// a pivot from. چرخی's antennas are the opposite case — بومی's case: the root
+// a pivot from. Charkhi's antennas are the opposite case — Boomi's case: the root
 // is drawn exactly on the parent silhouette (the roofline's own on-curve
 // vertex), so the pivot is read straight off the path, and the antenna cannot
 // pull free of the body by rotating about a point that IS the body's own
@@ -307,7 +307,7 @@ export function avaPigtailPenetration(side, earDeg, tilt, drop, dx = 0) {
 // probe rather than reusing `avaPigtailPenetration`'s.
 
 /**
- * چرخی's body silhouette, the three cubics that matter for the roofline,
+ * Charkhi's body silhouette, the three cubics that matter for the roofline,
  * transcribed verbatim from the `torso.art` path in `characters/index.ts` so
  * this measures the shape actually painted, not an approximation of it.
  */
@@ -328,7 +328,7 @@ export function charkhiRoofY(x) {
   return cubic(seg.y, (lo + hi) / 2)
 }
 
-/** چرخی's antenna geometry: base (= pivot), quadratic control point, tip. */
+/** Charkhi's antenna geometry: base (= pivot), quadratic control point, tip. */
 export const CH = {
   earL: { base: [58, 80], ctrl: [50, 55], tip: [44, 40] },
   earR: { base: [142, 80], ctrl: [150, 55], tip: [156, 40] },
@@ -354,7 +354,7 @@ const quad = (p0, p1, p2, t) => {
  *
  * `tMin` excludes only the immediate neighbourhood of the base itself. The
  * base *is* the pivot, so margin there is exactly 0 by construction for
- * every rotation — the wall itself, in لاکی's phrase — and sampling closer
+ * every rotation — the wall itself, in Laki's phrase — and sampling closer
  * to it just measures how fine `steps` is, not the art. `tMin = 0.025` is
  * about the first art-unit of the stalk's own length past its root.
  */

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { ActorFrame, EmotionOverrides, Gesture, PlayGestureOptions } from './types.js';
 import { ActorRig, type RigOptions } from './rig.js';
+import './builtins.js';
 import { type RosterOptions } from './picker.js';
 export interface CharacterActorProps extends Omit<RigOptions, 'size' | 'blink' | 'emotions'> {
     /** character slug from the built-in roster (roozi, ava, …) */
@@ -55,8 +56,8 @@ export interface ActorHandle {
     readonly rig: ActorRig | null;
     /** {@link ActorRig.apply}; nothing before mount */
     apply(frame: Partial<ActorFrame>): void;
-    /** {@link ActorRig.speak}; nothing before mount */
-    speak(text: string, perViseme?: number): void;
+    /** {@link ActorRig.speak}; `undefined` before mount */
+    speak(input: Parameters<ActorRig['speak']>[0], options?: Parameters<ActorRig['speak']>[1]): ReturnType<ActorRig['speak']> | undefined;
     /**
      * {@link ActorRig.playGesture}. Before mount `onEnd` gets `'skipped'`, as the
      * rig itself reports a gesture it has nowhere to play.
@@ -84,6 +85,8 @@ export interface CharacterPickerProps extends RosterOptions {
     value?: string;
     onChange?: (slug: string) => void;
     className?: string;
+    /** the group's accessible name; default `'character'` */
+    label?: string;
 }
 /**
  * React picker. The DOM twin of `createCharacterPicker` in `picker.ts`.
@@ -98,5 +101,5 @@ export interface CharacterPickerProps extends RosterOptions {
  * anything a caller supplies. The class names match the vanilla picker
  * (`ca-picker`, `ca-picker-item`, `is-selected`) so one stylesheet dresses both.
  */
-export declare function CharacterPicker({ value, onChange, className, ...roster }: CharacterPickerProps): React.ReactElement;
+export declare function CharacterPicker({ value, onChange, className, label, ...roster }: CharacterPickerProps): React.ReactElement;
 //# sourceMappingURL=react.d.ts.map

@@ -21,7 +21,7 @@ import { type GaitName, type LocoTarget } from './locomotion.js';
  *
  * They are different and are kept apart deliberately:
  *
- *   **Structural** — the character has no such limb (پشمک has no arms, بومی has
+ *   **Structural** — the character has no such limb (Pashmak has no arms, Boomi has
  *   no head layer), or the limb is currently owned by a phase-driven gait. Both
  *   are recoverable: the gesture plays its whole-body `fallback`, so a wave
  *   still reads as a wave. Derived, never authored — see {@link gaitDrivenLayers}.

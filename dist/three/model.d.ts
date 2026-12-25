@@ -13,11 +13,13 @@
  * as rotation instead.
  */
 import * as THREE from 'three';
-import type { ActorFrame, CharacterSpec, EmotionName, Gesture, PlayGestureOptions, EmotionOverrides } from '../types.js';
+import type { ActorFrame, CharacterSpec, EmotionName, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides } from '../types.js';
+import type { PoseSource } from '../perform.js';
 import { type MicroConfig } from '../micro.js';
 import { type InterpolationProfile } from '../interpolate.js';
 import { type PhaseKey } from '../locomotion.js';
 import { type GesturePlan } from '../gestures.js';
+import { SpeechTrack, type VisemeCue, type SpeakOptions, type SpeechHandle } from '../speech.js';
 import { type OnInvalidFrame } from '../validate.js';
 import { type MotionOverrides, type MotionSettings } from '../motion.js';
 import { type Turn3D } from '../body3d.js';
@@ -60,14 +62,17 @@ export declare class ActorModel {
     private micro;
     private loco;
     private engine;
+    private source;
     private motionOverrides;
     private contrib;
+    private postureNow;
     private out;
     private saccade;
     private gestures;
     private lastGesture;
     /** the gesture the driver last sent; see `ActorRig.apply` (PW-05) */
     private sentGesture;
+    private disposed;
     /** `onEnd` per gesture in flight */
     private ends;
     private settledFired;
@@ -81,9 +86,15 @@ export declare class ActorModel {
     private pendingBlink;
     /** 0 open … 1 shut, eased */
     private lid;
+    private held;
     private speech;
     private rand;
     constructor(spec: CharacterSpec, opts?: ActorModelOptions);
+    /** Compose another layer of poses on this model's clock; see `Performer`. */
+    setPoseSource(source: PoseSource | null): void;
+    /** Ask the pose source again without advancing time, and pose the tree. */
+    refreshPose(): void;
+    private tickSource;
     /** The object tree; add it to a scene. The facing mirror is applied to it. */
     get object(): THREE.Group;
     /** The joints, face and shadow, for inspection and tests. */
@@ -121,6 +132,8 @@ export declare class ActorModel {
      * all read it, so nothing drifts against anything else.
      */
     tick(dt: number): void;
+    private targetPosture;
+    private writePosture;
     /** Everything that follows the frame alone. Runs on every frame change. */
     private sync;
     private set;
@@ -130,6 +143,8 @@ export declare class ActorModel {
     private tickMood;
     /** Start a one-shot gesture, planned exactly as the SVG rig plans it. */
     playGesture(g: Gesture, opts?: PlayGestureOptions): void;
+    /** Extras go with their gesture's last main part. */
+    private dropOrphans;
     /** Report `how` to every `onEnd` whose gesture has no part left playing. */
     private endGone;
     /** How this gesture would play right now. */
@@ -137,12 +152,15 @@ export declare class ActorModel {
     private tickGestures;
     private clearGesture;
     private nextBlinkGap;
+    get paused(): boolean;
+    /** Freeze the model: `tick` does nothing until {@link resume}. */
+    pause(): void;
+    resume(): void;
     /** One blink, held as long as the current emotion's lids are heavy. */
     blink(): void;
     private tickBlink;
-    /** Speak a Persian string through its viseme sequence, on the model's clock. */
-    speak(text: string, perViseme?: number): void;
-    private tickSpeech;
+    /** As `ActorRig.speak`, advanced by {@link tick} (or read from `audio`). */
+    speak(input: string | readonly VisemeCue[], options?: number | SpeakOptions): SpeechHandle;
     private intentGaze;
     private basePose;
     private runEngine;
@@ -151,7 +169,17 @@ export declare class ActorModel {
     /** Compose every target's sources and write them, then the face. */
     private flush;
     private updateFace;
+    private updateFeatures;
     /** Free the geometry and materials and detach the tree. */
     dispose(): void;
+    /** As `ActorRig.takeSpeech`: `dispose()` will not stop what is handed over. @internal */
+    takeSpeech(): SpeechTrack | null;
+    /**
+     * Hand over the `onEnd`s still waiting, for a renderer that is being replaced
+     * rather than destroyed.
+     *
+     * @internal
+     */
+    takePending(): ((how: GestureEnd) => void)[];
 }
 //# sourceMappingURL=model.d.ts.map

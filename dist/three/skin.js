@@ -43,7 +43,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /** The head art without the parts the 3D face rig animates. */
 function stripFace(art) {
     const doc = new DOMParser().parseFromString(`<svg xmlns="${SVG_NS}">${art}</svg>`, 'image/svg+xml');
-    for (const el of Array.from(doc.querySelectorAll('.eyeG, .browsG, #mouthG, .blinkLid')))
+    for (const el of Array.from(doc.querySelectorAll('.eyeG, .browsG, #mouthG, .blinkLid, .faceFx')))
         el.remove();
     const root = doc.documentElement;
     return Array.from(root.childNodes).map((n) => new XMLSerializer().serializeToString(n)).join('');
@@ -168,7 +168,7 @@ function bleed(c, passes) {
  * marks do not pull it). A pixel further than `tolerance` from the fit is a
  * mark. Marks are a minority: a layer that would lose over a third of its
  * outline is two-toned or patterned, not marked, and is left alone: of the
- * bundled characters, سیمرغ's crested head (39%) and چرخی's windscreened
+ * bundled characters, Simorgh's crested head (39%) and Charkhi's windscreened
  * body (35%). Every other layer loses at most 30%.
  */
 export function dropMarks(d, W, filled, tolerance = 45) {
@@ -617,7 +617,7 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
     const order = LAYER_ORDER.filter((l) => l !== 'shadow' && layersArt[l] && built.joints.has(l));
     const skins = [];
     for (const name of order) {
-        let art = layersArt[name].art;
+        let art = b.layers[name].art ?? layersArt[name].art;
         if (name === b.face.layer)
             art = stripFace(art);
         const full = await raster(out.grads, art, [0, 0, BOX, BOX], CELL);
@@ -732,6 +732,10 @@ export async function skinModel(built, spec, opts = {}, isCurrent = () => true) 
                     biasMaterial(mat, depth);
                 trackFacing(m, head, depth);
             });
+        built.face.fx?.drape((x, y) => faceSkin.z + sample(faceSkin.h, x, y), (mesh) => {
+            biasMaterial(mesh.material, depth);
+            trackFacing(mesh, head, depth);
+        });
     }
 }
 /**
@@ -757,7 +761,7 @@ function restyleFace(built, spec) {
     const hulls = (o) => {
         o.traverse((c) => {
             const m = c;
-            if (!m.isMesh)
+            if (!m.isMesh || m.userData.fx)
                 return;
             if (m.material.side === THREE.BackSide)
                 m.visible = false;

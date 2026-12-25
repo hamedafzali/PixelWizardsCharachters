@@ -70,3 +70,25 @@ export function posturePoses(p: Required<PostureSpec>): Partial<Record<LayerName
     nearArm: { rot: -p.arms },
   }
 }
+
+/** Seconds for a posture to cover two thirds of the way while a performer is attached. */
+const EASE = 0.09
+
+/**
+ * One frame of a posture on its way to a new one. A bare rig may snap, but under
+ * a performer every other channel moves smoothly, and an arm that jumps with the
+ * emotion (mid-clip, when a reaction interrupts) reads as a dropped frame.
+ */
+export function easePosture(
+  from: Required<PostureSpec>,
+  to: Required<PostureSpec>,
+  dt: number,
+): Required<PostureSpec> {
+  const k = 1 - Math.exp(-dt / EASE)
+  const out = { ...to }
+  for (const key of Object.keys(ZERO) as Array<keyof PostureSpec>) {
+    const gap = to[key] - from[key]
+    if (Math.abs(gap) > 0.05) out[key] = from[key] + gap * k
+  }
+  return out
+}

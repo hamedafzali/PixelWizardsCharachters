@@ -24,4 +24,10 @@ export declare function resolvePosture(name: EmotionName, intensity: number, ove
  * same pose in both. Ears mirror: positive `ears` droops both outward and down.
  */
 export declare function posturePoses(p: Required<PostureSpec>): Partial<Record<LayerName, Pose>>;
+/**
+ * One frame of a posture on its way to a new one. A bare rig may snap, but under
+ * a performer every other channel moves smoothly, and an arm that jumps with the
+ * emotion (mid-clip, when a reaction interrupts) reads as a dropped frame.
+ */
+export declare function easePosture(from: Required<PostureSpec>, to: Required<PostureSpec>, dt: number): Required<PostureSpec>;
 //# sourceMappingURL=posture.d.ts.map

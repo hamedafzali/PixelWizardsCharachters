@@ -7,7 +7,7 @@
  * the way a hand-copied coordinate would. 54 is a little over a quarter of the
  * 200-unit art box: generous enough for a four-year-old's aim.
  *
- * Zones *do* overlap at this radius — چرخی's head and back centres are only 44
+ * Zones *do* overlap at this radius — Charkhi's head and back centres are only 44
  * units apart — which is why {@link zoneAt} resolves by nearest centre rather
  * than by first hit. Overlap is expected and handled; what would actually
  * break the feature is two centres collapsing onto each other, so
@@ -27,10 +27,10 @@ export const PET_REACH = 54;
  * - **tail** — the `tail` layer origin.
  *
  * A character with no `torso`/`tail` layer at all gets its head zone only —
- * بومی is the roster's example (a torso but no tail). That is the honest
+ * Boomi is the roster's example (a torso but no tail). That is the honest
  * answer: without a layer there is no measured hip or tail to point at, and
  * inventing one would be exactly the drift this derivation exists to avoid.
- * (سیمرغ used to be the example here; it is layer-rig converted as of
+ * (Simorgh used to be the example here; it is layer-rig converted as of
  * v1.3.0 and now exposes all three zones.)
  */
 export function petZones(spec) {

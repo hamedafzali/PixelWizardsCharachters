@@ -31,7 +31,8 @@ test('every gesture in the type union is in the registry, and vice versa', () =>
   // a compile error — but an *extra* key, or a name that drifted, is not.
   assert.deepEqual(
     [...GESTURE_NAMES].sort(),
-    ['bounce', 'clap', 'jump', 'nod', 'nuzzle', 'point', 'shake', 'shrug', 'spin', 'wave'],
+    ['bounce', 'bow', 'cheer', 'clap', 'dance', 'giggle', 'highfive', 'hug', 'jump', 'nod', 'nuzzle', 'peek',
+      'point', 'shake', 'shrug', 'sneeze', 'spin', 'stomp', 'stretch', 'tilt', 'wave', 'wiggle'],
   )
 })
 
@@ -49,7 +50,7 @@ test('every gesture has at least one part, and every part has a real duration', 
 test('every gesture that targets a limb layer has a whole-body fallback', () => {
   // The rule the fallback path depends on: a gesture may only require a limb if
   // there is something for a limbless character to do instead. Without this,
-  // planGesture's "no fallback" branch would silently block پشمک's wave.
+  // planGesture's "no fallback" branch would silently block Pashmak's wave.
   for (const g of GESTURE_NAMES) {
     const needsLimb = gestureLayers(g).some((l) => l.startsWith('lyr-'))
     if (needsLimb) assert.ok(GESTURES[g].fallback, `${g} needs a limb but offers no fallback`)
@@ -74,8 +75,8 @@ test('the compatibility table is semantic only: airborne gestures are the except
   // Built from the registry, then asserted against the *reasons*, so a change of
   // policy has to be a deliberate edit here rather than a silent table drift.
   const grounded = GESTURE_NAMES.filter((g) => !GESTURE_DURING[g].includes('fly'))
-  assert.deepEqual(grounded.sort(), ['bounce', 'clap', 'jump'],
-    'only pushing off the ground (jump/bounce) and a two-handed clap need footing')
+  assert.deepEqual(grounded.sort(), ['bounce', 'clap', 'dance', 'jump', 'peek', 'stomp'],
+    'only what pushes off or ducks to the ground, and a two-handed clap, needs footing')
   for (const g of GESTURE_NAMES) {
     assert.ok(GESTURE_DURING[g].includes('idle'), `${g} must be available at rest`)
   }
@@ -132,6 +133,41 @@ test('the two arms of a clap and a shrug are mirrored, not copied', () => {
   }
 })
 
+test('raised arms go up on the outside, and a hug closes across the body', () => {
+  // The far arm is on screen left, so + swings its hand outward and - inward;
+  // the near arm is the reverse. A flipped sign still animates, just wrongly.
+  const rots = (g, layer) => GESTURES[g].parts.find((p) => p.layer === layer).action.poses.map((p) => p.rot)
+  for (const g of ['cheer', 'stretch']) {
+    assert.ok(Math.max(...rots(g, 'lyr-farArm')) > 90, `${g}: far hand above the shoulder`)
+    assert.ok(Math.min(...rots(g, 'lyr-nearArm')) < -90, `${g}: near hand above the shoulder`)
+  }
+  assert.ok(Math.min(...rots('highfive', 'lyr-nearArm')) < -90)
+  const held = rots('hug', 'lyr-farArm').slice(2, -1)
+  assert.ok(held.every((r) => r < -20), 'the far arm holds inward')
+  assert.ok(rots('hug', 'lyr-nearArm').slice(2, -1).every((r) => r > 20), 'the near arm holds inward')
+})
+
+test('a clap brings the arms in, and a shrug lifts them out', () => {
+  // Same far-arm convention: a clap is inward (negative) on the far arm and the
+  // shrug is outward (positive). The near arm is the mirror, so it takes the
+  // opposite sign. Zero rests are the drop back to the sides and are skipped.
+  const moving = (g, layer) => GESTURES[g].parts.find((p) => p.layer === layer).action.poses
+    .map((p) => p.rot).filter((r) => r !== 0)
+  assert.ok(moving('clap', 'lyr-farArm').every((r) => r < 0), 'clap: far arm goes inward')
+  assert.ok(moving('clap', 'lyr-nearArm').every((r) => r > 0), 'clap: near arm goes inward')
+  assert.ok(moving('shrug', 'lyr-farArm').every((r) => r > 0), 'shrug: far arm goes outward')
+  assert.ok(moving('shrug', 'lyr-nearArm').every((r) => r < 0), 'shrug: near arm goes outward')
+})
+
+test('Laki raises its body, not the flippers its shell would hide', () => {
+  const has = (l) => layersOf('laki').has(l)
+  for (const g of ['cheer', 'highfive', 'stretch']) {
+    const plan = planGesture(g, 'idle', null, has, CHARACTERS.laki.gestureFallback)
+    assert.equal(plan.reason, 'character-opt-out')
+    assert.equal(plan.parts[0].layer, 'rig-body')
+  }
+})
+
 test('every gesture resolves on every character in every locomotion state', () => {
   // The full DOM-sampled matrix. Nothing here may throw, and every combination
   // must land in exactly one of: parts / fallback / semantic refusal.
@@ -163,7 +199,7 @@ test('a character may opt a gesture out of a limb it does have', () => {
     'the opt-out is per gesture, not per layer')
 })
 
-test('the opt-out reaches the DOM: لاکی nods with its body, روزی with its head', () => {
+test('the opt-out reaches the DOM: Laki nods with its body, Roozi with its head', () => {
   const animatedLayers = (slug, gesture) => {
     const d = setupDom()
     try {
@@ -182,31 +218,31 @@ test('the opt-out reaches the DOM: لاکی nods with its body, روزی with it
   assert.deepEqual(animatedLayers('roozi', 'nod'), ['lyr-head'],
     'a character with room to nod must nod with its head')
   assert.deepEqual(animatedLayers('laki', 'nod'), ['rig-body'],
-    'لاکی declares the opt-out, and the rig must honour it')
+    'Laki declares the opt-out, and the rig must honour it')
   assert.deepEqual(animatedLayers('laki', 'shake'), ['lyr-head'],
     'and must not over-apply it to the other head gesture')
 })
 
 test('the structural mismatches are exactly the ones the roster predicts', () => {
   // Not a guess: derived from the emitted layers, and pinned so that giving
-  // پشمک arms — or taking بومی\'s away — has to update this list on purpose.
+  // Pashmak arms — or taking Boomi\'s away — has to update this list on purpose.
   const armless = LAYERED.filter((s) => !layersOf(s).has('lyr-nearArm'))
   const headless = LAYERED.filter((s) => !layersOf(s).has('lyr-head'))
   assert.deepEqual(armless.sort(), ['charkhi', 'khersi', 'pashmak', 'tondpa'],
     'the four characters with no arm layer take the fallback for wave/point/clap/shrug')
   assert.deepEqual(headless.sort(), ['boomi', 'charkhi'],
-    'بومی and چرخی are each one continuous form, so nod/shake fall back to the body')
+    'Boomi and Charkhi are each one continuous form, so nod/shake fall back to the body')
 })
 
 test('a character with neither arms nor a head takes the body path for every gesture', () => {
-  // سیمرغ used to be this example; it is converted now (see the plan doc /
-  // CHANGELOG), so چرخی is the roster's only character left with no arm layer
+  // Simorgh used to be this example; it is converted now (see the plan doc /
+  // CHANGELOG), so Charkhi is the roster's only character left with no arm layer
   // *and* no head layer — every gesture in GESTURES targets one or the other
   // (grep `layer: 'lyr-` in gestures.ts), so every one of them falls back.
   const has = (l) => layersOf('charkhi').has(l)
   for (const g of GESTURE_NAMES) {
     const plan = planGesture(g, 'idle', null, has)
-    assert.equal(plan.parts[0].layer, 'rig-body', `${g} must reach چرخی through the body carrier`)
+    assert.equal(plan.parts[0].layer, 'rig-body', `${g} must reach Charkhi through the body carrier`)
   }
 })
 
@@ -255,7 +291,7 @@ test('a semantically blocked gesture animates nothing and releases the channel',
 test('the three new emotions are complete: preset, label, posture, blink, brow', () => {
   for (const e of NEW_EMOTIONS) {
     assert.ok(EMOTIONS[e], `${e} has no preset`)
-    assert.ok(EMOTION_LABELS[e], `${e} has no Persian label`)
+    assert.ok(EMOTION_LABELS[e], `${e} has no label`)
     assert.ok(POSTURES[e], `${e} has no posture — it would read only in the face`)
     assert.ok(BLINK_STYLES[e], `${e} has no blink style`)
   }
@@ -309,7 +345,7 @@ test('each new emotion draws a brow shape no other emotion draws', () => {
   }
 })
 
-test('گیج is the only asymmetric brow, which is what makes it read as گیج', () => {
+test('confused is the only asymmetric brow, which is what makes it read as confused', () => {
   // Every other brow is a mirror pair. Confusion is the one that must not be.
   const halves = (n) => {
     const m = brows(70, 130, 30, EMOTIONS[n].brow, '#000', 1)
@@ -325,7 +361,7 @@ test('گیج is the only asymmetric brow, which is what makes it read as گیج'
     if (na.length !== nb.length) return true
     return na.some((v, i) => Math.abs(Math.abs(v - 100) - Math.abs(nb[i] - 100)) > 0.01)
   })
-  assert.ok(asym.includes('confused'), 'گیج must have one brow up and one down')
+  assert.ok(asym.includes('confused'), 'confused must have one brow up and one down')
 })
 
 test('the emotion gaze bias stays inside the sclera', () => {
@@ -347,7 +383,7 @@ test('the emotion gaze bias is added to the frame gaze, not substituted for it',
     const dx = () => Number(/translate\((-?[\d.]+)px/.exec(
       d.host.querySelector('.iris').style.transform)[1])
     const biased = dx()
-    assert.ok(biased < -0.1, 'خجالتی must look away without being asked to')
+    assert.ok(biased < -0.1, 'shy must look away without being asked to')
     rig.apply({ gaze: { x: 1, y: 0 } })
     rig.finish()
     assert.ok(dx() > biased, 'an explicit driver gaze must still win')
@@ -371,11 +407,11 @@ test('the new postures stay inside every character\'s measured limits', () => {
   // the presets landed. This asserts the two overrides those guards forced.
   const laki = CHARACTERS.laki.posture
   const tondpa = CHARACTERS.tondpa.posture
-  assert.ok(laki.proud && laki.shy, 'لاکی\'s headDrop window is boxed on both sides')
-  assert.ok(tondpa.proud, 'تندپا\'s head lifts off its body at the shared مغرور headDrop')
+  assert.ok(laki.proud && laki.shy, 'Laki\'s headDrop window is boxed on both sides')
+  assert.ok(tondpa.proud, 'Tondpa\'s head lifts off its body at the shared proud headDrop')
   for (const [slug, over] of [['laki', laki.proud], ['tondpa', tondpa.proud]]) {
     const p = resolvePosture('proud', 1, CHARACTERS[slug].posture)
-    assert.ok(p.headDrop > -5, `${slug} must pull مغرور's headDrop inside its window`)
+    assert.ok(p.headDrop > -5, `${slug} must pull proud's headDrop inside its window`)
     assert.ok(over.sink < 0, `${slug} should carry the chin-up read with sink instead`)
   }
 })

@@ -6,7 +6,7 @@
  * amount of timing work can fill, since the timing would be selecting between
  * pictures that look alike. And **what does a real sentence look like?** — the
  * emitted strip against the strip the hand-marked pronunciation calls for, cell
- * by cell, so a claim like "the mouth never opens on a vowel in متشکرم" stops
+ * by cell, so a claim like "the mouth never opens on a vowel in *motashakkeram* (thank you)" stops
  * being a number in a table and becomes a row of closed mouths.
  *
  * Everything renders through a real mounted rig; the mouth measurements are

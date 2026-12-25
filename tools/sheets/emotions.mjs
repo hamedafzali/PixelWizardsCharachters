@@ -5,7 +5,7 @@
  * This is the sheet the eye is actually good at: twelve emotions side by side
  * make a wrong brow or a mouth that reads as the neighbouring feeling obvious
  * in a way no assertion catches. Nothing here is a correctness claim — the
- * geometry sheets do that. This one exists so that "does سیمرغ look sad" has an
+ * geometry sheets do that. This one exists so that "does Simorgh look sad" has an
  * answer that is not somebody's memory.
  *
  * Intensity gets its own grid because it is the one channel that is *supposed*

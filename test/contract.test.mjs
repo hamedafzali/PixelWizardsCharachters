@@ -106,13 +106,13 @@ test('ThreeActor switches too, before mount and on its SVG fallback', () => {
 
 test('during roll, everything plays except the gestures that need footing', () => {
   const blocked = GESTURE_NAMES.filter((g) => planGesture(g, 'roll', null, () => true).mode === 'blocked')
-  assert.deepEqual(blocked.sort(), ['bounce', 'clap', 'jump'])
+  assert.deepEqual(blocked.sort(), ['bounce', 'clap', 'dance', 'jump', 'peek', 'stomp'])
   for (const g of GESTURE_NAMES) {
     assert.equal(GESTURE_DURING[g].includes('roll'), GESTURE_DURING[g].includes('fly'), `${g}: roll follows fly`)
   }
 })
 
-test('چرخی and ربو gesture while rolling, in the DOM', () => {
+test('Charkhi and Robo gesture while rolling, in the DOM', () => {
   for (const slug of ['charkhi', 'robo']) {
     const blocked = []
     withRig(CHARACTERS[slug], { onGestureBlocked: (g, r) => blocked.push([g, r]) }, ({ rig, t }) => {

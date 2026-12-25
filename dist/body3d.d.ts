@@ -63,6 +63,12 @@ export interface Layer3D {
      */
     depth?: number;
     /**
+     * For the 2D skin: art inflated in place of the 2D layer's, for a part whose
+     * drawing is too thin to read as a solid once it turns — a wing drawn as a
+     * crescent. The 2D render never uses it. Gradient ids resolve as in the layer.
+     */
+    art?: string;
+    /**
      * For the 2D skin: art painted over the layer's own for its sides and back
      * only — hair over the back of a head, say. Default: the colour at the
      * drawing's outline, spread inward. Gradient ids resolve as in the layer.

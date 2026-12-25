@@ -1,8 +1,10 @@
-import type { ActorFrame, CharacterSpec, Gesture, PlayGestureOptions, EmotionOverrides } from './types.js';
+import type { ActorFrame, CharacterSpec, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides } from './types.js';
 import { type MicroConfig } from './micro.js';
 import { type InterpolationProfile } from './interpolate.js';
 import { type GesturePlan } from './gestures.js';
+import { SpeechTrack, type VisemeCue, type SpeakOptions, type SpeechHandle } from './speech.js';
 import { type OnInvalidFrame } from './validate.js';
+import type { PoseSource } from './perform.js';
 import { type MotionOverrides, type MotionSettings } from './motion.js';
 /**
  * CSS the rig needs.
@@ -144,9 +146,17 @@ export declare class ActorRig {
     private mood;
     private layers;
     private blinkTimer;
-    private speakTimer;
+    private speech;
+    /** true between the first and the last shape of a sentence */
+    private get speaking();
     /** one-shot timers (gesture end, blink reopen, double blink); see {@link later} */
     private timers;
+    /** when {@link pause} was called; null while running */
+    private heldAt;
+    private heldTimers;
+    private heldAnimations;
+    private lines;
+    private sourceShut;
     private lastArtKey;
     /** per target, per source — composed into one transform each tick */
     private contrib;
@@ -168,7 +178,14 @@ export declare class ActorRig {
     private sentGesture;
     /** the run in flight per gesture, so a restart can tell its timer apart */
     private playing;
+    /** which gesture run each animated element belongs to */
+    private owners;
+    /** set by destroy(), cleared by mount(): nothing runs in between */
+    private destroyed;
+    /** bumped per animation loop, so a stopped one cannot re-arm itself */
+    private loop;
     private raf;
+    private postureNow;
     private lastTick;
     private reduced;
     /** stops following the OS reduced-motion setting; see {@link watchReducedMotion} */
@@ -177,6 +194,8 @@ export declare class ActorRig {
     private pinnedPhase;
     private motionOverrides;
     private engine;
+    /** an outside performance layer; see {@link setPoseSource} */
+    private source;
     /** CSS gestures in flight — invisible to JS otherwise; see {@link basePose} */
     private cssGestures;
     /** the CSS loco fallback on `.rig-root`, and when it started */
@@ -198,6 +217,17 @@ export declare class ActorRig {
      * over, so a change of stiffness mid-wobble does not jump.
      */
     setMotion(overrides?: MotionOverrides): void;
+    /** Compose another layer of poses on this rig's clock; see `Performer`. */
+    setPoseSource(source: PoseSource | null): void;
+    /** Ask the pose source again without advancing time, and write the result. */
+    refreshPose(): void;
+    private tickSource;
+    private showShut;
+    /**
+     * Paint an arm in front of its later siblings (the head), and put it back.
+     * A marker holds its place; a redraw of the art takes both away together.
+     */
+    private showFront;
     /** The frame as last requested, before easing. */
     get goal(): ActorFrame;
     /** True while any channel is still travelling toward the goal. */
@@ -272,6 +302,11 @@ export declare class ActorRig {
     /** Full render — only when the drawn art changes. Re-caches rig hooks. */
     private render;
     /**
+     * A full redraw replaces the layers a gesture is animating. Carry each one
+     * over to the new elements, at the point in its timeline it had reached.
+     */
+    private replayGestures;
+    /**
      * Blink lids over each eye, positioned from the spec's eye anchors.
      *
      * **Parented to whatever the eyes themselves are drawn into**, so the lids
@@ -284,7 +319,7 @@ export declare class ActorRig {
      *     carriers — `.rig-root` (locomotion), `.rig-body` (gesture and squash)
      *     and `.rig-mood` (emotion idle). For a character with a head layer that
      *     was invisible, since the head layer was used instead. For the two
-     *     characters with no head layer (بومی, سیمرغ) it meant a blink during a
+     *     characters with no head layer (Boomi, Simorgh) it meant a blink during a
      *     walk, a gesture or any non-neutral posture closed the lid over empty
      *     art-space while the eyes had moved away.
      *
@@ -331,7 +366,7 @@ export declare class ActorRig {
      * Where the eyes point, from three sources that stack:
      *
      *   1. the frame's `gaze` — what the driver asked for, and always dominant;
-     *   2. the emotion's own `gaze`, scaled by intensity — خجالتی looks away
+     *   2. the emotion's own `gaze`, scaled by intensity — `shy` looks away
      *      without being told to, so a driver that never touches gaze still gets
      *      eyes that mean something;
      *   3. the idle saccade — the eyes are never perfectly still, even fixated.
@@ -352,6 +387,8 @@ export declare class ActorRig {
      * these inline transforms; during `walk` the arms and legs belong to the
      * cycle, while spine/head/ears/tail keep posing. That is the intended split.
      */
+    private targetPosture;
+    private writePosture;
     private updatePosture;
     private updateMotion;
     /**
@@ -453,18 +490,14 @@ export declare class ActorRig {
      */
     private clearGesture;
     /**
-     * Speak a Persian string: drive the mouth through its viseme sequence, then
-     * return to rest. `perViseme` is the ms each shape holds — one letter, one
-     * hold, at a fixed duration. See the docstring on `textToVisemes` for why
-     * that model is kept rather than replaced with syllable timing: it is
-     * measurably near the ceiling for a text-only, lexicon-free approach.
-     *
-     * For real timing accuracy — matching recorded or synthesized audio rather
-     * than approximating from text — drive `apply({ viseme, mouthOpen })`
-     * directly from a timed track (TTS phoneme marks, forced alignment) instead
-     * of calling `speak()`. That input path is not built; see README.md.
+     * Speak: a Persian or English string, or timed {@link VisemeCue}s from a
+     * speech service (see `cuesFromWords` and the other adapters). Pass `audio`
+     * to follow an `<audio>` element or an AudioContext; without it the wall
+     * clock is used, `perViseme` ms per letter. See `textToVisemes` for how text
+     * becomes shapes. A second call interrupts the first. After `destroy()`
+     * nothing is spoken: the handle reports `stopped`.
      */
-    speak(text: string, perViseme?: number): void;
+    speak(input: string | readonly VisemeCue[], options?: number | SpeakOptions): SpeechHandle;
     /**
      * Autonomous blinking — rate and lid weight come from the emotion, and a
      * fraction of blinks come in pairs. Both are cheap and both read as alive.
@@ -472,13 +505,41 @@ export declare class ActorRig {
     private scheduleBlink;
     /** One blink, held for as long as the current emotion's lids are heavy. */
     blink(): void;
+    private setLids;
+    /**
+     * Hand over the `onEnd`s still waiting, for a renderer that is being replaced
+     * rather than destroyed.
+     *
+     * @internal
+     */
+    takePending(): ((how: GestureEnd) => void)[];
     /**
      * A one-shot timer that `destroy()` cancels. Up to 1.6.0 these three ran on
      * after it (PW-11): harmless to the DOM, but each one kept a destroyed rig
      * alive until it fired.
      */
     private later;
-    /** Stop timers and detach. */
+    /** Whether {@link pause} is in effect. */
+    get paused(): boolean;
+    /**
+     * Freeze the character exactly as it looks: the loop, blinks, gestures,
+     * speech and every CSS animation and transition.
+     */
+    pause(): void;
+    /** Pause whatever CSS is running now; also for art drawn while already paused. */
+    private holdAnimations;
+    /** Carry on from where {@link pause} froze it. */
+    resume(): void;
+    /**
+     * Hand over speech still running, for a renderer that is being replaced:
+     * `destroy()` will not stop it, and whoever takes it ends it.
+     *
+     * @internal
+     */
+    takeSpeech(): SpeechTrack | null;
+    /** Stop timers and detach. Gestures still in flight never report. */
     destroy(): void;
+    /** Let go of the host: every timer but speech's, the loop and the DOM. Returns the gestures cut off. */
+    private detach;
 }
 //# sourceMappingURL=rig.d.ts.map

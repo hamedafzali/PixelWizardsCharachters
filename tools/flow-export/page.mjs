@@ -115,7 +115,7 @@ async function mount3d(slug, px) {
   const spec = specOf(slug)
   let fellBack = null
   actor = new ThreeActor(spec, {
-    size: px, background: null, maxPixelRatio: 1, reducedMotion: true,
+    size: px, background: null, overflow: false, maxPixelRatio: 1, reducedMotion: true,
     blink: false, micro: { amount: 0 }, fallback: true, onFallback: (e) => { fellBack = e },
   })
   actor.mount(stage)

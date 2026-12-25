@@ -1,5 +1,17 @@
-import type { ActorFrame, CharacterSpec, VisemeSpec, EmotionOverrides } from './types.js';
+import type { ActorFrame, CharacterSpec, VisemeSpec, EmotionOverrides, MouthName } from './types.js';
 import { type MotionOverrides } from './motion.js';
+/** How the current emotion shapes the mouth. */
+export interface MouthExpression {
+    mouth: MouthName;
+    /** 0..1, the frame's intensity */
+    intensity: number;
+    /** true between the shapes of a sentence, so `rest` does not reopen a grin */
+    speaking?: boolean;
+    /** mouth size multiplier */
+    size?: number;
+}
+/** Mouth size for a character: it grows with the eyes, within limits. */
+export declare const mouthSize: (spec: CharacterSpec) => number;
 /**
  * Build the mouth `<path>`/`<g>` markup for a viseme + explicit openness. The
  * rig calls this every frame and swaps it into `#mouthG`, so lip-sync is a
@@ -12,7 +24,7 @@ export declare function drawMouth(mouth: {
     cy: number;
     color: string;
     beak?: boolean;
-}, viseme: VisemeSpec, mouthOpen: number): string;
+}, viseme: VisemeSpec, mouthOpen: number, expression?: MouthExpression): string;
 /**
  * The pivots of the two outer transform carriers. The rig sets them in its
  * stylesheet; a static SVG has no stylesheet, so it carries them inline
@@ -31,7 +43,27 @@ export interface RenderOptions {
      * `motion` option so a server render matches the client rig that takes over.
      */
     motion?: MotionOverrides;
+    /**
+     * Appended to every id in the SVG. Pass one, different for each copy, when a
+     * page holds more than one static render of a character: otherwise their
+     * gradient and clip ids collide, and a hidden first copy takes the others'
+     * fills with it. Use a value that is the same on server and client, such as
+     * React's `useId()`. Without it the output is as before.
+     */
+    idSuffix?: string;
 }
+/**
+ * Give every id a suffix, and every reference to it.
+ *
+ * Ids are authored per character (`fxH`, `avS`, `mouthG`) or derived from eye
+ * geometry (`cl84_82`), so two SVGs showing the same character put two
+ * identical ids in one document, and `url(#fxH)` resolves to whichever came
+ * first — harmless while both were identical, wrong the moment depth shading
+ * moves one of them, and blank when the first is `display:none`.
+ *
+ * @internal
+ */
+export declare function namespaceIds(html: string, suffix: string): string;
 /**
  * Render a complete, self-contained `<svg>` for one frame. This is the pure /
  * stateless path — handy for SSR, thumbnails and tests.

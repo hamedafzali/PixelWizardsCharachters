@@ -82,7 +82,7 @@ export interface Silhouette {
  * marks do not pull it). A pixel further than `tolerance` from the fit is a
  * mark. Marks are a minority: a layer that would lose over a third of its
  * outline is two-toned or patterned, not marked, and is left alone: of the
- * bundled characters, سیمرغ's crested head (39%) and چرخی's windscreened
+ * bundled characters, Simorgh's crested head (39%) and Charkhi's windscreened
  * body (35%). Every other layer loses at most 30%.
  */
 export declare function dropMarks(d: ArrayLike<number>, W: number, filled: Uint8Array, tolerance?: number): void;

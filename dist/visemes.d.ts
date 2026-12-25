@@ -1,6 +1,6 @@
 import type { VisemeName, VisemeSpec } from './types.js';
 /**
- * Persian viseme table. Each entry is a mouth shape shared by a family of
+ * Viseme table for Persian and English. Each entry is a mouth shape shared by a family of
  * phonemes. This is deliberately a *group* mapping (grapheme → viseme family),
  * which gives readable, kid-friendly lip-sync without a full G2P pass. A backend
  * phonemiser can emit these same names for higher accuracy.
@@ -44,11 +44,15 @@ import type { VisemeName, VisemeSpec } from './types.js';
  * legibility at small size, not "the old table was broadly unreadable".
  */
 export declare const VISEMES: Record<VisemeName, VisemeSpec>;
-/** Persian letter → viseme family. */
+/** Persian and Latin (English) letter → viseme family. */
 declare const PMAP: Record<string, VisemeName>;
 /**
- * Turn a Persian string into a viseme sequence for playback. Spaces become a
- * brief `rest`. Diacritics/unknowns are skipped. Never returns empty.
+ * Turn a Persian or English string into a viseme sequence for playback. Spaces
+ * become a brief `rest`. Diacritics/unknowns are skipped. Never returns empty.
+ * Latin letters are matched regardless of case.
+ *
+ * English is an approximation: one shape per written letter, with no spelling
+ * or pronunciation rules. The measurements below are for Persian only.
  *
  * One viseme per *written letter*, not per syllable or phoneme. That is a
  * deliberate, measured choice, not a placeholder waiting for a better model.
@@ -67,8 +71,9 @@ declare const PMAP: Record<string, VisemeName>;
  *
  * That is not a fluke of this corpus. Persian orthography drops enough
  * information that no rule reading only the written string can be right:
- * دوست (1 syllable) and دارم (2) share the exact consonant/vowel skeleton
- * CVCC, as do آفتاب (2) / آفرین (3) and اسم (2) / است (1). Separating them
+ * *dust* "friend" (1 syllable) and *daram* "I have" (2) share the exact
+ * consonant/vowel skeleton CVCC, as do *aftab* "sunlight" (2) / *afarin*
+ * "well done" (3) and *esm* "name" (2) / *ast* "is" (1). Separating them
  * requires knowing the word — a lexicon — which is a fundamentally different
  * feature (see the deferred Design 2 note in README.md) and not a tuning
  * knob on this function.

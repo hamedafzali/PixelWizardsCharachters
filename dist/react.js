@@ -3,8 +3,14 @@ import * as React from 'react';
 import { defaultFrame } from './types.js';
 import { ActorRig } from './rig.js';
 import { renderActorSVG } from './render.js';
-import { knownCharacter } from './validate.js';
-import { characterRoster } from './picker.js';
+import './builtins.js';
+import { knownCharacter } from './registry.js';
+import { characterRoster, keyTarget } from './picker.js';
+import { adoptStyles } from './csp.js';
+/** An id that is the same on server and client, and safe inside `url(#…)`. */
+function useIdSuffix() {
+    return 'u' + React.useId().replace(/[^\w-]/g, '');
+}
 function assignRef(ref, value) {
     if (typeof ref === 'function')
         ref(value);
@@ -64,10 +70,11 @@ export function CharacterActor({ character, frame, emotions, size = 160, blink =
     const spec = knownCharacter(character);
     if (!spec)
         warnUnknown(character);
+    const idSuffix = useIdSuffix();
     // The static first paint, frozen: React compares `__html` between renders,
     // and a changed string would overwrite the rig's DOM.
     const [markup] = React.useState(() => ssr && spec
-        ? { __html: renderActorSVG(spec, { ...defaultFrame(spec.slug), ...frame }, size, emotions, { motion }) }
+        ? { __html: renderActorSVG(spec, { ...defaultFrame(spec.slug), ...frame }, size, emotions, { motion, idSuffix }) }
         : undefined);
     const build = { micro, interpolation };
     const buildKey = JSON.stringify(build);
@@ -152,7 +159,7 @@ export function useActor() {
         rigRef,
         rig,
         apply: (frame) => current.current?.apply(frame),
-        speak: (text, perViseme) => current.current?.speak(text, perViseme),
+        speak: (input, options) => current.current?.speak(input, options),
         playGesture: (g, opts = {}) => {
             if (current.current)
                 current.current.playGesture(g, opts);
@@ -176,11 +183,29 @@ export function useActor() {
  * anything a caller supplies. The class names match the vanilla picker
  * (`ca-picker`, `ca-picker-item`, `is-selected`) so one stylesheet dresses both.
  */
-export function CharacterPicker({ value, onChange, className, ...roster }) {
-    const entries = React.useMemo(() => characterRoster(roster), 
+export function CharacterPicker({ value, onChange, className, label = 'character', ...roster }) {
+    const ownSuffix = useIdSuffix();
+    const idSuffix = roster.idSuffix ?? ownSuffix;
+    const entries = React.useMemo(() => characterRoster({ ...roster, idSuffix }), 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [roster.size, roster.emotion, roster.intensity]);
-    const selected = value ?? entries[0]?.slug;
-    return (_jsx("div", { className: className ? `ca-picker ${className}` : 'ca-picker', role: "radiogroup", "aria-label": "character", children: entries.map((e) => (_jsxs("button", { type: "button", role: "radio", "data-slug": e.slug, "aria-label": e.name, "aria-checked": e.slug === selected, tabIndex: e.slug === selected ? 0 : -1, className: e.slug === selected ? 'ca-picker-item is-selected' : 'ca-picker-item', onClick: () => onChange?.(e.slug), children: [_jsx("span", { "aria-hidden": "true", dangerouslySetInnerHTML: { __html: e.svg } }), _jsx("span", { className: "ca-picker-name", children: e.name })] }, e.slug))) }));
+    [roster.size, roster.emotion, roster.intensity, idSuffix]);
+    // A value naming nobody still has to leave the group reachable by Tab.
+    const selected = entries.some((e) => e.slug === value) ? value : entries[0]?.slug;
+    const box = React.useRef(null);
+    React.useEffect(() => {
+        if (box.current)
+            adoptStyles(box.current);
+    }, [entries]);
+    const onKeyDown = (ev) => {
+        const from = ev.target.closest('[data-slug]')?.getAttribute('data-slug');
+        const i = keyTarget(ev, entries.findIndex((e) => e.slug === from), entries.length);
+        if (i === null)
+            return;
+        ev.preventDefault();
+        const next = entries[i].slug;
+        box.current?.querySelector(`[data-slug="${next}"]`)?.focus();
+        onChange?.(next);
+    };
+    return (_jsx("div", { ref: box, className: className ? `ca-picker ${className}` : 'ca-picker', role: "radiogroup", "aria-label": label, onKeyDown: onKeyDown, children: entries.map((e) => (_jsxs("button", { type: "button", role: "radio", "data-slug": e.slug, "aria-label": e.name, "aria-checked": e.slug === selected, tabIndex: e.slug === selected ? 0 : -1, className: e.slug === selected ? 'ca-picker-item is-selected' : 'ca-picker-item', onClick: () => onChange?.(e.slug), children: [_jsx("span", { "aria-hidden": "true", dangerouslySetInnerHTML: { __html: e.svg } }), _jsx("span", { className: "ca-picker-name", children: e.name })] }, e.slug))) }));
 }
 //# sourceMappingURL=react.js.map

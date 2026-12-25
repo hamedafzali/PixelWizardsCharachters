@@ -44,16 +44,15 @@
  * as documented on `ActorFrame`.
  *
  * `character` is checked by the renderers rather than here, through
- * {@link knownCharacter}: a rig may be showing a custom spec that is in no
+ * `knownCharacter` in `registry.ts`: a rig may be showing a custom spec that is in no
  * registry, and only the rig knows its own slug.
  */
 
 import { EMOTIONS } from './emotions.js'
 import { VISEMES } from './visemes.js'
 import { GESTURES } from './gestures.js'
-import { CHARACTERS } from './characters/index.js'
 import { LOCOMOTIONS, FACINGS } from './types.js'
-import type { ActorFrame, CharacterSpec } from './types.js'
+import type { ActorFrame } from './types.js'
 
 /**
  * Own-key test that does not go through the prototype chain.
@@ -77,17 +76,6 @@ function has(table: object, name: unknown): boolean {
  */
 export function isKnownGesture(g: unknown): boolean {
   return has(GESTURES, g)
-}
-
-/**
- * The built-in character a frame's `character` names, or `null`.
- *
- * Shared by `ActorRig` and `ActorModel`, which both switch characters when a
- * frame names a different one (PW-01), so the two cannot disagree about which
- * names exist.
- */
-export function knownCharacter(name: unknown): CharacterSpec | null {
-  return has(CHARACTERS, name) ? CHARACTERS[name as string]! : null
 }
 
 const finite = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v)
@@ -127,6 +115,34 @@ export interface FrameIssue {
 export type OnInvalidFrame = (issue: FrameIssue) => void
 
 /**
+ * `frame` without the channels that say nothing: a key holding `undefined`.
+ * Merged as they are, they would erase the current value. A frame
+ * that is not an object at all reads as empty. A clean frame is returned by
+ * identity.
+ *
+ * @internal
+ */
+export function definedOnly<T extends Partial<ActorFrame>>(frame: T): T {
+  if (typeof frame !== 'object' || frame === null) return {} as T
+  let out: Record<string, unknown> | null = null
+  for (const k of Object.keys(frame)) {
+    if ((frame as Record<string, unknown>)[k] !== undefined) continue
+    out ??= { ...frame } as Record<string, unknown>
+    delete out[k]
+  }
+  return (out ?? frame) as T
+}
+
+/**
+ * A usable CSS pixel size, or the default. A numeric string counts: plain
+ * JavaScript reading an attribute passes one. @internal
+ */
+export function validSize(size: unknown, fallback: number): number {
+  const n = typeof size === 'string' ? Number(size) : size
+  return finite(n) && (n as number) > 0 ? n as number : fallback
+}
+
+/**
  * Return `frame` with any unknown name or non-numeric number replaced.
  *
  * The input is never mutated, and a clean frame is returned **by identity** —
@@ -137,6 +153,7 @@ export function sanitizeFrame<T extends Partial<ActorFrame>>(
   current?: ActorFrame | null,
   onInvalid?: OnInvalidFrame,
 ): T {
+  frame = definedOnly(frame)
   let out: T | null = null
   const fix = (channel: FrameIssue['channel'], value: unknown, kept: unknown): void => {
     out ??= { ...frame }

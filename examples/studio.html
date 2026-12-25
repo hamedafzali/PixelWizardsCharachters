@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PixelWizardsCharachters · استودیو</title>
+<title>PixelWizardsCharachters · Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AD%3C/text%3E%3C/svg%3E">
 <style>
   :root{
     --bg:#0f1220; --panel:#181c30; --panel2:#20263f; --line:#2c3350;
     --ink:#eef1ff; --dim:#98a0c8; --accent:#7c8bff; --accent2:#5fd884;
-    --radius:14px; font-family:system-ui,'Segoe UI',Vazirmatn,sans-serif;
+    --radius:14px; font-family:system-ui,'Segoe UI',sans-serif;
   }
   @media (prefers-color-scheme:light){
     :root{--bg:#eef1fa;--panel:#fff;--panel2:#f3f5fc;--line:#dfe4f2;--ink:#1a1e35;--dim:#5a6288}
@@ -20,8 +21,40 @@
   .stage{flex:1 1 320px;min-width:300px;position:relative;background:
     radial-gradient(120% 90% at 50% 0%,var(--panel2),var(--panel));
     border:1px solid var(--line);border-radius:var(--radius);
-    display:flex;align-items:center;justify-content:center;padding:28px;min-height:360px;overflow:hidden}
-  .stage-actor{width:min(340px,70vw);cursor:crosshair}
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    padding:18px;min-height:360px;overflow:hidden;container-type:inline-size}
+  /* Two columns: the panel is taller than the window, so the character stays in
+     view while its controls scroll. Stacked, it would cover them instead. */
+  @media (min-width:690px) and (min-height:720px){.stage{position:sticky;top:22px}}
+  .views{display:flex;justify-content:center;gap:16px;width:100%}
+  .view{flex:1 1 0;min-width:0;max-width:360px;margin:0;display:flex;flex-direction:column;
+    align-items:center;gap:8px}
+  .view figcaption{color:var(--dim);font-size:12px;letter-spacing:.04em;text-align:center}
+  /* Room above each figure: a hop may leave the drawing's own box. */
+  .stage-actor{width:100%;padding-top:7%}
+  .stage-actor svg,.stage-actor canvas{display:block;width:100%!important;height:auto!important}
+  #host{cursor:crosshair;touch-action:none}
+  /* A sideways drag orbits; an up-and-down swipe still scrolls the page. */
+  #host3d{cursor:grab;touch-action:pan-y}
+  .view-msg{margin:0;color:var(--dim);font-size:12px;text-align:center}
+  .pet-hint{margin:0;text-align:center;color:var(--dim);font-size:11.5px}
+  a{color:var(--accent)}
+  .perform{width:100%;max-width:736px;border-top:1px solid var(--line);padding-top:10px}
+  .perform h2{font-size:13px;margin:0}
+  .perform .group{color:var(--dim);font-size:12px;margin:9px 0 5px}
+  .perform .seg button{min-height:34px;min-width:88px}
+  .perform .seg button[aria-pressed="true"]{border-color:var(--accent2);
+    box-shadow:inset 0 0 0 2px var(--accent2);font-weight:700;
+    background:color-mix(in srgb,var(--accent2) 16%,transparent)}
+  /* The tick and the weight say "on" without colour. */
+  .seg button[aria-pressed="true"]::before,.seg button.on::before{content:"✓ " / ""}
+  .opts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:9px;
+    font-size:12px;color:var(--dim)}
+  .opts label{display:inline-flex;align-items:center;gap:6px;margin:0}
+  .opts input[type=number]{width:5em;background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink);border-radius:8px;padding:4px 6px;font-family:inherit}
+  #perfStatus{color:var(--ink)}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .panel{flex:1 1 300px;min-width:280px;max-width:380px;background:var(--panel);
     border:1px solid var(--line);border-radius:var(--radius);padding:16px}
   /* The picker ships with the library (createCharacterPicker) and brings no
@@ -85,56 +118,91 @@
     font-size:11.5px;line-height:1.5;overflow:auto;direction:ltr;text-align:left;color:var(--dim);margin:14px 0 0}
   pre .k{color:var(--accent)} pre .n{color:var(--accent2)} pre .s{color:#ffb86c}
 </style>
+<script type="importmap">
+{ "imports": { "three": "../node_modules/three/build/three.module.js" } }
+</script>
 </head>
 <body>
   <div class="stage">
-    <div id="host" class="stage-actor"></div>
+    <div class="views">
+      <figure class="view">
+        <figcaption>2D</figcaption>
+        <div id="host" class="stage-actor"></div>
+      </figure>
+      <figure class="view">
+        <figcaption id="label3d">3D</figcaption>
+        <div id="host3d" class="stage-actor"></div>
+        <p class="view-msg" id="msg3d">Loading 3D…</p>
+        <button class="tbtn" id="resetView" hidden>Reset view</button>
+      </figure>
+    </div>
+    <p class="pet-hint" id="petHint"></p>
+
+    <section class="perform" aria-labelledby="perfTitle">
+      <h2 id="perfTitle">Performance · 2D and 3D together</h2>
+      <p class="group" id="statesLabel">State (loops until changed)</p>
+      <div class="seg" id="states" role="group" aria-labelledby="statesLabel"></div>
+      <p class="group" id="reactLabel">Reaction (plays once)</p>
+      <div class="seg" id="reactions" role="group" aria-labelledby="reactLabel">
+        <button type="button" data-r="correct" data-size="small">Correct: small</button>
+        <button type="button" data-r="correct" data-size="medium">Correct: medium</button>
+        <button type="button" data-r="correct" data-size="big">Correct: big</button>
+        <button type="button" data-r="tryAgain" data-size="medium">Try again</button>
+      </div>
+      <div class="opts">
+        <div class="seg"><button type="button" id="pause">⏸ Pause</button></div>
+        <label><input type="checkbox" id="reduced"> Reduced motion (reloads)</label>
+        <label>Seed <input type="number" id="seed" value="1" step="1"></label>
+      </div>
+      <p class="note" id="perfStatus" role="status"></p>
+      <p class="note">Gestures and Say work during a state, and the state carries on.
+        A gesture cuts a reaction short. Picking an emotion, intensity, brows or gaze
+        by hand ends the state. While one is on, petting and pointer-follow leave the
+        face alone. Walking keeps the arms and legs.</p>
+    </section>
   </div>
 
   <div class="panel">
-    <h1>🎭 استودیو بازیگر</h1>
-    <p class="sub">هر پارامتر یک فیلد از قرارداد <code>ActorFrame</code> است.</p>
+    <h1>🎭 Actor Studio</h1>
+    <p class="sub">Each control is one field of the <code>ActorFrame</code> contract,
+      and drives the 2D and 3D renderers alike.</p>
 
     <div id="picker"></div>
 
-    <label>احساس (emotion)</label>
+    <label>Emotion</label>
     <select id="emotion"></select>
 
-    <label>شدت (intensity) · <span class="val" id="intensityV">0.70</span></label>
+    <label>Intensity · <span class="val" id="intensityV">0.70</span></label>
     <input type="range" id="intensity" min="0" max="1" step="0.05" value="0.7">
 
-    <label>ویزیم / دهان (viseme)</label>
+    <label>Viseme (mouth)</label>
     <select id="viseme"></select>
 
-    <label>باز بودن دهان (mouthOpen) · <span class="val" id="mouthOpenV">0.00</span></label>
+    <label>Mouth open (mouthOpen) · <span class="val" id="mouthOpenV">0.00</span></label>
     <input type="range" id="mouthOpen" min="0" max="1" step="0.05" value="0">
 
-    <label>ابرو (browRaise) · <span class="val" id="browRaiseV">0.00</span></label>
+    <label>Brows (browRaise) · <span class="val" id="browRaiseV">0.00</span></label>
     <input type="range" id="browRaise" min="0" max="1" step="0.05" value="0">
 
-    <label>نگاه (gaze) — یا با اشاره‌گر روی صحنه</label>
+    <label>Gaze — or move the pointer over either view</label>
     <div class="row">
       <input type="range" id="gazeX" min="-1" max="1" step="0.05" value="0">
       <input type="range" id="gazeY" min="-1" max="1" step="0.05" value="0">
     </div>
 
-    <label>چرخش (yaw) · <span class="val" id="yawV">0.00</span></label>
+    <label>Turn (yaw) · <span class="val" id="yawV">0.00</span></label>
     <input type="range" id="yaw" min="-1" max="1" step="0.05" value="0">
 
-    <label>حرکت (locomotion)</label>
-    <div class="seg" id="loco">
-      <button data-v="idle" class="on">ایستاده</button>
-      <button data-v="walk">راه‌رفتن</button>
-      <button data-v="fly">پرواز</button>
-    </div>
+    <label>Locomotion</label>
+    <div class="seg" id="loco"></div>
 
-    <label>سرعت (speed) · <span class="val" id="speedV">1.0</span></label>
+    <label>Speed · <span class="val" id="speedV">1.0</span></label>
     <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
 
-    <label>جهت (facing)</label>
+    <label>Facing</label>
     <div class="seg" id="facing">
-      <button data-v="right" class="on">راست</button>
-      <button data-v="left">چپ</button>
+      <button data-v="right" class="on">Right</button>
+      <button data-v="left">Left</button>
     </div>
 
     <div class="actions" id="actions"></div>
@@ -142,8 +210,8 @@
     <div class="transport">
       <div class="head">
         <select id="clip"></select>
-        <button class="tbtn" id="play" title="پخش">▶︎</button>
-        <button class="tbtn" id="scrubOn" title="حالت فریم‌به‌فریم">⏸</button>
+        <button class="tbtn" id="play" title="Play">▶︎</button>
+        <button class="tbtn" id="scrubOn" title="Frame-by-frame mode">⏸</button>
       </div>
       <div class="track">
         <button class="tbtn" id="prev" disabled>◀︎</button>
@@ -153,12 +221,13 @@
       </div>
       <div class="phases" id="phases"></div>
       <p class="note" id="clipNote"></p>
+      <p class="note warn" id="note3d" hidden>Frame-by-frame is 2D only: the 3D view holds its rest pose.</p>
     </div>
 
-    <label>گفتار (لب‌خوانی فارسی)</label>
+    <label>Speech (lip-sync)</label>
     <div class="speak">
-      <input type="text" id="say" value="سلام! من روزی هستم">
-      <button id="sayBtn">بگو</button>
+      <input type="text" id="say" value="Hello! I am Roozi">
+      <button id="sayBtn">Say</button>
     </div>
 
     <pre id="json"></pre>
@@ -167,11 +236,20 @@
 <script type="module">
 import {
   ActorRig, CHARACTERS, CHARACTER_SLUGS, EMOTIONS, EMOTION_LABELS, VISEMES, defaultFrame,
-  createCharacterPicker, GESTURE_NAMES, frameCount,
+  createCharacterPicker, GESTURE_NAMES, frameCount, LOCOMOTIONS, PetDriver, petZones, Performer,
 } from '../dist/index.js'
 
 const host = document.getElementById('host')
-let slug = CHARACTER_SLUGS[0]
+const host3d = document.getElementById('host3d')
+// ?c=<slug> picks the character, so a link can open on any of them.
+const params = new URLSearchParams(window.location.search)
+const asked = params.get('c')
+// ?reduced=1 forces reduced motion; without it the system setting decides.
+const forceReduced = params.get('reduced') === '1'
+const motion = forceReduced ? true : 'auto'
+const reducedNow = () => forceReduced
+  || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+let slug = CHARACTER_SLUGS.includes(asked) ? asked : CHARACTER_SLUGS[0]
 // Gesture routing depends on the locomotion the rig is *in*, and locomotion
 // arrives on a delay (`interpolate.ts` gives it 60ms) — so asking right after
 // `apply()` gets the answer for the state being left, not the one being
@@ -181,6 +259,7 @@ let ready = false
 let shownLoco = null
 let rig = new ActorRig(CHARACTERS[slug], {
   size: 340,
+  reducedMotion: motion,
   onFrame: (f) => {
     if (!ready || f.locomotion === shownLoco) return
     shownLoco = f.locomotion
@@ -192,15 +271,42 @@ let rig = new ActorRig(CHARACTERS[slug], {
 }).mount(host)
 let frame = defaultFrame(slug)
 
+document.getElementById('say').value = `Hello! I am ${CHARACTERS[slug].name}`
+
+// ── two renderers, one path ─────────────────────────────────────────────────
+//
+// Every frame, gesture, line of speech and character change goes through `cast`,
+// so a control cannot reach one view and miss the other. The 3D half joins once
+// it has loaded (see `loadThree`); the 2D studio never waits for it.
+let actor = null
+/** ThreeActor has no way to hold a phase, so while scrubbing it is left standing. */
+const for3d = (f) => (scrubbing && f.locomotion ? { ...f, locomotion: 'idle' } : f)
+const cast = {
+  apply(f) {
+    const g = faceOwned() ? withoutFace(f) : f
+    rig.apply(g); actor?.apply(for3d(g))
+  },
+  // Through the performance layer when it is on, so it steps out of the way.
+  playGesture(g) {
+    if (shows.length) shows.forEach((s) => s.playGesture(g))
+    else { rig.playGesture(g); actor?.playGesture(g) }
+  },
+  speak(text) { rig.speak(text); actor?.speak(text) },
+  setCharacter(spec) { rig.setCharacter(spec); actor?.setCharacter(spec) },
+}
+
 // The picker is the library's own component, not studio code — the same one the
 // React binding renders, from the same roster. See src/picker.ts.
 createCharacterPicker(document.getElementById('picker'), {
   value: slug,
   onSelect: (s) => {
     slug = s; frame.character = s
-    rig.setCharacter(CHARACTERS[s])
-    document.getElementById('say').value = `سلام! من ${CHARACTERS[s].name} هستم`
+    cast.setCharacter(CHARACTERS[s])
+    params.set('c', s)
+    window.history.replaceState(null, '', `?${params}`)
+    document.getElementById('say').value = `Hello! I am ${CHARACTERS[s].name}`
     stopScrub()
+    newPet()
     buildClips()
     push()
   },
@@ -220,22 +326,37 @@ for (const v of Object.keys(VISEMES)) {
 
 function push(extra) {
   if (extra) frame = { ...frame, ...extra }
-  rig.apply(frame)
+  cast.apply(shown())
   renderJSON()
 }
 function bindRange(id, key, dp=2) {
   const el = document.getElementById(id), out = document.getElementById(id+'V')
-  el.oninput = () => { const n = +el.value; if (out) out.textContent = n.toFixed(dp); push({ [key]: n }) }
+  el.oninput = () => {
+    const n = +el.value; if (out) out.textContent = n.toFixed(dp)
+    if (FACE.includes(key)) takeFace()
+    push({ [key]: n })
+  }
 }
-bindRange('intensity','intensity'); bindRange('mouthOpen','mouthOpen')
+bindRange('intensity','intensity'); document.getElementById('intensity').addEventListener('input', () => { newPet(); push() })
+bindRange('mouthOpen','mouthOpen')
 bindRange('browRaise','browRaise'); bindRange('speed','speed',1)
 bindRange('yaw','yaw')
-document.getElementById('gazeX').oninput = e => push({ gaze:{ ...frame.gaze, x:+e.target.value } })
-document.getElementById('gazeY').oninput = e => push({ gaze:{ ...frame.gaze, y:+e.target.value } })
-emoSel.onchange = e => push({ emotion: e.target.value })
+document.getElementById('gazeX').oninput = e => { takeFace(); push({ gaze:{ ...frame.gaze, x:+e.target.value } }) }
+document.getElementById('gazeY').oninput = e => { takeFace(); push({ gaze:{ ...frame.gaze, y:+e.target.value } }) }
+// Picking an emotion or intensity by hand ends the petting reaction, which would
+// otherwise sit on top of the choice until the affection wore off.
+emoSel.onchange = e => { takeFace(); newPet(); push({ emotion: e.target.value }) }
 visSel.onchange = e => push({ viseme: e.target.value })
 
 const locoBox = document.getElementById('loco')
+// From the library's list, so a new locomotion cannot be missing here.
+for (const v of LOCOMOTIONS) {
+  const b = document.createElement('button')
+  b.dataset.v = v
+  b.textContent = v[0].toUpperCase() + v.slice(1)
+  if (v === frame.locomotion) b.className = 'on'
+  locoBox.appendChild(b)
+}
 /** The gaits the studio offers, read off the buttons rather than restated. */
 const GAITS = [...locoBox.children].map(b => b.dataset.v).filter(v => v !== 'idle')
 
@@ -267,8 +388,8 @@ function buildActions() {
     b.dataset.g = g
     b.textContent = g
     b.title = plan.mode === 'parts' ? plan.parts.map(p => p.layer).join(' + ')
-      : plan.mode === 'fallback' ? `کل بدن — ${plan.reason}`
-      : `ممکن نیست — ${plan.reason}`
+      : plan.mode === 'fallback' ? `whole body — ${plan.reason}`
+      : `not possible — ${plan.reason}`
     if (plan.mode !== 'parts') b.className = plan.mode === 'fallback' ? 'fb' : 'no'
     actions.appendChild(b)
   }
@@ -277,7 +398,9 @@ actions.onclick = e => {
   const b = e.target.closest('button'); if (!b) return
   stopScrub()
   document.getElementById('clip').value = `g:${b.dataset.g}`
-  rig.playGesture(b.dataset.g)
+  // stopScrub() described whichever clip was selected before this click.
+  describeClip()
+  cast.playGesture(b.dataset.g)
 }
 
 // ── transport: play, and step through one clip a frame at a time ────────────
@@ -315,10 +438,10 @@ function buildClips() {
   }
   for (const g of GESTURE_NAMES) {
     const plan = rig.planFor(g)
-    const tag = plan.mode === 'parts' ? '' : plan.mode === 'fallback' ? ' · کل بدن' : ' · ممکن نیست'
-    add(`g:${g}`, `حرکت: ${g}${tag}`)
+    const tag = plan.mode === 'parts' ? '' : plan.mode === 'fallback' ? ' · whole body' : ' · not possible'
+    add(`g:${g}`, `Gesture: ${g}${tag}`)
   }
-  for (const gait of GAITS) add(`loco:${gait}`, `چرخه: ${gait}`)
+  for (const gait of GAITS) add(`loco:${gait}`, `Cycle: ${gait}`)
   if ([...clipSel.options].some(o => o.value === keep)) clipSel.value = keep
   buildActions()
   describeClip()
@@ -343,7 +466,7 @@ function describeClip() {
     const plan = rig.planFor(name)
     if (plan.mode === 'blocked') {
       clipNote.className = 'note stop'
-      clipNote.innerHTML = `<b>${name}</b> در این حالت اجرا نمی‌شود (${plan.reason}). این یک ردّ کردن است، نه خطا.`
+      clipNote.innerHTML = `<b>${name}</b> does not play in this state (${plan.reason}). This is a refusal, not an error.`
       return
     }
     const a = plan.parts[0].action
@@ -356,20 +479,20 @@ function describeClip() {
       s.className = cls; s.style.flex = String(w); s.textContent = text
       phases.appendChild(s)
     }
-    if (ant > 0) mark('ant', ant, 'خیز')
+    if (ant > 0) mark('ant', ant, 'anticip.')
     mark('', 1 - ant - set, name)
-    if (set > 0) mark('set', set, 'فرود')
+    if (set > 0) mark('set', set, 'settle')
     clipNote.className = plan.mode === 'fallback' ? 'note warn' : 'note'
     clipNote.innerHTML = plan.mode === 'fallback'
-      ? `<b>کل بدن</b> — ${plan.reason}. ${clipFrames()} فریم در ۶۰fps. نارنجی و آبی، خیز و فرودِ ساخته‌شده‌اند: در هیچ کلید‌فریمی نوشته نشده‌اند.`
-      : `${plan.parts.map(p => p.layer).join(' + ')} · ${clipFrames()} فریم در ۶۰fps. نارنجی و آبی، خیز و فرودِ ساخته‌شده‌اند: در هیچ کلید‌فریمی نوشته نشده‌اند.`
+      ? `<b>Whole body</b> — ${plan.reason}. ${clipFrames()} frames at 60fps. Orange and blue are the derived anticipation and settle: no keyframe contains them.`
+      : `${plan.parts.map(p => p.layer).join(' + ')} · ${clipFrames()} frames at 60fps. Orange and blue are the derived anticipation and settle: no keyframe contains them.`
     return
   }
   const supported = (CHARACTERS[slug].gaits ?? []).includes(name)
   clipNote.className = supported ? 'note' : 'note warn'
   clipNote.innerHTML = supported
-    ? `چرخهٔ ${name} — یک دوره. با نوار، گام‌به‌گام.`
-    : `${slug} این گام را ندارد؛ با انیمیشن CSS جایگزین می‌شود. نوار همان را متوقف می‌کند.`
+    ? `${name} cycle — one period. Use the slider to step through it.`
+    : `${slug} has no ${name} gait; a CSS animation stands in. The slider pauses that.`
 }
 
 function applyScrub() {
@@ -388,8 +511,29 @@ function applyScrub() {
   }
 }
 
+/** The model's own reduced-motion setting, to hand back after a scrub. */
+let reducedBefore = false
+
+/**
+ * Stand the 3D model still, through public API only: walk it to idle, run it
+ * until the gait and any gesture have played out, then switch its motion off.
+ * Under an SVG fallback there is no model, and going idle is all there is.
+ */
+function rest3d() {
+  actor?.apply(for3d(shown()))
+  const model = actor?.actor
+  if (!model) return
+  reducedBefore = model.reduced
+  model.finish()
+  for (let i = 0; i < 30; i++) model.tick(0.1)
+  model.setReducedMotion(true)
+}
+
 function startScrub() {
   scrubbing = true
+  endShows()
+  document.getElementById('note3d').hidden = false
+  rest3d()
   btn.on.classList.add('on')
   for (const el of [scrub, btn.prev, btn.next]) el.disabled = false
   applyScrub()
@@ -404,13 +548,18 @@ function stopScrub() {
   for (const g of GESTURE_NAMES) rig.scrubGesture(g, null)
   rig.pinGaitPhase(null)
   scrubV.textContent = '—'
+  document.getElementById('note3d').hidden = true
+  // Catch up while still motionless, so the gait is back before anything plays.
+  actor?.apply(shown())
+  actor?.actor?.setReducedMotion(reducedBefore)
+  startShows()
 }
 
 btn.on.onclick = () => (scrubbing ? stopScrub() : startScrub())
 btn.play.onclick = () => {
   stopScrub()
   const { kind, name } = currentClip()
-  if (kind === 'g') rig.playGesture(name)
+  if (kind === 'g') cast.playGesture(name)
   else setLoco(name)
 }
 scrub.oninput = applyScrub
@@ -434,20 +583,282 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1)() }
   if (e.key === 'ArrowRight') { e.preventDefault(); step(1)() }
 })
-document.getElementById('sayBtn').onclick = () => rig.speak(document.getElementById('say').value)
+document.getElementById('sayBtn').onclick = () => cast.speak(document.getElementById('say').value)
+
+// ── performance: states, reactions, pause ───────────────────────────────────
+//
+// One Performer per view with the same seed, driven by the same calls, so the
+// two stay in step. A state or reaction owns the face; `cast.apply` leaves the
+// face fields out until it has ended.
+const FACE = ['emotion', 'intensity', 'gaze', 'browRaise']
+const stateBox = document.getElementById('states')
+const reactBox = document.getElementById('reactions')
+const pauseBtn = document.getElementById('pause')
+const seedBox = document.getElementById('seed')
+const reducedBox = document.getElementById('reduced')
+const perfStatus = document.getElementById('perfStatus')
+let shows = [], state = 'idle', paused = false, pending = 0, lastEnd = ''
+
+function faceOwned() { return state !== 'idle' || pending > 0 }
+function withoutFace(f) {
+  return Object.fromEntries(Object.entries(f).filter(([k]) => !FACE.includes(k)))
+}
+function perform(target) {
+  const show = new Performer(target, { seed: Number(seedBox.value) || 1 })
+  if (state !== 'idle') show.setState(state)
+  if (paused) show.pause()
+  return show
+}
+function startShows() {
+  if (!shows.length && !scrubbing) shows = [rig, actor].filter(Boolean).map(perform)
+  drawPerform()
+}
+function endShows() {
+  const old = shows
+  shows = []
+  state = 'idle'
+  paused = false
+  old.forEach((s) => s.destroy())
+  drawPerform()
+}
+/** A face chosen by hand wins: drop the state and any reaction on top of it. */
+function takeFace() {
+  if (!faceOwned()) return
+  endShows()
+  startShows()
+}
+const wake = () => shows.forEach((s) => s.wake())
+
+function drawPerform() {
+  for (const b of stateBox.children) b.setAttribute('aria-pressed', String(b.dataset.s === state))
+  pauseBtn.textContent = paused ? '▶︎ Resume' : '⏸ Pause'
+  perfStatus.textContent = scrubbing
+    ? 'Frame-by-frame: the performance is off.'
+    : [`State: ${state}.`,
+      paused ? 'Paused: gestures, reactions and speech wait for Resume.' : '',
+      reducedNow() ? 'Reduced motion: still poses.' : '',
+      lastEnd].filter(Boolean).join(' ')
+}
+function setState(name) {
+  stopScrub()
+  newPet()
+  push()
+  state = name
+  shows.forEach((s) => s.setState(name))
+  push()
+  drawPerform()
+}
+function react(name, size, label) {
+  stopScrub()
+  newPet()
+  push()
+  // The first view reports; the other runs the same clock.
+  shows.forEach((s, i) => {
+    if (i) return s.react(name, { size })
+    pending++
+    lastEnd = `Reaction "${label}": playing or waiting its turn.`
+    s.react(name, {
+      size,
+      onEnd: (how) => {
+        pending--
+        lastEnd = `Reaction "${label}": ${how}.`
+        drawPerform()
+        // Once the Performer has put the face back, lay the studio's on it.
+        queueMicrotask(() => { if (!stopped) push() })
+      },
+    })
+  })
+  drawPerform()
+}
+
+for (const name of ['idle', 'listening', 'thinking', 'speaking', 'waiting', 'sleeping']) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.dataset.s = name
+  b.textContent = name[0].toUpperCase() + name.slice(1)
+  stateBox.appendChild(b)
+}
+stateBox.onclick = (e) => { const b = e.target.closest('button'); if (b) setState(b.dataset.s) }
+reactBox.onclick = (e) => {
+  const b = e.target.closest('button')
+  if (b) react(b.dataset.r, b.dataset.size, b.textContent)
+}
+pauseBtn.onclick = () => {
+  stopScrub()
+  paused = !paused
+  shows.forEach((s) => (paused ? s.pause() : s.resume()))
+  drawPerform()
+}
+seedBox.onchange = () => {
+  const was = state, held = paused
+  endShows()
+  state = was
+  paused = held
+  startShows()
+}
+reducedBox.checked = forceReduced
+reducedBox.onchange = () => {
+  if (reducedBox.checked) params.set('reduced', '1')
+  else params.delete('reduced')
+  window.location.search = params.toString()
+}
+// Whatever the person does, idle life starts over.
+for (const type of ['pointerdown', 'keydown', 'input']) addEventListener(type, wake)
+
+// ── petting ─────────────────────────────────────────────────────────────────
+//
+// PetDriver keeps the affection; the studio only feeds it the hand and lays its
+// reaction over the frame. The reaction is never written into `frame`, so the
+// chosen emotion comes back by itself once the affection has worn off.
+//
+// Its gaze output is deliberately unused: the pointer-follow below already
+// looks at the same hand, and two writers would make the eyes jump between them.
+const petHint = document.getElementById('petHint')
+let pet, petMood = null, petLoop = 0, petAt = 0
+
+/** The frame on screen: the studio's own, plus whatever petting has layered on. */
+function shown() { return petMood ? { ...frame, ...petMood } : frame }
+
+function petIdleHint() {
+  petHint.textContent = `Stroke the 2D character to pet it (2D only): ${petZones(CHARACTERS[slug]).map(z => z.name).join(', ')}.`
+}
+
+/** Start affection from nothing: first load, a new character, a manual override. */
+function newPet() {
+  cancelAnimationFrame(petLoop)
+  petLoop = 0
+  petMood = null
+  pet = new PetDriver(CHARACTERS[slug], {
+    reducedMotion: reducedNow(),
+  })
+  petIdleHint()
+}
+
+function petTick() {
+  const now = performance.now()
+  const out = pet.tick(Math.min(0.1, (now - petAt) / 1000))
+  petAt = now
+  const mood = out.emotion ? { emotion: out.emotion, intensity: out.intensity } : null
+  if (mood?.emotion !== petMood?.emotion || mood?.intensity !== petMood?.intensity) {
+    petMood = mood
+    // Only the two channels petting owns: a whole frame here would close the
+    // mouth in the middle of speak().
+    cast.apply({ emotion: shown().emotion, intensity: shown().intensity })
+    renderJSON()
+  }
+  // A one-shot would break a held scrub.
+  if (out.gesture && !scrubbing && !paused) cast.playGesture(out.gesture)
+  if (out.affection > 0) {
+    petHint.textContent = `Petting the ${out.zone} · affection ${Math.round(out.affection * 100)}%`
+  } else petIdleHint()
+  // Nothing left to decay: stop until the next stroke.
+  petLoop = out.affection > 0 ? requestAnimationFrame(petTick) : 0
+}
+
+host.addEventListener('pointermove', e => {
+  const r = host.querySelector('svg').getBoundingClientRect()
+  if (!r.width || !r.height) return
+  // Into the 200×200 art space. Facing left flips the art but not its zones.
+  const x = ((e.clientX - r.left) / r.width) * 200
+  pet.stroke(frame.facing === 'left' ? 200 - x : x, ((e.clientY - r.top) / r.height) * 200)
+  if (!petLoop) { petAt = performance.now(); petLoop = requestAnimationFrame(petTick) }
+})
+for (const type of ['pointerleave', 'pointerup', 'pointercancel']) {
+  host.addEventListener(type, () => pet.release())
+}
+newPet()
 
 // pointer-follow gaze
-host.addEventListener('pointermove', e => {
-  const r = host.getBoundingClientRect()
+function lookFrom(el, e) {
+  wake()
+  const r = el.getBoundingClientRect()
+  if (!r.width || !r.height) return
   const gx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width/2) / (r.width/2)))
   const gy = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height*0.42) / (r.height/2)))
   document.getElementById('gazeX').value = gx.toFixed(2)
   document.getElementById('gazeY').value = gy.toFixed(2)
   push({ gaze:{ x:gx, y:gy } })
+}
+host.addEventListener('pointermove', e => lookFrom(host, e))
+
+// ── the 3D view ─────────────────────────────────────────────────────────────
+//
+// Orbiting turns the 3D scene, not the frame: it is a camera aid and never
+// reaches the character's own channels. It outlives a character change.
+let drag = null, spin = 0, stopped = false
+function turnView() {
+  const scene = actor?.actor?.object.parent
+  if (scene) scene.rotation.y = spin
+}
+host3d.addEventListener('pointerdown', e => {
+  if (actor?.backend !== 'webgl') return
+  drag = e.clientX
+  host3d.setPointerCapture?.(e.pointerId)
 })
+host3d.addEventListener('pointermove', e => {
+  // A pressed pointer is orbiting, so only a hover moves the eyes.
+  if (drag === null) { if (!e.buttons) lookFrom(host3d, e); return }
+  spin += (e.clientX - drag) * 0.01
+  drag = e.clientX
+  turnView()
+})
+for (const type of ['pointerup', 'pointercancel']) {
+  host3d.addEventListener(type, () => { drag = null })
+}
+document.getElementById('resetView').onclick = () => { spin = 0; turnView() }
+
+/**
+ * Loaded on demand: three is an optional peer, and without it (or without
+ * WebGL) the 2D studio has to carry on.
+ */
+async function loadThree() {
+  const label = document.getElementById('label3d')
+  const msg = document.getElementById('msg3d')
+  let view = null
+  try {
+    const { ThreeActor } = await import('../dist/three/index.js')
+    if (stopped) return
+    view = new ThreeActor(CHARACTERS[slug], { size: 340, reducedMotion: motion }).mount(host3d)
+    actor = view
+    if (scrubbing) rest3d()
+    else {
+      actor.apply(shown())
+      // Joins whatever the 2D view is doing.
+      if (shows.length) shows.push(perform(actor))
+    }
+    msg.hidden = true
+    if (actor.backend === 'webgl') {
+      label.textContent = '3D · drag to orbit'
+      document.getElementById('resetView').hidden = false
+    } else {
+      label.textContent = 'SVG fallback — no WebGL here'
+    }
+  } catch (err) {
+    view?.destroy()
+    actor = null
+    msg.textContent = '3D is unavailable: three.js did not load. The 2D studio works without it.'
+    console.warn('3D view unavailable', err)
+  }
+}
+
+/** Stop both renderers and the page's own loop. */
+function stop() {
+  stopped = true
+  newPet()
+  endShows()
+  actor?.destroy()
+  actor = null
+  rig.destroy()
+}
+// A page kept for the back button comes back running, so it is only torn down
+// when it is really going away.
+addEventListener('pagehide', e => (e.persisted ? newPet() : stop()))
 
 function renderJSON() {
-  const j = JSON.stringify(frame, null, 2)
+  // While a state or reaction is on, the face on screen is the Performer's.
+  const live = faceOwned() && rig.goal
+    ? Object.fromEntries(FACE.map((k) => [k, rig.goal[k]])) : {}
+  const j = JSON.stringify({ ...shown(), ...live }, null, 2)
     .replace(/"([^"]+)":/g, '"<span class="k">$1</span>":')
     .replace(/: (-?\d+\.?\d*)/g, ': <span class="n">$1</span>')
     .replace(/: (".*?")/g, (m,p)=> m.includes('span')?m:`: <span class="s">${p}</span>`)
@@ -457,11 +868,18 @@ ready = true
 shownLoco = frame.locomotion
 buildClips()
 push()
+startShows()
+const threeReady = loadThree()
 
 // The studio's own handles, for poking at from the console — `studio.rig.speak(…)`,
-// `studio.frame`. `test/studio.test.mjs` uses `rig.destroy()` to shut the page's
-// timers down when it is done booting this file in jsdom.
-window.studio = { get rig() { return rig }, get frame() { return frame }, push, buildClips }
+// `studio.frame`. `test/studio.test.mjs` uses `stop()` to shut both renderers
+// down when it is done booting this file in jsdom.
+window.studio = {
+  get rig() { return rig }, get frame() { return frame }, push, buildClips,
+  /** Resolves once the 3D view has mounted, fallen back or given up. */
+  ready: threeReady,
+  stop,
+}
 </script>
 </body>
 </html>

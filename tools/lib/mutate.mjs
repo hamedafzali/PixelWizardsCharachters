@@ -97,7 +97,7 @@ export function runTests(files) {
     // finally block the test itself didn't write) would otherwise hang this
     // process forever — node:test never force-exits on its own. The timeout
     // turns that into a `crashed` result instead of a stuck run.
-    const p = spawn(process.execPath, ['--test', '--test-timeout=10000', '--test-reporter=tap', ...files], { encoding: 'utf8' })
+    const p = spawn(process.execPath, ['--test', '--test-force-exit', '--test-timeout=10000', '--test-reporter=tap', ...files], { encoding: 'utf8' })
     let out = ''
     p.stdout.on('data', (d) => { out += d })
     p.stderr.on('data', (d) => { out += d })

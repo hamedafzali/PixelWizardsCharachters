@@ -14,6 +14,7 @@
  * Both are *derived*, not authored, so a new gesture gets them for free: it
  * only declares what it does, never how it loads up or lands.
  */
+import { inlineStylesBlocked } from './csp.js';
 const round = (n) => Math.round(n * 1000) / 1000;
 /** Serialise a pose to a CSS `transform` value. */
 export function poseToTransform(p) {
@@ -35,7 +36,7 @@ export function poseToTransform(p) {
  * want `lyr-torso`'s `transform` and the last writer silently wins.
  */
 export function composePoses(poses) {
-    const out = { x: 0, y: 0, rot: 0, rotY: 0, sx: 1, sy: 1 };
+    const out = { x: 0, y: 0, rot: 0, rotY: 0, sx: 1, sy: 1, rotX: 0, z: 0 };
     for (const p of poses) {
         out.x += p.x ?? 0;
         out.y += p.y ?? 0;
@@ -43,6 +44,8 @@ export function composePoses(poses) {
         out.rotY += p.rotY ?? 0;
         out.sx *= p.sx ?? 1;
         out.sy *= p.sy ?? 1;
+        out.rotX += p.rotX ?? 0;
+        out.z += p.z ?? 0;
     }
     return out;
 }
@@ -53,7 +56,9 @@ function magnitude(p) {
         Math.abs(p.rot ?? 0) * 0.6 +
         Math.abs(p.rotY ?? 0) * 0.25 +
         Math.abs((p.sx ?? 1) - 1) * 40 +
-        Math.abs((p.sy ?? 1) - 1) * 40);
+        Math.abs((p.sy ?? 1) - 1) * 40 +
+        Math.abs(p.rotX ?? 0) * 0.6 +
+        Math.abs(p.z ?? 0));
 }
 /** The most extreme pose in the action — what the anticipation loads against. */
 function peakOf(poses) {
@@ -87,6 +92,8 @@ function anticipationPose(peak, k) {
         rotY: counter(peak.rotY ?? 0, 0.1, 12, k),
         sx: 1 + 0.1 * k,
         sy: 1 - 0.13 * k,
+        rotX: counter(peak.rotX ?? 0, 0.18, 10, k),
+        z: counter(peak.z ?? 0, 0.16, 6, k),
     };
 }
 /**
@@ -168,13 +175,33 @@ export function styleRootOf(node) {
         return root;
     return node.ownerDocument;
 }
-/** A `<style>` appended to `root`: a document's head, or the shadow root itself. */
+/** The constructed sheets standing in for `<style>` elements a policy would refuse. */
+const adopted = new WeakMap();
+/** Whether the rules {@link appendStyle} added are still in `root`. */
+export function styleLive(root, style) {
+    const sheet = adopted.get(style);
+    return sheet ? root.adoptedStyleSheets.includes(sheet) : style.getRootNode() === root;
+}
+/**
+ * A `<style>` appended to `root`: a document's head, or the shadow root itself.
+ * Under a policy that refuses inline styles, a constructed stylesheet is adopted
+ * instead and the returned element is only the handle {@link styleLive} takes.
+ */
 export function appendStyle(root, css, attr, value = '') {
     const isDoc = root.nodeType === 9;
     const doc = (isDoc ? root : root.ownerDocument);
     const style = doc.createElement('style');
     style.setAttribute(attr, value);
     style.textContent = css;
+    const Sheet = doc.defaultView?.CSSStyleSheet;
+    if (Sheet && root.adoptedStyleSheets && inlineStylesBlocked(doc)) {
+        const sheet = new Sheet();
+        sheet.replaceSync(css);
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+        adopted.set(style, sheet);
+        return style;
+    }
+    ;
     (isDoc ? (doc.head ?? doc.documentElement) : root).appendChild(style);
     return style;
 }
@@ -191,7 +218,7 @@ export function ensureAction(root, name, a) {
     if (!names)
         injected.set(root, (names = new Map()));
     const hit = names.get(name);
-    if (hit && hit.style.getRootNode() === root)
+    if (hit && styleLive(root, hit.style))
         return hit.animation;
     const { css, animation } = buildAction(name, a);
     names.set(name, { animation, style: appendStyle(root, css, 'data-pixel-wizards-action', name) });

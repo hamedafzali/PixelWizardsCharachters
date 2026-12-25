@@ -141,7 +141,7 @@ Conformance against `WALK_PHASES` / `FLY_PHASES` is therefore checked per
 character, against whichever gaits that character can actually drive.
 
 **Eligibility is declared, not inferred.** Having the layers is not the same as
-meaning them. لاکی's back flippers sit in the `farArm` / `nearArm` slots —
+meaning them. Laki's back flippers sit in the `farArm` / `nearArm` slots —
 correctly, that is what her walk swings — which makes `canDrive('fly')` true for
 a tortoise. Nothing in the geometry can tell a wing from a flipper, so each
 character lists the gaits it may be driven through:
@@ -160,12 +160,12 @@ the AND, and it is the only thing the rig gates on.
 
 Paint order runs head-over-torso, which every character wants except a turtle.
 `torsoFront` is torso art that paints *after* the head, nested inside `torso` so
-it still leans with the spine. لاکی's shell lives there, so her neck disappears
+it still leans with the spine. Laki's shell lives there, so her neck disappears
 under the rim at every head angle instead of sliding across the shell face.
 
 It is not free: once the head tucks under something, `headDrop` is bounded from
 both directions — too much buries the mouth under the rim mid-sentence, too
-little lifts the head clear of the body. لاکی's measured window is about
+little lifts the head clear of the body. Laki's measured window is about
 `[-2, 0]`, and both walls have tests.
 
 ## Timing: anticipation & settle
@@ -184,15 +184,14 @@ buildAction('myGesture', { dur: 0.9, poses: [{ y: -26, sx: 0.95, sy: 1.08 }, { y
 
 ## Gestures: what a character does, and what it can do it with
 
-Nine gestures ship: `wave`, `jump`, `spin`, `nod`, `shake`, `shrug`, `point`,
-`clap`, `bounce`. Each declares only its key poses and which layers they move;
+Twenty-two gestures ship, listed below. Each declares only its key poses and which layers they move;
 anticipation and settle are derived (above), and a two-limbed gesture is a *list*
 of parts started in the same tick, so a clap cannot drift a frame apart.
 
 A gesture can be unavailable in two different ways, and the difference matters:
 
-**Structural** — the character has no such limb (پشمک, تندپا and خرسی have no
-arm layer; بومی has no head layer), or the limb is currently owned by a
+**Structural** — the character has no such limb (Pashmak, Tondpa and Khersi have no
+arm layer; Boomi has no head layer), or the limb is currently owned by a
 phase-driven gait. Both are recoverable: the gesture plays its whole-body
 `fallback`, so a wave still reads as a wave. Derived from what the gait
 **tracks**, not what it merely requires — a walk requires only legs but swings
@@ -213,6 +212,19 @@ and it *blocks*: nothing plays, and `onGestureBlocked` tells the driver.
 | `jump` | ✓ | ✓ | — | body |
 | `bounce` | ✓ | ✓ | — | body |
 | `spin` | ✓ | ✓ | ✓ | body |
+| `nuzzle` | ✓ | ✓ | ✓ | head |
+| `cheer` | ✓ | ✓ | ✓ | both arms, mirrored |
+| `highfive` | ✓ | ✓ | ✓ | near arm |
+| `hug` | ✓ | ✓ | ✓ | both arms, mirrored |
+| `stretch` | ✓ | ✓ | ✓ | both arms, mirrored, and body |
+| `dance` | ✓ | ✓ | — | body and both arms, in parallel |
+| `bow` | ✓ | ✓ | ✓ | body |
+| `wiggle` | ✓ | ✓ | ✓ | body |
+| `giggle` | ✓ | ✓ | ✓ | body |
+| `peek` | ✓ | ✓ | — | body |
+| `stomp` | ✓ | ✓ | — | near leg and body |
+| `tilt` | ✓ | ✓ | ✓ | head |
+| `sneeze` | ✓ | ✓ | ✓ | head |
 
 `planGesture(gesture, locomotion, drivenGait, hasLayer, optOut)` answers "what
 would happen if I asked for this right now" without playing it — useful for
@@ -221,7 +233,7 @@ greying out a button.
 ### Declared opt-outs
 
 A character can also send a gesture to the whole body even though it *has* the
-limb, via `gestureFallback` on `CharacterSpec`. لاکی is the case: its head tucks
+limb, via `gestureFallback` on `CharacterSpec`. Laki is the case: its head tucks
 behind its shell, and a nod's 6.5-unit drop would put the mouth under the rim —
 the same wall its posture window is measured against, reached through a gesture
 instead. Declared rather than inferred, for the reason `gaits` is: nothing in
@@ -235,8 +247,8 @@ and fails if it drifts in *either* direction.
 Where the eyes point is three things stacked, not one:
 
 1. the frame's `gaze` — what the driver asked for, always dominant;
-2. the emotion's own bias, scaled by `intensity` — خجالتی looks down and away,
-   مغرور lifts past you, گیج looks up and to one side. A driver that never
+2. the emotion's own bias, scaled by `intensity` — `shy` looks down and away,
+   `proud` lifts past you, `confused` looks up and to one side. A driver that never
    touches gaze still gets eyes that mean something;
 3. an idle **saccade** — a short dwell, then a ~50ms dart to a nearby point.
 
@@ -268,10 +280,10 @@ posture: { sad: { ears: 34, tail: 42 }, excited: { ears: -22, tail: -34 } }
 ```
 
 Where a character's art bounds a channel, the override is *measured* and
-guarded. لاکی's head sits behind its shell, so its `headDrop` is boxed on both
+guarded. Laki's head sits behind its shell, so its `headDrop` is boxed on both
 sides — too far down buries the mouth, too far up detaches the head — and the
-shared مغرور/خجالتی presets walked straight out of that window when they landed.
-تندپا's مغرور is the same story against the head/body seam. Both have per-
+shared `proud`/`shy` presets walked straight out of that window when they landed.
+Tondpa's `proud` is the same story against the head/body seam. Both have per-
 character overrides, and both were found by the seam tests rather than by eye.
 
 ## The motion engine: settings, not characters
@@ -305,15 +317,15 @@ offset a second time.
 **Measured, not guessed:**
 
 - `attention.rise` (lifting the head when the eyes look up) started at 1.5. It
-  opened تندپا's neck seam to 113 (the floor is 120) and خرسی's to 188 (the
-  floor is 220), and it pushed لاکی's mouth 0.14 into the shell. At 0 the
+  opened Tondpa's neck seam to 113 (the floor is 120) and Khersi's to 188 (the
+  floor is 220), and it pushed Laki's mouth 0.14 into the shell. At 0 the
   numbers are 156.6, 241 and 1.61, so the head shows an upward look by pitch
   alone.
-- The default 28° ear lag clips چرخی's antennae within 0.65 of the roof; past
+- The default 28° ear lag clips Charkhi's antennae within 0.65 of the roof; past
   about 13.9° the stalk dips under 1 unit. Its spec caps the lag at 10° (margin
   1.09) and stiffens the spring.
-- Ears and pigtails pass with the defaults: خرسی's penetration is 11.47 and
-  آوا's is 16.09, against a floor of 8.
+- Ears and pigtails pass with the defaults: Khersi's penetration is 11.47 and
+  Ava's is 16.09, against a floor of 8.
 
 `test/motion.test.mjs` re-runs every one of these probes across the extra
 range the engine adds: every emotion × intensity × gaze × yaw, with the lag
@@ -411,9 +423,9 @@ Every choice below comes from that failure:
   smooth colour field (a quadratic in x and y, by reweighted least squares)
   to the outline and unholds the pixels more than 45 off it. It is a field,
   not one colour, because a body's outline runs from its dark foot to its
-  highlight: a single median marked 66% of روزی's head. Marks are a minority,
+  highlight: a single median marked 66% of Roozi's head. Marks are a minority,
   so a layer that would lose more than a third is left alone as two-toned
-  (سیمرغ's crest, چرخی's windscreen).
+  (Simorgh's crest, Charkhi's windscreen).
 - **The fur darkens toward the silhouette.** The drawing's edges are dark
   in the art, so face on nothing is added. Turned, the fur takes over there,
   and it shades by how far its normal is from the view, so a turned arm stays
@@ -422,7 +434,7 @@ Every choice below comes from that failure:
   so filtering and mips never mix in black.
 
 `ThreeActor` hides the model until its skin is on. Otherwise the stand-in
-primitives show while the skin builds (160 ms for روزی), then pop.
+primitives show while the skin builds (160 ms for Roozi), then pop.
 
 Rasterising uses `willReadFrequently` canvases. GPU-backed ones made every
 readback stall, and the skin took 2.7 s instead of 160 ms.
@@ -438,10 +450,10 @@ per-layer setting, not a special case:
 
 - **`depth`** sets the solid's half-thickness at its deepest point, and the
   whole profile is scaled to match. Inflation guesses depth from the outline's
-  width, so a shell drawn edge on from above (لاکی) came out as a thin lens
+  width, so a shell drawn edge on from above (Laki) came out as a thin lens
   side on. `depth: 46` makes it the dome it is.
 - **`back`** is art added only to the fur raster. The fur takes its colour
-  from the outline, and آوا's face meets her outline at the chin and cheeks,
+  from the outline, and Ava's face meets her outline at the chin and cheeks,
   so the back of her head was skin. A hair circle in `back` makes it hair,
   and the front is still exactly the drawing.
 
@@ -459,6 +471,6 @@ shader. Layer
 art is rendered once at neutral, which is correct today because no
 character's layer art varies with emotion (only the face does). Side on, the
 eye discs stand slightly proud of the head's near edge, and a body inflated
-from its front view is thinner side on than a sculpted one would be. چرخی's
+from its front view is thinner side on than a sculpted one would be. Charkhi's
 windscreen is on its outline, so the back of its top is white.
 

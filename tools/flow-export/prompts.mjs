@@ -5,19 +5,18 @@
  */
 
 /**
- * The name the prompt calls the character by. The canonical name is Persian;
- * an English prompt reads better with a Latin one, and the slug is also what a
- * Flow character is called with (`@roozi`).
+ * The name the prompt calls the character by. The slug is what a Flow character
+ * is called with (`@roozi`), and the name matches it.
  */
 export function callName(meta) {
-  return meta.id[0].toUpperCase() + meta.id.slice(1)
+  return meta.name
 }
 
 /** The fixed description: identical in every clip, so the model sees one character. */
 export function characterBlock(meta) {
   const p = meta.proportions
   const lines = [
-    `${callName(meta)} (${meta.name}): ${meta.description}`,
+    `${callName(meta)}: ${meta.description}`,
     `Visible features: ${meta.features.join('; ')}.`,
   ]
   if (meta.clothing.length) lines.push(`Clothing: ${meta.clothing.join('; ')}.`)

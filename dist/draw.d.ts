@@ -1,4 +1,4 @@
-import type { BrowKey } from './types.js';
+import type { BrowKey, EyeStyle, FaceMark } from './types.js';
 /**
  * Sculpted eye pair — the single biggest appeal lever. A white sclera + a
  * gradient iris/pupil that the rig can translate (gaze) + fixed corneal
@@ -15,7 +15,7 @@ import type { BrowKey } from './types.js';
  * the lid and the sclera locked to each other by construction rather than by
  * two formulas that have to be kept in agreement.
  */
-export declare function eyes(x1: number, x2: number, y: number, r: number, irisId: string, squint?: number, wide?: number): string;
+export declare function eyes(x1: number, x2: number, y: number, r: number, irisId: string, squint?: number, wide?: number, style?: EyeStyle): string;
 /**
  * The three bits of eye geometry that depend on intensity, shared by the static
  * renderer and the live rig hook so the two can never disagree.
@@ -26,9 +26,15 @@ export declare const eyeWidenTransform: (cx: number, cy: number, s: number) => s
 /** The lower lid's ry: shrinks with squint, grows with wide, never below 0. */
 export declare const eyeLidRy: (r: number, squint: number, wide: number) => number;
 /**
+ * Brow poses as `[inner, outer, arch]`, art units, positive = up. `[left, right]`
+ * eye. Inner lower than outer reads as anger, so no preset does that.
+ */
+export declare const BROW_POSES: Record<BrowKey, [[number, number, number], [number, number, number]]>;
+/**
  * Eyebrow pair, wrapped in a single `<g class="browsG">` the rig can translate
- * for the independent `browRaise` channel. Brows carry most of the readable
- * emotion at a glance, so each mood gets a distinct pose.
+ * for the independent `browRaise` channel.
  */
 export declare function brows(x1: number, x2: number, y: number, browKey: BrowKey, color: string): string;
+/** The cartoon mark beside the face, in the face's own art space. */
+export declare function faceMark(mark: FaceMark | undefined, x1: number, x2: number, y: number, r: number): string;
 //# sourceMappingURL=draw.d.ts.map

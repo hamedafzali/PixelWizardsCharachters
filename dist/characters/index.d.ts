@@ -7,7 +7,7 @@ import type { CharacterSpec } from '../types.js';
  * character so multiple characters can share one document.
  */
 /**
- * روزی — the reference implementation of the articulated rig. Its art is split
+ * Roozi — the reference implementation of the articulated rig. Its art is split
  * into {@link RigLayers} with a pivot per layer, so the rig rotates limbs
  * instead of re-rendering them. The remaining roster still returns flat `art`
  * and keeps working unchanged; see the layer table in the README.
@@ -18,7 +18,7 @@ import type { CharacterSpec } from '../types.js';
  */
 export declare const roozi: CharacterSpec;
 /**
- * آوا — a girl: head, hair and a dress. Converted third, after روزی and بومی.
+ * Ava — a girl: head, hair and a dress. Converted third, after Roozi and Boomi.
  *
  * Structurally she breaks from both:
  *
@@ -26,7 +26,7 @@ export declare const roozi: CharacterSpec;
  *   is drawn with a swinging hem, not with visible feet. `walk` therefore
  *   cannot be phase-driven for her and correctly falls back to the CSS body
  *   animation — the first converted character to use that path.
- * - **Arms are newly drawn**, like روزی's. The far arm paints behind the dress
+ * - **Arms are newly drawn**, like Roozi's. The far arm paints behind the dress
  *   and the near arm in front, which the layer paint order already handles.
  * - **She keeps a head layer.** Her neck is hidden by hair, but head and dress
  *   are two distinct forms meeting on a determinate line at y≈140, so the pivot
@@ -37,7 +37,7 @@ export declare const roozi: CharacterSpec;
  */
 export declare const ava: CharacterSpec;
 /**
- * پشمک — a two-lobe fluffball: a head sphere sitting on a body sphere, with ear
+ * Pashmak — a two-lobe fluffball: a head sphere sitting on a body sphere, with ear
  * tufts and a curl of tail. What it breaks:
  *
  * - **No arms and no legs.** The side strokes are whiskers, not limbs, and the
@@ -53,7 +53,7 @@ export declare const ava: CharacterSpec;
  */
 export declare const pashmak: CharacterSpec;
 /**
- * لاکی — a turtle, and the first character whose head belongs *behind* its body.
+ * Laki — a turtle, and the first character whose head belongs *behind* its body.
  * What it breaks:
  *
  * - **Head under the shell.** The rim at y≈78 is the hardest joint on the
@@ -71,7 +71,7 @@ export declare const pashmak: CharacterSpec;
  */
 export declare const laki: CharacterSpec;
 /**
- * تندپا — the fifth character on the articulated rig. What it adds to the
+ * Tondpa — the fifth character on the articulated rig. What it adds to the
  * roster:
  *
  * - **A determinate seam with no visible line.** The head circle crosses the
@@ -85,9 +85,9 @@ export declare const laki: CharacterSpec;
  *   hip anywhere to measure. A pivot at the pad's own attachment gives a
  *   3-unit wobble, not a stride; a pivot deep inside the body mass would be
  *   invented, which is exactly what the authoring rule forbids. So there is no
- *   `farLeg`/`nearLeg`, and `walk` falls back — permanently, like آوا's legs
+ *   `farLeg`/`nearLeg`, and `walk` falls back — permanently, like Ava's legs
  *   under her dress. The name is an irony the drawing does not support.
- * - **Nothing arm-shaped at all**, so unlike لاکی there is no `fly` leak to
+ * - **Nothing arm-shaped at all**, so unlike Laki there is no `fly` leak to
  *   withhold; `canDrive('fly')` is already structurally false.
  * - **Ears that are most of the silhouette.** They get the largest droop on the
  *   roster, and they pivot at their base *inside* the head disc, so the base
@@ -95,7 +95,7 @@ export declare const laki: CharacterSpec;
  */
 export declare const tondpa: CharacterSpec;
 /**
- * بومی — the second character on the articulated rig, chosen because it breaks
+ * Boomi — the second character on the articulated rig, chosen because it breaks
  * roozi's assumptions rather than confirming them:
  *
  * - **No head/torso split, and so no `head` layer at all.** An owl's head *is*
@@ -112,22 +112,22 @@ export declare const tondpa: CharacterSpec;
  *   `.loco-fly .lyr-farArm` match, flapping the wing twice about two different
  *   pivots. Converting a character migrates it to the layer classes; an
  *   unconverted flier would keep the old hooks and the old rules (none remain
- *   in the roster as of v1.3.0 — سیمرغ, the last one, converted then too;
+ *   in the roster as of v1.3.0 — Simorgh, the last one, converted then too;
  *   see its own docstring below).
  * - **Eyes are r=15, the roster's largest**, with facial discs behind them that
  *   deliberately do *not* scale with the widen transform (see below).
  */
 export declare const boomi: CharacterSpec;
 /**
- * خرسی — the last character onto the articulated rig, and the first whose seam
+ * Khersi — the last character onto the articulated rig, and the first whose seam
  * is genuinely *visible*:
  *
  * - **A seam you can see.** The head is `khHh` and the body is `khB` — two
- *   different gradients, unlike تندپا and پشمک where head and body share one
+ *   different gradients, unlike Tondpa and Pashmak where head and body share one
  *   fill and only the silhouette carries the join. The crossing is at y≈120.65
  *   (±25.5 wide, a 15-unit-deep lens), so an ordering error or an over-wide
  *   `headDrop` would show as a visible tonal edge in the wrong place rather
- *   than as nothing at all. That makes خرسی the roster's canary for the head
+ *   than as nothing at all. That makes Khersi the roster's canary for the head
  *   layer: it is the one character where the eye is a real check.
  * - **Ear pivots measured off two-circle geometry.** Each ear disc is centred
  *   *outside* the head (49.52 from the head centre, r 43), so there is no
@@ -136,15 +136,15 @@ export declare const boomi: CharacterSpec;
  *   is measured, not chosen, and is where the ear visually emerges from the
  *   skull.
  * - **Feet, not legs; and no arms at all.** The pads at (78,178) and (122,178)
- *   are the same case as تندپا's: flat ovals in the body's own `khB`, no drawn
+ *   are the same case as Tondpa's: flat ovals in the body's own `khB`, no drawn
  *   leg, no hip to measure. There is no arm art anywhere. So neither gait is
  *   drivable and neither is declared.
  */
 export declare const khersi: CharacterSpec;
 /**
- * سیمرغ — the last unconverted character, and the one most likely to need to
+ * Simorgh — the last unconverted character, and the one most likely to need to
  * point, wave and nuzzle, since it is the app's guide. Converting it follows
- * بومی's playbook (owl → phoenix, wings map to `farArm`/`nearArm`, the legacy
+ * Boomi's playbook (owl → phoenix, wings map to `farArm`/`nearArm`, the legacy
  * `.wingL`/`.wingR` hooks are dropped) with two decisions of its own:
  *
  * - **The three crest feathers stay inside `head`**, painted before the head
@@ -154,7 +154,7 @@ export declare const khersi: CharacterSpec;
  *   against. Keeping them inside one layer's art string preserves their paint
  *   order, so the picture does not change.
  * - **The tail is its own layer**, not baked into `torso` — five feathers
- *   fanned out behind the body, the closest thing on the roster to لاکی's
+ *   fanned out behind the body, the closest thing on the roster to Laki's
  *   shell in that it reads as a single ornamental mass, but one that a
  *   `tail`-driven posture (sad droop, excited perk) can now actually reach.
  *   Its pivot is `[100, 132]`: not the visual centroid of the five ellipses
@@ -171,14 +171,14 @@ export declare const khersi: CharacterSpec;
  *   at y 180–205 and the head circle ends at y 122, so the two never overlap
  *   and folding the feet into `torso` (paint order: shadow → tail → farArm →
  *   torso → nearArm → head) changes nothing visible.
- * - **One real visual change, same as بومی's: `nearArm` now paints after
+ * - **One real visual change, same as Boomi's: `nearArm` now paints after
  *   `torso`.** The right wing moves from behind the body to in front of it —
  *   that is what near/far means, and it is a correction, not a regression,
  *   but `npm run sheet` is where to actually look at it.
  * - **Why the tail pivot is not the feathers' own centroid.** `pet.ts` reads
  *   `back` off `torso.origin` and `tail` off `tail.origin` directly, and
  *   `pet.test.mjs` guards a 40-unit floor between every pair of zones on every
- *   character (چرخی's 44-unit head/back pair is the tightest on the roster
+ *   character (Charkhi's 44-unit head/back pair is the tightest on the roster
  *   today). `torso.origin` sits at `[100, 176]`, the same near-the-feet hip
  *   pivot every other character's spine lean uses; a tail pivot at the
  *   feathers' own centroid would land 18–28 units away from that, inside the
@@ -190,19 +190,19 @@ export declare const khersi: CharacterSpec;
  */
 export declare const simorgh: CharacterSpec;
 /**
- * چرخی — the roster's first vehicle, and its first character with no `head`,
+ * Charkhi — the roster's first vehicle, and its first character with no `head`,
  * no `farLeg`/`nearLeg`, and no `farArm`/`nearArm` at all.
  *
  * - **No head layer, for a mechanical reason instead of a biological one.**
  *   The body is one continuous moulded form, bumper to roof, with no
  *   determinate line anywhere that could be called where a "head" would meet
- *   a "body" — the same conclusion as بومی, arrived at from a car's shape
+ *   a "body" — the same conclusion as Boomi, arrived at from a car's shape
  *   rather than an owl's. The face sits straight on `torso`.
  * - **No leg layers.** The wheels are structurally the right count and
  *   position to tempt a `farLeg`/`nearLeg` mapping, but `walk`'s ±20°
  *   oscillating swing table is the wrong motion for something that should
  *   spin continuously about a fixed axle — the same "structurally capable,
- *   semantically wrong" trap `gaits` exists to block (لاکی's flippers-in-arm-
+ *   semantically wrong" trap `gaits` exists to block (Laki's flippers-in-arm-
  *   slots is the precedent). So the wheels are static art baked into `torso`,
  *   not a layer: nothing about them independently rotates relative to the
  *   body in this version, and a layer for a joint that does not move is the
@@ -212,63 +212,63 @@ export declare const simorgh: CharacterSpec;
  *   bad stand-in for the ears/pigtails "did this come loose" check. An
  *   antenna is a clean structural match: `ears` is documented on
  *   `PostureSpec` as "ear / antenna / tuft angle", and this is that case.
- * - **Pivots measured off بومی's headless convention, not آوا's/خرسی's.**
+ * - **Pivots measured off Boomi's headless convention, not Ava's/Khersi's.**
  *   Each antenna's `origin` is the literal on-curve vertex where the roofline
  *   path already ends: `[58, 80]` is the endpoint of the body path's left
  *   roof-shoulder cubic, `[142, 80]` the mirror point on the right — read
- *   directly off the drawn body, the same way بومی's tuft origins are read
- *   off its head-triangle paths. The chord-midpoint technique آوا/خرسی use is
+ *   directly off the drawn body, the same way Boomi's tuft origins are read
+ *   off its head-triangle paths. The chord-midpoint technique Ava/Khersi use is
  *   specifically for a feature whose own centre sits *outside* the parent
  *   silhouette with no drawn base to read a pivot from; an antenna's base
  *   root is drawn exactly on the roofline, so that case does not apply here.
  * - **A new collision class: clipping in, not pulling out.** Because the
  *   antenna's root is pinned to the roofline vertex it rotates about, it
- *   cannot pull free of the body by construction — the same reason بومی's
+ *   cannot pull free of the body by construction — the same reason Boomi's
  *   tufts carry no penetration guard in the test suite. What *can* happen at
  *   extreme droop is the opposite: the stalk swings back down far enough that
  *   its tip crosses under the roofline it grows from. `charkhiAntennaClip` in
  *   `tools/lib/probes.mjs` measures this against the real roof cubics (the
- *   same technique `lakiRimY` uses for لاکی's shell rim), swept across every
+ *   same technique `lakiRimY` uses for Laki's shell rim), swept across every
  *   emotion at every intensity; the measured worst case is recorded in
  *   `tools/baselines/geometry.json` rather than guessed.
  */
 export declare const charkhi: CharacterSpec;
 /**
- * ربو — a small helper robot: a boxy head with a glass face screen on a drawn
+ * Robo — a small helper robot: a boxy head with a glass face screen on a drawn
  * neck, a body with a chest light, two jointed arms, and a wheeled base. It is
  * the roster's first machine with a face *and* limbs, so it answers the
- * authoring questions differently from چرخی:
+ * authoring questions differently from Charkhi:
  *
  * - **A `head` layer, because there is a neck.** The neck is a separate drawn
  *   form (torso art) and the head box sits on it, so the head/body line is the
  *   head box's bottom edge at y=102 — measured off the drawing, the same kind
- *   of answer آوا's collar gives. The neck runs from y=90 to y=112, so it
+ *   of answer Ava's collar gives. The neck runs from y=90 to y=112, so it
  *   stays tucked under the head across the posture `headDrop` range in both
  *   directions instead of showing a gap.
  * - **Arm layers on drawn shoulder bolts.** Each arm's `origin` is the centre
  *   of the bolt circle drawn on the body side, `[60, 122]` and `[140, 122]`.
  *   The arms are real joints that swing, so wave/point/clap/shrug use them
  *   rather than falling back to the body.
- * - **`earL`/`earR` reused for twin antennas**, as چرخی does: `ears` on
+ * - **`earL`/`earR` reused for twin antennas**, as Charkhi does: `ears` on
  *   `PostureSpec` is documented as "ear / antenna / tuft angle". Each root is
  *   an on-curve point of the head path's flat top edge (`H` from x=72 to
  *   x=128 at y=36), `[82, 36]` and `[118, 36]`. Because the stalks stand up
  *   from a flat edge, it would take a droop near 90° before a tip crossed back
  *   under the edge, far past the posture range below.
  * - **`roll` only.** The base is a wheel housing, static art in `torso` like
- *   چرخی's wheels. The arms make `fly` structurally drivable, but a robot
+ *   Charkhi's wheels. The arms make `fly` structurally drivable, but a robot
  *   flapping its arms to hover is the "structurally capable, semantically
  *   wrong" case `gaits` exists for, so it is not declared.
  */
 export declare const robo: CharacterSpec;
 /**
  * `role` reconciled against KoodakBook's `kit.tsx` module hosting, 2026-09.
- * The two used to disagree (پشمک `صداها`/sounds hosting stories, لاکی
- * `شمارش`/counting hosting review, تندپا `رنگ‌ها`/colours hosting games,
- * خرسی `احساس‌ها`/emotions hosting math) — two independent taxonomies for the
+ * The two used to disagree (Pashmak `Sounds` hosting stories, Laki
+ * `Counting` hosting review, Tondpa `Colours` hosting games,
+ * Khersi `Emotions` hosting math) — two independent taxonomies for the
  * same fact, drifted apart. `role` is not read by the app anywhere (grep
  * confirms it), so the app's module assignment is the one that actually
- * matters; `role` now just describes it. چرخی's `جاده‌ها`/roads is
+ * matters; `role` now just describes it. Charkhi's `Roads` is
  * unchanged and unmapped in `kit.tsx` on purpose — it is not a module host,
  * it is meant for the home screen's journey-path illustration (see the
  * KoodakBook redesign plan doc), which is a placement decision, not a role

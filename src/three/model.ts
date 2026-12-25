@@ -16,12 +16,16 @@
 import * as THREE from 'three'
 import type {
   ActorFrame, CharacterSpec, EmotionName, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides, LayerName,
+  PostureSpec,
 } from '../types.js'
 import { defaultFrame } from '../types.js'
 import { resolveEmotion } from '../emotions.js'
 import { eyeWidenScale } from '../draw.js'
-import { resolvePosture, posturePoses } from '../posture.js'
+import { easePosture, resolvePosture, posturePoses } from '../posture.js'
 import { composePoses, type Pose, type TimedAction } from '../timing.js'
+import { armPose, armRig } from './arms.js'
+import type { PoseSource } from '../perform.js'
+import { gestureTarget, resolveGesture3D } from './gestures3d.js'
 import { sampleAction } from '../sample.js'
 import { IdleMicroMotion, blinkStyle, type MicroConfig } from '../micro.js'
 import { FrameInterpolator, type InterpolationProfile } from '../interpolate.js'
@@ -29,12 +33,15 @@ import {
   LocomotionDriver, LOCO_TARGETS, LOCO_FALLBACK_POSES, LOCO_FALLBACK_DUR, drivesGait, samplePhase, wrapPhase,
   type GaitName, type LocoTarget, type PhaseKey,
 } from '../locomotion.js'
-import { planGesture, type GesturePlan } from '../gestures.js'
-import { VISEMES, textToVisemes } from '../visemes.js'
-import { sanitizeFrame, isKnownGesture, knownCharacter, type OnInvalidFrame } from '../validate.js'
+import { planGesture, gaitDrivenLayers, type GesturePlan } from '../gestures.js'
+import { VISEMES } from '../visemes.js'
+import { SpeechTrack, speakArgs, unspoken, type VisemeCue, type SpeakOptions, type SpeechHandle } from '../speech.js'
+import { sanitizeFrame, isKnownGesture, type OnInvalidFrame } from '../validate.js'
+import { knownCharacter } from '../registry.js'
 import { MotionEngine, resolveMotion, type MotionOutput, type MotionOverrides, type MotionSettings, type MotionTarget } from '../motion.js'
 import { BROW_LINES, DEFAULT_TURN3D, type Turn3D } from '../body3d.js'
 import { buildModel, type BuiltModel } from './build.js'
+import { Expression3D } from './face3d.js'
 
 const D2R = Math.PI / 180
 
@@ -99,14 +106,9 @@ interface ActiveGesture {
   gesture: Gesture
   target: MotionTarget
   action: TimedAction
+  /** a 3D-only addition: it yields its joint and never keeps its gesture alive */
+  extra: boolean
   t: number
-}
-
-/** `'lyr-head'` → `'head'`, `'rig-body'` → `'body'`, as the SVG rig reads gesture layers. */
-function gestureTarget(cls: string): MotionTarget | null {
-  if (cls === 'rig-body') return 'body'
-  if (cls === 'rig-root') return 'root'
-  return cls.startsWith('lyr-') ? (cls.slice(4) as LayerName) : null
 }
 
 const clamp1 = (v: number): number => (v < -1 ? -1 : v > 1 ? 1 : v)
@@ -120,14 +122,17 @@ export class ActorModel {
   private micro: IdleMicroMotion
   private loco = new LocomotionDriver()
   private engine: MotionEngine
+  private source: PoseSource | null = null
   private motionOverrides: MotionOverrides | undefined
   private contrib = new Map<Target, Map<string, Pose>>()
+  private postureNow: Required<PostureSpec> | null = null
   private out: MotionOutput | null = null
   private saccade = { x: 0, y: 0 }
   private gestures: ActiveGesture[] = []
   private lastGesture: Gesture | null = null
   /** the gesture the driver last sent; see `ActorRig.apply` (PW-05) */
   private sentGesture: Gesture | null = null
+  private disposed = false
   /** `onEnd` per gesture in flight */
   private ends = new Map<Gesture, (how: GestureEnd) => void>()
   private settledFired = true
@@ -141,7 +146,8 @@ export class ActorModel {
   private pendingBlink: number | null = null
   /** 0 open … 1 shut, eased */
   private lid = 0
-  private speech: { seq: string[]; i: number; per: number; left: number } | null = null
+  private held = false
+  private speech: SpeechTrack | null = null
   private rand: () => number
 
   constructor(spec: CharacterSpec, opts: ActorModelOptions = {}) {
@@ -156,6 +162,39 @@ export class ActorModel {
     this.blinkIn = this.nextBlinkGap()
     this.sync()
     this.settle()
+  }
+
+  /** Compose another layer of poses on this model's clock; see `Performer`. */
+  setPoseSource(source: PoseSource | null): void {
+    this.source = source
+    for (const bucket of this.contrib.values()) bucket.delete('perform')
+    if (source) this.contrib.get('mood')?.delete('mood')
+    if (!source && this.postureNow) this.writePosture(this.targetPosture())
+    this.refreshPose()
+  }
+
+  /** Ask the pose source again without advancing time, and pose the tree. */
+  refreshPose(): void {
+    this.tickSource(0)
+    this.flush()
+  }
+
+  private tickSource(dt: number): void {
+    for (const bucket of this.contrib.values()) bucket.delete('perform')
+    if (!this.source) return
+    if (dt > 0 && this.postureNow) this.writePosture(easePosture(this.postureNow, this.targetPosture(), dt))
+    const poses = this.source.tick(dt, {
+      spec: this.spec,
+      has: this.has,
+      reduced: this.reduced,
+      frame: this.frame,
+      blink: this.opts.blink === true && !this.reduced,
+      solveArm: (arm, key) => armPose(armRig(this.spec, arm), key),
+    })
+    for (const t of Object.keys(poses) as MotionTarget[]) this.set(t, 'perform', poses[t]!)
+    // Lands at once: the source has already timed it.
+    if (this.source.eyesShut) this.lid = 1
+    else if (this.shut <= 0) this.lid = 0
   }
 
   /** The object tree; add it to a scene. The facing mirror is applied to it. */
@@ -220,6 +259,7 @@ export class ActorModel {
    * under reduced motion everything does.
    */
   apply(frame: Partial<ActorFrame>): void {
+    if (this.disposed) return
     let clean = sanitizeFrame(frame, this.frame, this.opts.onInvalidFrame)
     // Same rule as `ActorRig.apply`: a known character switches, an unknown
     // one is reported and the current one kept.
@@ -247,6 +287,7 @@ export class ActorModel {
     this.interp.target(clean)
     if (this.interp.settling) this.settledFired = false
     if (this.reduced) this.interp.finish()
+    else if (this.held) this.interp.land('mouthOpen')
     this.frame = this.interp.current
     this.sync()
     if (this.reduced) this.settle()
@@ -258,6 +299,7 @@ export class ActorModel {
     this.interp.finish()
     this.frame = this.interp.current
     this.sync()
+    this.writePosture(this.targetPosture())
     this.settle()
   }
 
@@ -269,6 +311,7 @@ export class ActorModel {
     this.built = buildModel(spec)
     parent?.add(this.built.object)
     this.contrib.clear()
+    this.postureNow = null
     this.gestures = []
     this.endGone('interrupted')
     this.engine.settings = this.resolve()
@@ -282,10 +325,11 @@ export class ActorModel {
    * all read it, so nothing drifts against anything else.
    */
   tick(dt: number): void {
-    if (!Number.isFinite(dt) || dt < 0) return
+    if (this.held || !Number.isFinite(dt) || dt < 0) return
+    // Speech keeps real time: clamped, it would fall behind after every long frame.
+    this.speech?.update(dt)
     dt = Math.min(dt, 0.1)
     this.clock += dt
-    this.tickSpeech(dt)
     if (this.interp.settling) {
       this.frame = this.interp.tick(dt * 1000)
       this.sync()
@@ -302,16 +346,27 @@ export class ActorModel {
     this.tickMood(dt)
     this.tickGestures(dt)
     this.tickBlink(dt)
+    this.tickSource(dt)
     this.runEngine(dt, false)
     this.flush()
   }
 
   // ------------------------------------------------------------- channels ---
 
+  private targetPosture(): Required<PostureSpec> {
+    return resolvePosture(this.frame.emotion, this.frame.intensity, this.spec.posture)
+  }
+
+  private writePosture(p: Required<PostureSpec>): void {
+    this.postureNow = p
+    const posture = posturePoses(p)
+    for (const l of Object.keys(posture) as LayerName[]) this.set(l, 'posture', posture[l]!)
+  }
+
   /** Everything that follows the frame alone. Runs on every frame change. */
   private sync(): void {
-    const posture = posturePoses(resolvePosture(this.frame.emotion, this.frame.intensity, this.spec.posture))
-    for (const l of Object.keys(posture) as LayerName[]) this.set(l, 'posture', posture[l]!)
+    // Under a performer, `tickSource` eases it in.
+    if (!this.source || this.reduced || !this.postureNow) this.writePosture(this.targetPosture())
     this.built.object.scale.x = this.frame.facing === 'left' ? -1 : 1
     const g = this.frame.gesture
     if (g && g !== this.lastGesture) this.playGesture(g)
@@ -363,6 +418,9 @@ export class ActorModel {
   private tickMood(dt: number): void {
     const speed = Math.max(0.3, this.frame.speed)
     const m = MOOD_POSES[this.frame.emotion]
+    // As in the SVG rig: a performer brings its own body motion, and a cycle that
+    // restarts with the emotion makes the whole character jump.
+    if (this.source) return this.set('mood', 'mood', {})
     // A change of emotion restarts the cycle, as a new CSS animation would.
     const key = `${this.frame.emotion}|${speed}`
     if (key !== this.moodKey) {
@@ -377,7 +435,8 @@ export class ActorModel {
 
   /** Start a one-shot gesture, planned exactly as the SVG rig plans it. */
   playGesture(g: Gesture, opts: PlayGestureOptions = {}): void {
-    const { onEnd } = opts
+    const onEnd = opts?.onEnd
+    if (this.disposed) return
     const plan = this.planFor(g)
     if (plan === null) return onEnd?.('skipped')
     if (plan.mode === 'blocked') {
@@ -389,10 +448,8 @@ export class ActorModel {
       this.clearGesture(g)
       return onEnd?.('skipped')
     }
-    const parts = plan.parts.flatMap((p) => {
-      const target = gestureTarget(p.layer)
-      return target ? [{ target, action: p.action }] : []
-    })
+    const driven = this.drivenGait()
+    const parts = resolveGesture3D(g, plan, this.spec, this.has, driven ? gaitDrivenLayers(driven) : undefined)
     if (!parts.length) {
       this.clearGesture(g)
       return onEnd?.('skipped')
@@ -400,13 +457,23 @@ export class ActorModel {
     // A restart cuts the run in flight short, the same as in the SVG rig.
     this.gestures = this.gestures.filter((a) => a.gesture !== g)
     this.endGone('interrupted')
-    for (const { target, action } of parts) {
+    for (const { target, action, extra } of parts) {
+      // An extra has no 2D counterpart, so it must not cut another gesture's
+      // real part short: the two renderers would then report different ends.
+      if (extra && this.gestures.some((a) => a.target === target && !a.extra)) continue
       this.gestures = this.gestures.filter((a) => a.target !== target)
-      this.gestures.push({ gesture: g, target, action, t: 0 })
+      this.gestures.push({ gesture: g, target, action, extra, t: 0 })
     }
+    this.dropOrphans()
     // ...and so does taking over every part of another gesture.
     this.endGone('interrupted')
     if (onEnd) this.ends.set(g, onEnd)
+  }
+
+  /** Extras go with their gesture's last main part. */
+  private dropOrphans(): void {
+    const alive = new Set(this.gestures.filter((a) => !a.extra).map((a) => a.gesture))
+    this.gestures = this.gestures.filter((a) => alive.has(a.gesture))
   }
 
   /** Report `how` to every `onEnd` whose gesture has no part left playing. */
@@ -445,6 +512,7 @@ export class ActorModel {
       this.set(a.target, 'gesture', sampleAction(a.action, a.t / a.action.dur))
       return true
     })
+    this.dropOrphans()
     for (const g of done) if (!this.gestures.some((a) => a.gesture === g)) this.clearGesture(g)
     this.endGone('done')
   }
@@ -460,9 +528,26 @@ export class ActorModel {
     return s.minGap + this.rand() * (s.maxGap - s.minGap)
   }
 
+  get paused(): boolean {
+    return this.held
+  }
+
+  /** Freeze the model: `tick` does nothing until {@link resume}. */
+  pause(): void {
+    if (this.held || this.disposed) return
+    this.held = true
+    this.speech?.hold()
+  }
+
+  resume(): void {
+    if (!this.held) return
+    this.held = false
+    this.speech?.release()
+  }
+
   /** One blink, held as long as the current emotion's lids are heavy. */
   blink(): void {
-    if (this.reduced) return
+    if (this.reduced || this.held) return
     this.shut = blinkStyle(this.frame.emotion).dur
   }
 
@@ -475,7 +560,8 @@ export class ActorModel {
         this.blink()
       }
     }
-    if (this.opts.blink) {
+    // An attached pose source keeps the blink's time; see PoseSource.
+    if (this.opts.blink && !this.source) {
       this.blinkIn -= dt
       if (this.blinkIn <= 0) {
         const s = blinkStyle(this.frame.emotion)
@@ -490,26 +576,18 @@ export class ActorModel {
     if (Math.abs(target - this.lid) < 1e-3) this.lid = target
   }
 
-  /** Speak a Persian string through its viseme sequence, on the model's clock. */
-  speak(text: string, perViseme = 85): void {
-    const seq = textToVisemes(text)
-    this.speech = { seq, i: 0, per: perViseme / 1000, left: 0 }
-    this.tickSpeech(0)
-  }
-
-  private tickSpeech(dt: number): void {
-    const s = this.speech
-    if (!s) return
-    s.left -= dt
-    while (s.left <= 0) {
-      if (s.i >= s.seq.length) {
-        this.speech = null
-        this.apply({ viseme: 'rest', mouthOpen: 0 })
-        return
-      }
-      this.apply({ viseme: s.seq[s.i++] as ActorFrame['viseme'], mouthOpen: 0 })
-      s.left += s.per
-    }
+  /** As `ActorRig.speak`, advanced by {@link tick} (or read from `audio`). */
+  speak(input: string | readonly VisemeCue[], options: number | SpeakOptions = {}): SpeechHandle {
+    if (this.disposed) return unspoken()
+    const [said, opts] = speakArgs(input, options)
+    const track = new SpeechTrack(said, opts, (viseme, mouthOpen) => this.apply({ viseme, mouthOpen }))
+    const previous = this.speech
+    this.speech = track
+    previous?.end('interrupted')
+    track.update(0)
+    // Spoken into a paused character: the first shape shows, then it waits.
+    if (this.held) track.hold()
+    return track
   }
 
   // ---------------------------------------------------------------- pose ---
@@ -558,6 +636,7 @@ export class ActorModel {
       this.lid = 0
       this.saccade = { x: 0, y: 0 }
     }
+    this.tickSource(0)
     this.runEngine(0, true)
     this.flush()
   }
@@ -568,8 +647,8 @@ export class ActorModel {
     const look = this.out?.look ?? { x: 0, y: 0 }
     const yaw = this.out?.yaw ?? { body: 0, head: 0 }
     const writePose = (node: THREE.Object3D, base: THREE.Vector3, p: Pose, rx = 0, ry = 0): void => {
-      node.position.set(base.x + (p.x ?? 0), base.y - (p.y ?? 0), base.z)
-      node.rotation.set(rx, ry + (p.rotY ?? 0) * D2R, -(p.rot ?? 0) * D2R, 'YXZ')
+      node.position.set(base.x + (p.x ?? 0), base.y - (p.y ?? 0), base.z + (p.z ?? 0))
+      node.rotation.set(rx + (p.rotX ?? 0) * D2R, ry + (p.rotY ?? 0) * D2R, -(p.rot ?? 0) * D2R, 'YXZ')
       const sx = p.sx ?? 1
       // Depth follows width: a squash that widens the body thickens it too,
       // which is what keeps the volume reading as constant from the side.
@@ -591,9 +670,12 @@ export class ActorModel {
     const shadow = this.built.shadow
     if (shadow) {
       const root = this.built.joints.get('root')!
-      shadow.position.x = root.node.position.x
-      // The shadow tightens as the body leaves the ground.
-      const lift = Math.max(0, root.node.position.y - root.base.y)
+      const body = this.built.joints.get('body')!
+      shadow.position.x = root.node.position.x + body.node.position.x
+      shadow.position.z = root.node.position.z + body.node.position.z
+      // The shadow tightens as the body leaves the ground, whichever of the two
+      // lifted it.
+      const lift = Math.max(0, root.node.position.y - root.base.y + body.node.position.y - body.base.y)
       const k = Math.max(0.6, 1 - lift / 60)
       const r = this.spec.body3d?.shadow ?? 50
       shadow.scale.set(r * k, r * 0.45 * k, 1)
@@ -604,6 +686,14 @@ export class ActorModel {
   private updateFace(): void {
     const face = this.built.face
     if (!face) return
+    this.updateFeatures()
+    // The emotion's own mouth, lids and marks go over the features just posed.
+    face.fx ??= new Expression3D(this.built, this.spec)
+    face.fx.update(this.frame, resolveEmotion(this.frame.emotion, this.opts.emotions), this.speech !== null && !this.speech.ended, this.lid > 0.5, this.source !== null)
+  }
+
+  private updateFeatures(): void {
+    const face = this.built.face!
     const e = resolveEmotion(this.frame.emotion, this.opts.emotions)
     const k = Math.max(0, Math.min(1, this.frame.intensity))
     const squint = e.squint * k
@@ -611,9 +701,8 @@ export class ActorModel {
     const bias = e.gaze
     const gx = clamp1(this.frame.gaze.x + (bias?.x ?? 0) * this.frame.intensity + this.saccade.x)
     const gy = clamp1(this.frame.gaze.y + (bias?.y ?? 0) * this.frame.intensity + this.saccade.y)
-    const open = 1 - this.lid * 0.92
     for (const eye of face.eyes) {
-      eye.node.scale.set(s, s * (1 - 0.5 * squint) * open, s)
+      eye.node.scale.set(s, s * (1 - 0.5 * squint), s)
       eye.iris.position.x = gx * eye.travel
       eye.iris.position.y = -gy * eye.travel
     }
@@ -658,10 +747,33 @@ export class ActorModel {
 
   /** Free the geometry and materials and detach the tree. */
   dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
     this.gestures = []
     this.ends.clear()
+    this.speech?.stop()
     this.speech = null
     this.contrib.clear()
+    this.postureNow = null
     this.built.dispose()
+  }
+
+  /** As `ActorRig.takeSpeech`: `dispose()` will not stop what is handed over. @internal */
+  takeSpeech(): SpeechTrack | null {
+    const speech = this.speech
+    this.speech = null
+    return speech
+  }
+
+  /**
+   * Hand over the `onEnd`s still waiting, for a renderer that is being replaced
+   * rather than destroyed.
+   *
+   * @internal
+   */
+  takePending(): ((how: GestureEnd) => void)[] {
+    const pending = [...this.ends.values()]
+    this.ends.clear()
+    return pending
   }
 }

@@ -25,25 +25,71 @@ const htmlPath = fileURLToPath(new URL('examples/studio.html', root))
 const distURL = pathToFileURL(fileURLToPath(new URL('dist/index.js', root))).href
 
 /**
+ * Stands in for `dist/three`: it records what the page sends the 3D view, which
+ * is what the tests are about. The real module is booted separately below.
+ */
+const threeStub = `data:text/javascript,${encodeURIComponent(`
+export class ThreeActor {
+  constructor(spec, opts) {
+    this.opts = opts
+    this.slug = spec.slug
+    this.frame = { character: spec.slug, emotion: 'neutral', intensity: 0.7, gaze: { x: 0, y: 0 }, browRaise: 0 }
+    this.calls = [['character', spec.slug]]
+    this.backend = 'webgl'
+    const scene = { rotation: { y: 0 } }
+    const model = {
+      reduced: false, object: { parent: scene }, finish() {}, tick() {},
+      setReducedMotion: (on) => { model.reduced = on; this.calls.push(['reduced', on]) },
+    }
+    this.actor = model
+    window.threeStub = this
+  }
+  mount() { return this }
+  apply(f) { Object.assign(this.frame, f); this.calls.push(['apply', f]) }
+  get goal() { return this.frame }
+  setPoseSource(source) { this.source = source }
+  refreshPose() {}
+  pause() { this.calls.push(['pause']) }
+  resume() { this.calls.push(['resume']) }
+  /** Run the performance layer's clock, as a renderer would. */
+  tick(dt) {
+    this.source?.tick(dt, {
+      spec: { slug: this.slug }, has: () => true, reduced: false, blink: true,
+      frame: { ...this.frame, locomotion: 'idle', gesture: null, viseme: 'rest' },
+    })
+  }
+  playGesture(g) { this.calls.push(['gesture', g]) }
+  speak(t) { this.calls.push(['speak', t]) }
+  setCharacter(spec) { this.slug = spec.slug; this.calls.push(['character', spec.slug]) }
+  destroy() { this.calls.push(['destroy']) }
+}
+`)}`
+
+/**
  * Boot the studio in jsdom and hand back its document.
  *
  * The page's own `<script type="module">` is extracted and imported as a data
  * URL, with only its import specifier rewritten — the code that runs is byte
  * for byte the code that ships in the example.
  */
-async function bootStudio() {
+async function bootStudio({ three = threeStub, search = '' } = {}) {
   const html = await readFile(htmlPath, 'utf8')
   const m = /<script type="module">([\s\S]*?)<\/script>/.exec(html)
   assert.ok(m, 'no module script in studio.html — the extraction below is measuring nothing')
   const src = m[1]
   assert.match(src, /from '\.\.\/dist\/index\.js'/, 'the studio no longer imports from ../dist')
 
-  const dom = new JSDOM(html.replace(m[0], ''), { pretendToBeVisual: false })
+  assert.match(src, /import\('\.\.\/dist\/three\/index\.js'\)/, 'the studio no longer loads ../dist/three')
+
+  const dom = new JSDOM(html.replace(m[0], ''),
+    { pretendToBeVisual: false, url: `http://localhost/examples/studio.html${search}` })
   const { window } = dom
   let now = 0
   let queue = []
-  window.requestAnimationFrame = (cb) => queue.push(cb)
-  window.cancelAnimationFrame = () => { queue = [] }
+  // Cancels one frame by id, as a browser does: the page runs more than one loop.
+  let frameId = 0
+  window.requestAnimationFrame = (cb) => { queue.push({ id: ++frameId, cb }); return frameId }
+  window.cancelAnimationFrame = (id) => { queue = queue.filter((f) => f.id !== id) }
   window.matchMedia = (q) => ({
     media: q, matches: false, onchange: null,
     addEventListener() {}, removeEventListener() {},
@@ -65,13 +111,16 @@ async function bootStudio() {
       const d = Math.min(16, left)
       now += d; left -= d
       const due = queue; queue = []
-      for (const cb of due) cb(now)
+      for (const f of due) f.cb(now)
     }
   }
 
-  const code = src.replace(/'\.\.\/dist\/index\.js'/, JSON.stringify(distURL))
+  const code = src
+    .replace(/'\.\.\/dist\/index\.js'/, JSON.stringify(distURL))
+    .replace(/'\.\.\/dist\/three\/index\.js'/, JSON.stringify(three))
   try {
     await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
+    await window.studio.ready
   } catch (err) {
     // The whole point of this file: say which line of the example broke.
     throw new Error(`the studio script threw while loading: ${err.message}`, { cause: err })
@@ -88,7 +137,7 @@ async function bootStudio() {
   // `globalThis.window` to undefined while a rig callback is still pending
   // means that callback throws with no test attached to it.
   const restore = () => {
-    window.studio?.rig?.destroy()
+    window.studio?.stop()
     window.close()
     for (const k of Object.keys(prev)) globalThis[k] = prev[k]
   }
@@ -122,6 +171,52 @@ test('every gesture in the library has a button and a clip, none hand-listed', a
   assert.ok(clips.some((v) => v.startsWith('loco:')), 'no gait cycle to scrub')
 })
 
+test('the studio offers every locomotion, as a button and every gait as a cycle', async () => {
+  const { LOCOMOTIONS } = await import('../dist/index.js')
+  assert.deepEqual([...$('loco').children].map((b) => b.dataset.v), [...LOCOMOTIONS])
+  const clips = [...$('clip').options].map((o) => o.value)
+  for (const l of LOCOMOTIONS.filter((l) => l !== 'idle')) {
+    assert.ok(clips.includes(`loco:${l}`), `${l} has no cycle to scrub`)
+  }
+})
+
+test('clicking a gesture describes that gesture, not the one selected before it', () => {
+  const click = (g) => $('actions').querySelector(`[data-g="${g}"]`)
+    .dispatchEvent(new studio.window.MouseEvent('click', { bubbles: true }))
+  for (const g of ['tilt', 'sneeze']) {
+    click(g)
+    assert.equal($('clip').value, `g:${g}`)
+    assert.ok([...$('phases').children].some((s) => s.textContent === g),
+      `the ribbon reads "${$('phases').textContent}" after clicking ${g}`)
+  }
+  // Those one-shots must not still be playing under the tests that follow.
+  studio.advance(3000)
+})
+
+test('stroking the character pets it, and the chosen emotion comes back afterwards', () => {
+  const host = $('host')
+  // jsdom has no layout: give the drawing its 200×200 art space as a box.
+  const proto = studio.window.Element.prototype
+  const real = proto.getBoundingClientRect
+  proto.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200 })
+  try {
+    for (let i = 0; i < 30; i++) {
+      host.dispatchEvent(new studio.window.MouseEvent('pointermove',
+        { bubbles: true, clientX: i % 2 ? 90 : 110, clientY: 75 }))
+      studio.advance(16)
+    }
+    assert.match($('petHint').textContent, /Petting the head/)
+    assert.match($('json').textContent, /"love"/)
+    assert.equal(studio.window.studio.frame.emotion, 'neutral', 'petting wrote into the studio frame')
+    host.dispatchEvent(new studio.window.MouseEvent('pointerleave'))
+    studio.advance(4000)
+    assert.match($('petHint').textContent, /Stroke the 2D character.*2D only/)
+    assert.match($('json').textContent, /"neutral"/)
+  } finally {
+    proto.getBoundingClientRect = real
+  }
+})
+
 test('a gesture that is refused mid-flight is shown as refused, not as an ordinary button', async () => {
   // The studio's job is to make the rig legible, and "not from here" is one of
   // the things the rig says. Which gestures those are is read from the library
@@ -139,7 +234,7 @@ test('a gesture that is refused mid-flight is shown as refused, not as an ordina
   const titles = new Map([...$('actions').querySelectorAll('button')].map((b) => [b.dataset.g, b.title]))
   const classes = new Map([...$('actions').querySelectorAll('button')].map((b) => [b.dataset.g, b.className]))
   for (const g of grounded) {
-    assert.match(titles.get(g), /ممکن نیست/, `${g} is refused while flying but the studio shows it as playable`)
+    assert.match(titles.get(g), /not possible/, `${g} is refused while flying but the studio shows it as playable`)
     // Three routings, three looks. This started as three opacities — 1, 0.8,
     // 0.45 — and in a browser the first two were indistinguishable, which is a
     // thing no test in this file can see. What is checkable is that the studio
@@ -148,7 +243,7 @@ test('a gesture that is refused mid-flight is shown as refused, not as an ordina
     assert.equal(classes.get(g), 'no', `${g} is refused but carries no marker class`)
   }
   const ok = GESTURE_NAMES.filter((g) => !grounded.includes(g))
-  for (const g of ok) assert.doesNotMatch(titles.get(g), /ممکن نیست/, `${g} was marked refused but is not`)
+  for (const g of ok) assert.doesNotMatch(titles.get(g), /not possible/, `${g} was marked refused but is not`)
 
   ;[...$('loco').children].find((b) => b.dataset.v === 'idle')
     .dispatchEvent(new studio.window.MouseEvent('click', { bubbles: true }))
@@ -244,14 +339,14 @@ test('changing character re-asks the rig how each gesture routes rather than reu
   assert.ok(other, 'only one character in the picker')
   assert.ok(changed, 'no character in the roster routes its gestures differently — is buildActions running at all?')
 
-  // چرخی has neither arm layer nor head layer (سیمرغ, the previous example
+  // Charkhi has neither arm layer nor head layer (Simorgh, the previous example
   // here, is layer-rig converted as of v1.3.0 and no longer fits), so every
   // limb/head gesture falls back to its whole body. That is the case the
   // marker class exists for.
   studio.document.querySelector('[data-slug="charkhi"]')
     .dispatchEvent(new studio.window.MouseEvent('click', { bubbles: true }))
   const fb = [...$('actions').querySelectorAll('button.fb')].map((b) => b.dataset.g)
-  assert.ok(fb.length > 0, 'چرخی falls back on nothing — either the roster or the marker changed')
+  assert.ok(fb.length > 0, 'Charkhi falls back on nothing — either the roster or the marker changed')
 })
 
 test('the studio never hides a gesture it cannot fit', () => {
@@ -263,4 +358,181 @@ test('the studio never hides a gesture it cannot fit', () => {
   const buttons = $('actions').querySelectorAll('button')
   assert.equal(buttons.length, $('clip').querySelectorAll('option[value^="g:"]').length,
     'the button list and the clip list disagree about how many gestures there are')
+})
+
+// ── the two views ───────────────────────────────────────────────────────────
+
+const fire = (el, type, init = {}) =>
+  el.dispatchEvent(new studio.window.MouseEvent(type, { bubbles: true, ...init }))
+const sent = (kind) => studio.window.threeStub.calls.filter((c) => c[0] === kind).map((c) => c[1])
+
+test('frames, gestures, speech and character changes all reach the 3D view too', () => {
+  studio.window.threeStub.calls.length = 0
+  fire(studio.document.querySelector('[data-slug="ava"]'), 'click')
+  assert.deepEqual(sent('character'), ['ava'])
+  assert.equal(studio.window.location.search, '?c=ava')
+
+  $('yaw').value = '0.5'
+  $('yaw').dispatchEvent(new studio.window.Event('input'))
+  assert.equal(sent('apply').at(-1).yaw, 0.5)
+
+  fire($('actions').querySelector('[data-g="jump"]'), 'click')
+  // The performance layer steps out of the way first, on the renderer's clock.
+  studio.window.threeStub.tick(0.2)
+  assert.deepEqual(sent('gesture'), ['jump'])
+
+  $('say').value = 'mama'
+  fire($('sayBtn'), 'click')
+  assert.deepEqual(sent('speak'), ['mama'])
+
+  fire([...$('loco').children].find((b) => b.dataset.v === 'walk'), 'click')
+  assert.equal(sent('apply').at(-1).locomotion, 'walk')
+})
+
+test('frame-by-frame stands the 3D view still and says so, then hands the gait back', () => {
+  $('clip').value = 'loco:walk'
+  $('clip').dispatchEvent(new studio.window.Event('change'))
+  studio.window.threeStub.calls.length = 0
+  fire($('scrubOn'), 'click')
+  assert.equal($('note3d').hidden, false)
+  assert.deepEqual(sent('reduced'), [true])
+  assert.ok(sent('apply').length > 0 && sent('apply').every((f) => f.locomotion === 'idle'),
+    'the 3D view was left walking while the 2D one is held')
+
+  fire($('scrubOn'), 'click')
+  assert.equal($('note3d').hidden, true)
+  assert.deepEqual(sent('reduced'), [true, false])
+  assert.equal(sent('apply').at(-1).locomotion, 'walk')
+  fire([...$('loco').children].find((b) => b.dataset.v === 'idle'), 'click')
+})
+
+test('dragging the 3D view orbits without moving the eyes; hovering it does', () => {
+  const view = $('host3d')
+  const scene = studio.window.threeStub.actor.object.parent
+  const proto = studio.window.Element.prototype
+  const real = proto.getBoundingClientRect
+  proto.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200 })
+  try {
+    const gaze = () => studio.window.studio.frame.gaze.x
+    fire(view, 'pointermove', { clientX: 150, clientY: 80 })
+    assert.equal(gaze(), 0.5)
+    fire(view, 'pointerdown', { clientX: 150, buttons: 1 })
+    fire(view, 'pointermove', { clientX: 190, clientY: 80, buttons: 1 })
+    fire(view, 'pointerup', { clientX: 190 })
+    assert.equal(gaze(), 0.5, 'orbiting changed the gaze')
+    assert.ok(Math.abs(scene.rotation.y - 0.4) < 1e-9)
+    fire($('resetView'), 'click')
+    assert.equal(scene.rotation.y, 0)
+  } finally {
+    proto.getBoundingClientRect = real
+  }
+})
+
+const stateButton = (name) => $('states').querySelector(`[data-s="${name}"]`)
+const pressed = () => [...$('states').children].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.s)
+
+test('a state button drives both views and shows which one is on', () => {
+  studio.window.threeStub.calls.length = 0
+  fire(stateButton('thinking'), 'click')
+  assert.deepEqual(pressed(), ['thinking'])
+  assert.match($('perfStatus').textContent, /State: thinking/)
+  const face = studio.window.threeStub.frame
+  assert.notEqual(face.emotion, 'neutral', 'the 3D view did not get the state face')
+  assert.equal(studio.window.studio.rig.goal.emotion, face.emotion, 'the two views show different faces')
+  assert.equal(studio.window.studio.frame.emotion, 'neutral', 'the state wrote into the studio frame')
+
+  // A control that sends the whole frame must not wipe the state's face.
+  $('yaw').value = '0.2'
+  $('yaw').dispatchEvent(new studio.window.Event('input'))
+  assert.equal(studio.window.studio.rig.goal.emotion, face.emotion)
+  assert.equal(sent('apply').at(-1).yaw, 0.2)
+  assert.equal(sent('apply').at(-1).emotion, undefined)
+})
+
+test('choosing a face by hand ends the state', () => {
+  $('emotion').value = 'happy'
+  $('emotion').dispatchEvent(new studio.window.Event('change'))
+  assert.deepEqual(pressed(), ['idle'])
+  assert.equal(studio.window.studio.rig.goal.emotion, 'happy')
+  assert.equal(studio.window.threeStub.frame.emotion, 'happy')
+  $('emotion').value = 'neutral'
+  $('emotion').dispatchEvent(new studio.window.Event('change'))
+})
+
+test('reactions report how they ended, and pause holds both views', () => {
+  studio.window.threeStub.calls.length = 0
+  const react = (label) => fire([...$('reactions').children].find((b) => b.textContent === label), 'click')
+  react('Correct: big')
+  assert.match($('perfStatus').textContent, /Correct: big": playing/)
+  react('Try again')
+  react('Correct: big')
+  assert.match($('perfStatus').textContent, /Correct: big": /)
+
+  fire($('pause'), 'click')
+  assert.match($('pause').textContent, /Resume/)
+  assert.match($('perfStatus').textContent, /Paused/)
+  assert.ok(studio.window.threeStub.calls.some((c) => c[0] === 'pause'))
+  fire($('pause'), 'click')
+  assert.match($('pause').textContent, /Pause/)
+  assert.ok(studio.window.threeStub.calls.some((c) => c[0] === 'resume'))
+})
+
+test('frame-by-frame switches the performance off and back on', () => {
+  fire(stateButton('waiting'), 'click')
+  fire($('scrubOn'), 'click')
+  assert.deepEqual(pressed(), ['idle'])
+  assert.match($('perfStatus').textContent, /performance is off/)
+  assert.equal(studio.window.threeStub.source, null)
+  fire($('scrubOn'), 'click')
+  assert.ok(studio.window.threeStub.source, 'the performance layer did not come back')
+})
+
+test('stop() takes the 3D renderer down with the rest', () => {
+  const stub = studio.window.threeStub
+  studio.window.studio.stop()
+  assert.deepEqual(stub.calls.at(-1), ['destroy'])
+})
+
+test('with no WebGL the real module falls back to SVG, and the view says so', async () => {
+  const real = pathToFileURL(fileURLToPath(new URL('dist/three/index.js', root))).href
+  const page = await bootStudio({ three: real, search: '?c=charkhi' })
+  try {
+    const at = (id) => page.document.getElementById(id)
+    assert.ok(at('host').querySelector('svg'), 'no 2D rig')
+    assert.ok(at('host3d').querySelector('svg'), 'no fallback rig in the 3D view')
+    assert.match(at('label3d').textContent, /SVG fallback/)
+    assert.equal(at('resetView').hidden, true)
+    assert.equal(at('picker').querySelector('.is-selected').dataset.slug, 'charkhi')
+  } finally {
+    page.restore()
+  }
+})
+
+test('if three cannot be loaded, the 2D studio boots and the 3D view explains', async () => {
+  const warn = console.warn
+  console.warn = () => {}
+  const page = await bootStudio({ three: 'data:text/javascript,throw new Error("no three")' })
+  try {
+    const at = (id) => page.document.getElementById(id)
+    assert.ok(at('host').querySelector('svg'), 'the 2D studio did not boot')
+    assert.match(at('msg3d').textContent, /3D is unavailable/)
+    assert.equal(at('msg3d').hidden, false)
+  } finally {
+    page.restore()
+    console.warn = warn
+  }
+})
+
+test('?reduced=1 and ?seed reach the page', async () => {
+  // A different specifier, or the module cache hands back the page already run.
+  const page = await bootStudio({ three: `${threeStub}%3B`, search: '?reduced=1' })
+  try {
+    const at = (id) => page.document.getElementById(id)
+    assert.equal(at('reduced').checked, true)
+    assert.equal(page.window.threeStub.opts.reducedMotion, true)
+    assert.match(at('perfStatus').textContent, /Reduced motion/)
+    assert.equal(at('seed').value, '1')
+  } finally {
+    page.restore()
+  }
 })

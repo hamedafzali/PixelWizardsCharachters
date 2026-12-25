@@ -2,8 +2,80 @@
 
 ## Unreleased
 
+**New entry points**
+
+- `pixel-wizards-charachters/core` (the SVG rig) and `/three/core`
+  (`ThreeActor`, `ActorModel`) come without the roster, and
+  `pixel-wizards-charachters/characters` has each character by name, so an app
+  can ship only the ones it uses. `/core` and `/characters` are used together;
+  `.`, `./react` and `./three` still register all ten.
+- `registerCharacters(...specs)` lets `apply({ character })` switch to your own
+  specs by `slug`, as it does to the built-in ones.
+
+**Performance layer**
+
+- `Performer`, over `ActorRig`, `ThreeActor` or `ActorModel`: looping states
+  (`listening`, `thinking`, `speaking`, `waiting`, `sleeping`), reactions
+  (`correct` in three sizes and `tryAgain`) with a one-place queue and an
+  `onEnd` of `'done'`, `'interrupted'` or `'dropped'`, seeded idle movements and
+  dozing, and still poses under reduced motion. See
+  [Performing](README.md#performing-states-and-reactions).
+- `pause()` and `resume()` on the performer and on `ActorRig`, `ThreeActor` and
+  `ActorModel`. They do not pause your app's audio. Destroying an actor does not
+  destroy its performer.
+- `setPoseSource()` and `refreshPose()` on the three renderers, for a
+  performance layer of your own (`PoseSource`).
+
+**Speech**
+
+- `speak()` on `ActorRig`, `ThreeActor` and `ActorModel` returns a
+  `SpeechHandle` (`stop()`, and `done`, which resolves `'done'`, `'stopped'` or
+  `'interrupted'`). `useActor().speak` returns it too, or `undefined` before
+  mount.
+- The second argument can be `SpeakOptions`: `audio` (a media element, or
+  `{ context, startTime }` for Web Audio), `perViseme`, `duration` and `onEnd`.
+  The mouth follows the clock's current time instead of a chain of timers, so
+  it cannot drift. A number there is still `perViseme`.
+- `speak()` also takes timed `VisemeCue`s, made from speech services by
+  `cuesFromWords`, `cuesFromCharacters`, `cuesFromAzure` and `cuesFromPolly`.
+  New types `VisemeCue`, `MediaClock`, `ContextClock`, `SpeakOptions`,
+  `SpeechHandle`, `SpeechEnd` and `WordTiming`.
+- Speech cut off when a `ThreeActor` changes renderer (a lost or restored
+  WebGL context, a second `mount()`) ends as `'interrupted'`, after the new
+  renderer is in place, so a chained line is heard.
+- A destroyed actor, or a `ThreeActor` not yet mounted, speaks nothing: `onEnd`
+  is not called and `done` resolves `'stopped'` on a later task.
+
+**Faces**
+
+- **Every emotion now has its own face, and characters look different.** Mouth
+  shapes follow the emotion, speaking or not; eyes can be joyful, contented,
+  winking, hearts, stars, wide, heavy or lowered; and there are marks (tear,
+  question mark, zzz, sparkles, blush, dots, cheer bursts). `sad` no longer
+  smiles. See [Faces](README.md#faces). New `EmotionSpec` fields `eyes` and
+  `mark`. **Screenshot and markup snapshots change.**
+- Brows are redrawn, thicker, in 2D and 3D; the eye ring is darker; and some
+  characters' shading and posture are adjusted so that heads, ears and tails
+  stay in the frame.
+
+**3D after a lost WebGL context**
+
+- A context the browser takes and later restores no longer ends 3D for good:
+  `ThreeActor` shows the SVG rig meanwhile (with `fallback: false` it keeps its
+  blank canvas) and returns to 3D on the current frame. `onFallback` is called
+  at each loss, with either setting, not only from `mount`.
+- A numeric string is accepted as `size` again (`'200'`).
+
 **Changed**
 
+- **Display strings are now English.** The roster's `name` values are `Roozi`,
+  `Ava`, `Pashmak`, `Laki`, `Tondpa`, `Boomi`, `Khersi`, `Simorgh`, `Charkhi`
+  and `Robo`; `role` is `Words`, `Conversation`, `Stories`, `Review`, `Games`,
+  `Letters`, `Math`, `Guide`, `Roads` and `Questions`; and `EMOTION_LABELS` and
+  the `VISEMES` labels are English. Slugs, emotion and viseme ids and the API
+  are unchanged. **If you showed the Persian names, roles or labels to users,
+  keep your own copies of them, keyed by slug or id.** The studio example and
+  the documentation are English too.
 - **A gesture in the frame starts when the driver's value changes (PW-05).**
   The gesture channel clears itself when a gesture ends, and a new gesture
   started whenever the channel changed. So a driver that kept
@@ -37,6 +109,27 @@
 
 **Added**
 
+- **Examples cover more of the library.** The studio offers every locomotion
+  (`roll` was missing), lets you pet the character (`PetDriver`), and shows the
+  clicked gesture's timeline rather than the previous one. It also drives the
+  performance states, reactions and pause in both views, keeps them side by side
+  on narrow screens, and has a favicon.
+- **One demo page for 2D and 3D.** The 3D preview (`examples/three.html`) is
+  now part of `examples/studio.html`: every control drives both views, the 3D
+  one orbits by dragging (with "Reset view"), and `?c=<slug>` still opens on a
+  character. Without `three` or WebGL the 2D studio carries on. Frame-by-frame
+  is 2D only. `npm run demo:3d` is now an alias of `npm run demo`.
+- **English lip-sync.** `textToVisemes`, and so `speak()`, now reads Latin
+  letters, ignoring case: `a e i` → `aa`, `o u w` → `u`, `m b p` → `mbp`,
+  `f v` → `rest`, other letters → `l`. `PMAP` carries the new lowercase keys.
+  It is an approximate map of written letters, not of sounds. Persian output is
+  unchanged; Latin letters inside Persian text, previously skipped, now move
+  the mouth.
+- **Twelve gestures:** `cheer`, `highfive`, `hug`, `stretch`, `bow`, `dance`,
+  `wiggle`, `giggle`, `peek`, `stomp`, `tilt` and `sneeze`, on every character
+  and in both renderers. `dance`, `peek` and `stomp` need footing (`idle` or
+  `walk`). Laki does `cheer`, `highfive`, `stretch` and `sneeze` with its whole
+  body. If you switch exhaustively over `Gesture`, add the new names.
 - `playGesture(g, { onEnd })` on `ActorRig`, `ActorModel` and `ThreeActor`.
   `onEnd` is called once with `'done'`, `'blocked'`, `'skipped'` or
   `'interrupted'`. New types `GestureEnd` and `PlayGestureOptions`.
@@ -57,12 +150,34 @@
 
 **Fixes**
 
+- `playGesture()` on a destroyed `ThreeActor` or `ActorModel` calls nothing, as
+  on a destroyed `ActorRig`. `destroy()` inside a callback while a
+  `ThreeActor` changes renderer no longer throws.
 - Restarting a gesture while it played no longer stops the restart early. The
   first run's end timer used to clear the animation partway through the
   second.
 - A frame applied before `mount()` now shows on mount. Its posture used to
   stick to the body group for good, and its brows, squint and mood waited for
   the next change.
+- An `undefined` or `null` channel value no longer throws or breaks the rig, in
+  2D, 3D or React. `speak()` with something that is not text does nothing, and
+  a `size` that is not a positive number uses the default.
+- `onEnd` now reports `'done'` in real browsers. Chrome rewrites the inline
+  `animation` value, so every finished gesture used to report `'interrupted'`
+  and keep its animation.
+- A gesture carries on where it was through an emotion or facing change.
+- A destroyed rig starts no timer or animation frame, and a second `mount()`
+  leaves nothing from the first behind, in `ActorRig` and `ThreeActor`.
+- **3D actors no longer go blank when the browser runs out of WebGL
+  contexts.** `destroy()` releases the context. An actor that loses its context
+  falls back to SVG and calls `onFallback`.
+- The React `<CharacterPicker>` can be used from the keyboard, and both pickers
+  also take Home and End. New `label` option and prop for the group's name.
+- Static markup can have unique ids: `renderActorSVG(..., { idSuffix })`, and
+  `characterRoster` takes `idSuffix`. `<CharacterActor>` and both pickers set
+  it themselves.
+- A mounted rig and the vanilla picker work under `style-src 'self'`. See
+  [Strict CSP](README.md#strict-csp) for what does not.
 
 ## 1.7.1
 
@@ -101,7 +216,7 @@
   character stays. A custom spec that is not in `CHARACTERS` is still switched
   to with `setCharacter`.
 - **Gestures play while rolling (PW-02).** All ten were refused during `roll`,
-  the only gait of چرخی and ربو. `roll` now follows the `fly` rule: everything
+  the only gait of Charkhi and Robo. `roll` now follows the `fly` rule: everything
   plays except `jump`, `bounce` and `clap`, which need footing.
 - **Bad numbers are reported instead of zeroed (PW-09).** `intensity: 'high'`,
   `mouthOpen: NaN` or `gaze: 'left'` used to become 0 silently, so the
@@ -156,8 +271,8 @@ dependency, and the core package still has no runtime dependencies.
   parts per layer, in the SVG's art space and around the SVG's pivots. All
   ten characters have one, and a test checks that each mirrors its 2D layers,
   pivots and face. A layer can also set `depth` (the skin solid's
-  half-thickness, for a part deeper than its outline suggests, like لاکی's
-  shell) and `back` (art painted on its sides and back only, like آوا's hair
+  half-thickness, for a part deeper than its outline suggests, like Laki's
+  shell) and `back` (art painted on its sides and back only, like Ava's hair
   behind her face).
 - `yaw` and gaze turn the body and head for real. The motion engine now
   reports its attention and depth spring state (`MotionOutput.look`, `.yaw`),
@@ -176,7 +291,7 @@ dependency, and the core package still has no runtime dependencies.
   The face rig is restyled to match the drawing: flat
   colours, the iris clipped to the eye white with a stencil, the 2D lid, shade
   and ring, and arched brows. A character whose 2D mouth is a beak
-  (بومی, سیمرغ) gets a 3D beak: two mandibles, the lower one opening as far
+  (Boomi, Simorgh) gets a 3D beak: two mandibles, the lower one opening as far
   as the 2D lens opens for each viseme, with the tongue when the 2D shows it.
   `ThreeActor` applies it by default, and keeps the model hidden until the
   skin is on, so the bare primitives never flash up first
@@ -213,10 +328,10 @@ When the character is at rest the engine adds nothing, so existing frames
 render as before. Reduced motion, `finish()`, `pinGaitPhase()` and
 `scrubGesture()` all land the springs at once.
 
-- چرخی's antennae have a measured lag cap of 10° (the 28° default clips the
+- Charkhi's antennae have a measured lag cap of 10° (the 28° default clips the
   roof), and its roll lean is 2.
 - `attention.rise` defaults to 0, because a head that lifts with the gaze was
-  measured to open the تندپا/خرسی neck seams and bury لاکی's mouth.
+  measured to open the Tondpa/Khersi neck seams and bury Laki's mouth.
 - Gradient ids are now namespaced per rig, so two copies of a character on one
   page no longer share `<defs>`.
 - The studio has a yaw slider.
@@ -236,7 +351,7 @@ the import failed to typecheck even though the bundler loaded it fine. A
 
 ## 1.4.0
 
-**New character: ربو (`robo`)**, a small helper robot and the first member of
+**New character: Robo (`robo`)**, a small helper robot and the first member of
 a new "robots" category. A boxy head with a glass face screen sits on a drawn
 neck, so it has a real `head` layer pivoted at `[100, 102]`, the head box's
 bottom edge. Arms are `farArm`/`nearArm` pivoted on the drawn shoulder bolts
@@ -248,18 +363,18 @@ antennas reuse `earL`/`earR`, rooted on the flat top edge of the head
 
 ## 1.3.1
 
-**`role` reconciled with KoodakBook's actual module hosting.** پشمک
-`صداها`→`قصه‌ها`, لاکی `شمارش`→`مرور`, تندپا `رنگ‌ها`→`بازی‌ها`, خرسی
-`احساس‌ها`→`ریاضی`. `role` is descriptive metadata with no consumer in the
+**`role` reconciled with KoodakBook's actual module hosting.** Pashmak
+`Sounds`→`Stories`, Laki `Counting`→`Review`, Tondpa `Colours`→`Games`, Khersi
+`Emotions`→`Math`. `role` is descriptive metadata with no consumer in the
 library itself and, per a repo grep, none in KoodakBook either — the app's
 `kit.tsx` module assignment is the fact that actually matters, so `role` now
-just states it instead of disagreeing with it. چرخی's `جاده‌ها` is unchanged;
+just states it instead of disagreeing with it. Charkhi's `Roads` is unchanged;
 see the docstring above `CHARACTERS` for why it stays unmapped in `kit.tsx`
 on purpose.
 
 ## 1.3.0
 
-**سیمرغ is layer-rig converted** — the last unlayered character, and the
+**Simorgh is layer-rig converted** — the last unlayered character, and the
 roster's only remaining CSS-fallback flier. Wings map to `farArm`/`nearArm`
 (`bmB`-style pivot at the shoulder line, `cy=132`, measured off the art rather
 than the old hardcoded `.wingL`/`.wingR` 50px/150px rule); the three crest
@@ -268,38 +383,38 @@ three of them and not a mirrored pair; the five tail feathers become their own
 `tail` layer, pivoted at `[100, 132]` — not the visual centroid of the fan
 (`≈[100, 158]`), which sits inside `pet.test.mjs`'s 40-unit minimum-separation
 floor from the torso pivot, but level with the wings, reading the tail as
-rooted at the same shoulder line. `gaits: ['fly']` is now declared, so سیمرغ is
-phase-driven like بومی instead of running the legacy `caFly` CSS keyframe; it
+rooted at the same shoulder line. `gaits: ['fly']` is now declared, so Simorgh is
+phase-driven like Boomi instead of running the legacy `caFly` CSS keyframe; it
 still has no `farLeg`/`nearLeg`, so `walk` is unchanged and still CSS-fallback.
 
-One real visual change, same as بومی's conversion: `LAYER_ORDER` paints
+One real visual change, same as Boomi's conversion: `LAYER_ORDER` paints
 `nearArm` after `torso`, so the right wing moves from behind the body to in
 front of it.
 
 **A side effect worth knowing about:** `pet.ts`'s `petZones()` reads `back` off
-`torso.origin` and `tail` off `tail.origin`, so سیمرغ — previously head-only,
+`torso.origin` and `tail` off `tail.origin`, so Simorgh — previously head-only,
 the roster's one "no layers at all" case for petting — now exposes all three
-pet zones (`head`, `back`, `tail`). بومی is now the roster's example of the
-partial case (a torso/back zone, no tail zone) that the old سیمرغ-based test
+pet zones (`head`, `back`, `tail`). Boomi is now the roster's example of the
+partial case (a torso/back zone, no tail zone) that the old Simorgh-based test
 covered.
 
 `gestureRouting.simorgh.*` moves from `fallback:missing-layer` to native layers
 for every gesture (`wave`/`point` → `lyr-nearArm`, `nod`/`shake`/`nuzzle` →
 `lyr-head`, `shrug`/`clap` → both arms) — see `tools/baselines/geometry.json`.
 No `gestureFallback` was added: the crest feathers move rigidly with the head
-layer they're painted inside, so there is no لاکی-style shell-clip risk to opt
+layer they're painted inside, so there is no Laki-style shell-clip risk to opt
 around.
 
-Six tests that used سیمرغ as the canonical example of an unlayered/CSS-fallback
+Six tests that used Simorgh as the canonical example of an unlayered/CSS-fallback
 character were retargeted to the character that is now the real example of
-each case (چرخی for "no arm and no head layer at all", بومی for "a torso zone
+each case (Charkhi for "no arm and no head layer at all", Boomi for "a torso zone
 with no tail zone") rather than deleted, so each behaviour keeps a real,
 passing exerciser. `npm run baseline -- --write` accepted 12 additive changes
 (5 new pivots, 7 gesture-routing entries); nothing else moved.
 
 ## 1.2.0
 
-**نوازش — petting, as a rig capability.** New `PetDriver` (`src/pet.ts`) plus
+**Petting, as a rig capability.** New `PetDriver` (`src/pet.ts`) plus
 one new `Gesture`, `nuzzle`. A tap is a discrete event and needs no driver;
 petting is a *sustained* input whose meaning is carried by where the hand is,
 how long it stays and how far it has travelled. That accumulation is state, and
@@ -319,10 +434,10 @@ in the app.
 they cannot drift from the drawing the way a hand-copied coordinate would. The
 `head` *layer* origin is the neck pivot, several units below the face, so using
 it would have put the head zone on the throat — `eyes` is the measurement that
-means "face". A character with no layers (سیمرغ) gets its head zone only, which
+means "face". A character with no layers (Simorgh) gets its head zone only, which
 is the honest answer: without layers there is no measured hip or tail to point
 at. The one authored number is `PET_REACH` (54), a design parameter rather than
-a measurement. Zones overlap at that radius — چرخی's head and back centres are
+a measurement. Zones overlap at that radius — Charkhi's head and back centres are
 44 apart — so `zoneAt` resolves by nearest centre, and the test guards a
 minimum *separation* rather than a non-overlap that was never true.
 
@@ -336,8 +451,8 @@ registers nothing and a flung swipe does not fill the bar.
 `excited` once past the delight threshold, which is how a child actually plays
 with a pet. Ears and tail come free from the existing `POSTURES` map.
 
-**لاکی opts out of `nuzzle`,** joining `nod`, and for the same measured reason:
-the suite reported -0.10 mouth clearance at t=0.421, so a nuzzling لاکی presses
+**Laki opts out of `nuzzle`,** joining `nod`, and for the same measured reason:
+the suite reported -0.10 mouth clearance at t=0.421, so a nuzzling Laki presses
 its mouth into its own shell rim. It leans its whole shell into the hand
 instead, which is also the better read for a tortoise. Caught by the existing
 `rig-cache` guard, not by inspection.
@@ -357,13 +472,13 @@ shape changes.
 
 ## 1.1.0
 
-**A `roll` gait for چرخی.** New `GaitName` value `'roll'` and matching
+**A `roll` gait for Charkhi.** New `GaitName` value `'roll'` and matching
 `LOCOMOTIONS` entry, phase-driven like `walk`/`fly` through the same
-`Gait`/`PhaseKey` table (`GAITS.roll`, `ROLL_PHASES`). چرخی is the only
+`Gait`/`PhaseKey` table (`GAITS.roll`, `ROLL_PHASES`). Charkhi is the only
 character to declare it (`gaits: ['roll']`).
 
 This is a suspension bob — `root`/`torso` rocking as the chassis rolls — not
-the wheels spinning. `0.8.0`'s entry below answered "does چرخی need its own
+the wheels spinning. `0.8.0`'s entry below answered "does Charkhi need its own
 `ActorFrame` field for wheel-spin" with "no, that's a locomotion-table
 question," and left it there; this is that locomotion-table question,
 answered for the chassis half only. The wheels stay exactly what they were:
@@ -444,7 +559,7 @@ browser saw nothing. Both now sample the pose directly and write it to
 `RigOptions.reducedMotion?: boolean | 'auto'` forces the rig independently
 of the OS query.
 
-**چرخی and the roster taxonomy.** The roster's first vehicle and first
+**Charkhi and the roster taxonomy.** The roster's first vehicle and first
 addition since the original eight, introducing a new collision class (a
 feature pinned at its own root, which can only clip inward toward its
 parent rather than pull free of it) and confirming — for this character's
@@ -458,11 +573,11 @@ page links back to source; two broken relative README links fixed;
 
 ## 0.8.0
 
-**New character**: چرخی, the roster's first entry since the original eight
+**New character**: Charkhi, the roster's first entry since the original eight
 and its first vehicle — a new "vehicles with faces" category alongside
-animals, the one fantasy creature (سیمرغ) and the one human kid (آوا). It has
+animals, the one fantasy creature (Simorgh) and the one human kid (Ava). It has
 no `head` layer (one continuous moulded body, the mechanical reading of
-بومی's headless rule), no leg or arm layers (its wheels are static art, not a
+Boomi's headless rule), no leg or arm layers (its wheels are static art, not a
 joint — `walk`'s oscillating swing table is the wrong motion for something
 that should spin), and `gaits: []`. Its twin roof antennas reuse the
 `earL`/`earR` slots, pivoting at literal on-curve vertices of the torso's own
@@ -471,9 +586,9 @@ path data rather than a computed chord-midpoint — see "Roster categories" and
 `CONTRIBUTING.md`.
 
 That second addition is a new collision class, not just a new character.
-آوا's and خرسی's ear/pigtail guards protect against a feature *pulling free*
+Ava's and Khersi's ear/pigtail guards protect against a feature *pulling free*
 of its parent, because their pivot sits outside the parent's own silhouette.
-چرخی's antennas are pinned at their own root and cannot detach by
+Charkhi's antennas are pinned at their own root and cannot detach by
 construction — the only failure they can have is the opposite one, the
 stalk's curve swinging back far enough to dip *under* the roofline it grows
 from. That needed its own probe (`charkhiRoofY`, `charkhiAntennaClip`,
@@ -484,11 +599,11 @@ swept across the full emotion × intensity grid to a worst-case clearance of
 bisection rather than guessed, and a mutation (`M47`) that regresses the
 guard's own degenerate-sampling floor to confirm the check actually bites.
 
-چرخی also answered a category-level question raised when the roster taxonomy
+Charkhi also answered a category-level question raised when the roster taxonomy
 was first proposed: whether a vehicle needs its own `ActorFrame` field for
 headlight-blink or wheel-spin. For this character, no — a headlight reads as
 an `eyes` slot at this art scale, and wheel-spin is a locomotion-table
-question rather than a frame field. That is scoped to what چرخی's own feature
+question rather than a frame field. That is scoped to what Charkhi's own feature
 set actually needed, not a closed claim about every future vehicle; see
 "Roster categories" in `CONTRIBUTING.md` for the caveat.
 
@@ -496,7 +611,7 @@ set actually needed, not a closed claim about every future vehicle; see
 
 Reduced motion, made actually reduced. Two features that scrub or hold a frame
 via a paused CSS animation — `scrubGesture()`, and `pinGaitPhase()`'s
-CSS-fallback branch for unlayered characters like سیمرغ — were silently
+CSS-fallback branch for unlayered characters like Simorgh — were silently
 defeated under `prefers-reduced-motion`: `RIG_CSS`'s
 `animation:none!important` cannot distinguish a deliberately paused hold from
 a running animation, so it killed both, and a reviewer on a reduced-motion
@@ -557,7 +672,7 @@ crosses that boundary), not a defect fix — the one genuine defect, `rest` and
 independently and is what stayed pinned through every candidate table this
 reduction considered. See the doc comment on `VISEMES` in `src/visemes.ts`
 for the full measurement, including the one deliberately non-greedy call
-(`س` merges into `l`, not the geometrically closer `rest`, because routing a
+(the letter *sin*, `s`, merges into `l`, not the geometrically closer `rest`, because routing a
 real consonant into the silence shape is the exact problem being fixed).
 
 Also fixed: `tools/lib/speech.mjs`'s `mouthShape()` never parsed beak markup
@@ -661,9 +776,9 @@ frames always says "something changed" and never says what.
 Two gaps existed that no threshold test could see, because both stayed inside
 their margins while being wrong:
 
-- The seam probe ignored the squash channels. Dropping them moved لاکی's mouth
+- The seam probe ignored the squash channels. Dropping them moved Laki's mouth
   by less than half a unit against a one-unit floor.
-- Every لاکی measurement sat within 0.2 units of the shell apex, where the rim
+- Every Laki measurement sat within 0.2 units of the shell apex, where the rim
   genuinely is `y=76` — so a probe returning a flat 76 passed everything. The
   rim is now solved from the shipped shell path and compared at 40 samples per
   segment.
@@ -726,15 +841,15 @@ Availability is two independent axes, kept apart deliberately:
 
 `planGesture()` answers "what would happen if I asked for this now" without
 playing it. New `CharacterSpec.gestureFallback` lets a character send a gesture
-to its whole body despite having the limb — لاکی's nod would otherwise put its
+to its whole body despite having the limb — Laki's nod would otherwise put its
 mouth under the shell rim. Declared rather than inferred, for the same reason
 `gaits` is; a test re-derives the list from the shipped keyframes and fails if
 it drifts in either direction.
 
-### Emotions: گیج, مغرور, خجالتی
+### Emotions: confused, proud, shy
 
 `confused`, `proud` and `shy`, each with its own brow shape, gaze bias, blink
-style and posture. گیج is the only asymmetric brow on the roster, which is what
+style and posture. Confused is the only asymmetric brow on the roster, which is what
 makes it read as confusion rather than surprise.
 
 Distinctness is verified against the shipped roster's **own** minimum pair
@@ -742,9 +857,9 @@ separation (happy/love) rather than a threshold picked by hand, so it stays
 honest if the existing emotions are retuned.
 
 Two per-character posture overrides were required, and the existing seam guards
-found both: لاکی's `proud`/`shy` walked out of its measured headDrop window
+found both: Laki's `proud`/`shy` walked out of its measured headDrop window
 (the head sits behind its shell, so the window is bounded on both sides), and
-تندپا's `proud` pulled its head off the body seam.
+Tondpa's `proud` pulled its head off the body seam.
 
 ### Gaze and eye realism
 
@@ -778,7 +893,7 @@ inferred from limb structure.
 
 ## 0.2.0
 
-سیمرغ added as a full actor character; kept deliberately unlayered as the
+Simorgh added as a full actor character; kept deliberately unlayered as the
 CSS-fallback case.
 
 ## 0.1.0

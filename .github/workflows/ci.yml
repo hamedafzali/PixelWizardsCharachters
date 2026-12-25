@@ -29,6 +29,10 @@ jobs:
       # Builds, then fails if the committed dist/ differs from the build.
       - run: npm run check:dist
       - run: node --test "test/*.test.mjs"
+      # Bundles small apps against dist/ and runs them: what `sideEffects` drops.
+      - run: npm run check:bundlers
+      # Type-checks every sample in README.md, as pasted.
+      - run: npm run check:readme
       - run: npm run check:pack
 
   # What a consumer on the oldest `engines` Node runs: the built entry points,

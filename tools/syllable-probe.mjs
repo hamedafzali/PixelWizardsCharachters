@@ -28,7 +28,7 @@
  * ## What counts as crude
  *
  * Every estimator here reads only the written string. None consults a lexicon,
- * none inserts the unwritten short vowels, and none knows whether a given `و`
+ * none inserts the unwritten short vowels, and none knows whether a given *vav*
  * is /u/ or /v/. That restriction is the point: an estimator that needed those
  * things would be the full Design 1 the falsification test exists to avoid
  * committing to.

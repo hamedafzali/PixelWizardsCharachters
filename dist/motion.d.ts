@@ -102,8 +102,8 @@ export interface AttentionSettings {
     pitch: number;
     /**
      * head rise at gaze ±1, art units (looking up lifts the chin). **0 by
-     * default, and measured to be:** at 1.5 an upward look lifts تندپا's and
-     * خرسی's heads below their seam floors and brings لاکی's open mouth within
+     * default, and measured to be:** at 1.5 an upward look lifts Tondpa's and
+     * Khersi's heads below their seam floors and brings Laki's open mouth within
      * 0.14 of the shell rim. Pitch alone reads as looking up without moving the
      * neck joint off the body. A character whose neck allows it opts in.
      */

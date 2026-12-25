@@ -1,4 +1,6 @@
-import type { BrowKey } from './types.js'
+import type { BrowKey, EyeStyle, FaceMark } from './types.js'
+
+const INK = '#2a1a12'
 
 /**
  * Sculpted eye pair — the single biggest appeal lever. A white sclera + a
@@ -24,33 +26,76 @@ export function eyes(
   irisId: string,
   squint = 0,
   wide = 0,
+  style: EyeStyle = 'open',
 ): string {
   const s = eyeWidenScale(wide)
-  const one = (cx: number): string => {
+  const one = (cx: number, i: number): string => {
+    const look: EyeStyle =
+      style === 'wink' ? (i === 1 ? 'joy' : 'open')
+      : style === 'half' ? (i === 1 ? 'heavy' : 'open')
+      : style
+    const shut = look === 'joy' || look === 'content'
     const id = `cl${Math.round(cx)}_${Math.round(y)}`
     // Emitted so a static render (contact sheet, SSR, no rig attached) still
     // shows a widened eye; the rig overwrites it every tick once mounted.
     const tf = s === 1 ? '' : ` transform="${eyeWidenTransform(cx, y, s)}"`
+    const open = `<g class="eyeG" data-cx="${cx}" data-cy="${y}"${tf}${shut ? ' data-shut="1"' : ''}>`
+    if (shut) {
+      const dir = look === 'joy' ? -1 : 1
+      return (
+        open +
+        `<path d="M${cx - r * 1.05} ${y - dir * r * 0.25} Q ${cx} ${y + dir * r * 1.25} ${cx + r * 1.05} ${y - dir * r * 0.25}" ` +
+        `stroke="${INK}" stroke-width="${r * 0.36}" stroke-linecap="round" fill="none"/><g class="iris" data-r="${r}"></g></g>`
+      )
+    }
+    if (look === 'heart') {
+      const k = r * Math.min(1.45, Math.abs(x2 - x1) / (r * 2) * 0.82)
+      return (
+        open +
+        `<path d="M${cx} ${y + k} C ${cx - k * 1.7} ${y - k * 0.1} ${cx - k * 0.75} ${y - k * 1.25} ${cx} ${y - k * 0.4} ` +
+        `C ${cx + k * 0.75} ${y - k * 1.25} ${cx + k * 1.7} ${y - k * 0.1} ${cx} ${y + k} Z" fill="#ee2f62" stroke="#8c0f35" stroke-width="${r * 0.14}"/>` +
+        `<circle cx="${cx - k * 0.45}" cy="${y - k * 0.4}" r="${r * 0.28}" fill="#fff"/><g class="iris" data-r="${r}"></g></g>`
+      )
+    }
+    const iris = look === 'wide' ? 0.6 : look === 'star' ? 0.98 : 0.82
+    // upper lid: how far down it comes, and how much lower its outer end sits
+    const lid = look === 'heavy' ? [0.56, 0] : look === 'sad' ? [0.3, 0.22] : look === 'low' ? [0.24, 0.06] : look === 'side' ? [0.2, -0.06] : null
+    let upper = ''
+    if (lid) {
+      const top = y - r * 1.28
+      const edge = top + lid[0]! * r * 2.56
+      const tilt = lid[1]! * r * 2.2 * (i === 0 ? 1 : -1)
+      const line = `M${cx - r * 1.15} ${edge + tilt / 2} Q ${cx} ${edge - r * 0.12} ${cx + r * 1.15} ${edge - tilt / 2}`
+      upper =
+        `<path d="${line} L ${cx + r * 1.3} ${top - r} L ${cx - r * 1.3} ${top - r} Z" fill="var(--lidfill)"/>` +
+        `<path d="${line}" stroke="${INK}" stroke-width="${r * 0.24}" fill="none"/>`
+    }
+    const star = look === 'star'
+      ? `<path d="M${cx + r * 0.3} ${y - r * 0.02} l${r * 0.12} ${r * 0.3} l${r * 0.3} ${r * 0.12} l${-r * 0.3} ${r * 0.12} l${-r * 0.12} ${r * 0.3} l${-r * 0.12} ${-r * 0.3} l${-r * 0.3} ${-r * 0.12} l${r * 0.3} ${-r * 0.12} z" fill="#fff"/>`
+      : ''
     return (
-      `<g class="eyeG" data-cx="${cx}" data-cy="${y}"${tf}>` +
+      open +
         `<clipPath id="${id}"><ellipse cx="${cx}" cy="${y}" rx="${r * 1.1}" ry="${r * 1.28}"/></clipPath>` +
         `<ellipse cx="${cx}" cy="${y}" rx="${r * 1.1}" ry="${r * 1.28}" fill="#fdfdff"/>` +
         `<g clip-path="url(#${id})">` +
-          `<g class="iris" data-r="${r}"><circle cx="${cx}" cy="${y}" r="${r * 0.82}" fill="url(#${irisId})"/>` +
-          `<circle cx="${cx}" cy="${y + r * 0.05}" r="${r * 0.48}" fill="#140c05"/></g>` +
+          `<g class="iris" data-r="${r}"><circle cx="${cx}" cy="${y}" r="${r * iris}" fill="url(#${irisId})"/>` +
+          `<circle cx="${cx}" cy="${y + r * 0.05}" r="${r * iris * 0.58}" fill="#140c05"/></g>` +
           `<ellipse cx="${cx}" cy="${y - r * 1.02}" rx="${r * 1.32}" ry="${r * 0.82}" fill="#2a1e12" opacity="0.15"/>` +
           // `data-lr` carries the unscaled eye radius so the rig can recompute
           // this lid live. Squint closes it; widen *retracts* it, which is what
           // widening an eye physically is.
           `<ellipse class="lidLo" data-lr="${r}" cx="${cx}" cy="${y + r * 1.32}" rx="${r * 1.32}" ry="${eyeLidRy(r, squint, wide)}" fill="var(--lidfill)"/>` +
+          upper +
         `</g>` +
-        `<circle cx="${cx - r * 0.32}" cy="${y - r * 0.36}" r="${r * 0.3}" fill="#fff"/>` +
-        `<circle cx="${cx + r * 0.28}" cy="${y + r * 0.3}" r="${r * 0.14}" fill="#fff" opacity="0.85"/>` +
-        `<ellipse cx="${cx}" cy="${y}" rx="${r * 1.1}" ry="${r * 1.28}" fill="none" stroke="#000" stroke-opacity="0.12" stroke-width="1"/>` +
+        (look === 'heavy' ? '' :
+          `<circle cx="${cx - r * 0.32}" cy="${y - r * 0.36}" r="${r * 0.3}" fill="#fff"/>` +
+          `<circle cx="${cx + r * 0.28}" cy="${y + r * 0.3}" r="${r * 0.14}" fill="#fff" opacity="0.85"/>`) +
+        star +
+        `<ellipse cx="${cx}" cy="${y}" rx="${r * 1.1}" ry="${r * 1.28}" fill="none" stroke="${INK}" stroke-opacity="0.4" stroke-width="1.2"/>` +
       `</g>`
     )
   }
-  return one(x1) + one(x2)
+  return one(x1, 0) + one(x2, 1)
 }
 
 /**
@@ -68,9 +113,26 @@ export const eyeLidRy = (r: number, squint: number, wide: number): number =>
   Math.max(0, r * (0.5 + squint - wide * 0.35))
 
 /**
+ * Brow poses as `[inner, outer, arch]`, art units, positive = up. `[left, right]`
+ * eye. Inner lower than outer reads as anger, so no preset does that.
+ */
+export const BROW_POSES: Record<BrowKey, [[number, number, number], [number, number, number]]> = {
+  idle: [[0, 0, 2], [0, 0, 2]],
+  happy: [[3, 2, 4], [3, 2, 4]],
+  excited: [[7, 5, 6], [7, 5, 6]],
+  thinking: [[9, 8, 6], [3, 3, 3]],
+  encouraging: [[5, 4, 4], [5, 4, 4]],
+  sad: [[6, -4, -1], [6, -4, -1]],
+  surprised: [[9, 8, 8], [9, 8, 8]],
+  sleepy: [[-2, -3, 0], [-2, -3, 0]],
+  confused: [[8, 6, 5], [1, -2, 1]],
+  proud: [[5, 5, 1], [5, 5, 1]],
+  shy: [[5, -1, 1], [5, -1, 1]],
+}
+
+/**
  * Eyebrow pair, wrapped in a single `<g class="browsG">` the rig can translate
- * for the independent `browRaise` channel. Brows carry most of the readable
- * emotion at a glance, so each mood gets a distinct pose.
+ * for the independent `browRaise` channel.
  */
 export function brows(
   x1: number,
@@ -79,34 +141,51 @@ export function brows(
   browKey: BrowKey,
   color: string,
 ): string {
-  const w = 8
-  const W = 2.6
-  const seg = (cx: number, ang: number, dy: number): string =>
-    `<path d="M${cx - w} ${y + dy + ang} Q ${cx} ${y + dy - 2} ${cx + w} ${y + dy - ang}" stroke="${color}" stroke-width="${W}" stroke-linecap="round" fill="none"/>`
-  const inner = (cx: number, side: number): string =>
-    `<path d="M${cx - w} ${y + 2} Q ${cx} ${y - 1} ${cx + w} ${y + (side < 0 ? -4 : 4)}" stroke="${color}" stroke-width="${W}" stroke-linecap="round" fill="none"/>`
-  let s: string
-  if (browKey === 'excited' || browKey === 'surprised') s = seg(x1, -4, -5) + seg(x2, 4, -5)
-  else if (browKey === 'happy' || browKey === 'encouraging') s = seg(x1, -2, -3) + seg(x2, 2, -3)
-  else if (browKey === 'thinking')
-    s =
-      `<path d="M${x1 - w} ${y} Q ${x1} ${y - 6} ${x1 + w} ${y - 5}" stroke="${color}" stroke-width="${W}" stroke-linecap="round" fill="none"/>` +
-      seg(x2, 2, -1)
-  else if (browKey === 'sad') s = inner(x1, -1) + inner(x2, 1)
-  else if (browKey === 'sleepy') s = seg(x1, 1, 3) + seg(x2, -1, 3)
-  // One brow high and arched, the other low and slanted. Asymmetry is the whole
-  // signal — a symmetric "confused" is indistinguishable from `thinking`, which
-  // already arches a single brow but leaves the other neutral.
-  else if (browKey === 'confused')
-    s =
-      `<path d="M${x1 - w} ${y + 1} Q ${x1} ${y - 9} ${x1 + w} ${y - 7}" stroke="${color}" stroke-width="${W}" stroke-linecap="round" fill="none"/>` +
-      `<path d="M${x2 - w} ${y - 2} Q ${x2} ${y + 3} ${x2 + w} ${y + 5}" stroke="${color}" stroke-width="${W}" stroke-linecap="round" fill="none"/>`
-  // Level and lifted. Flat is the point: every other raised brow here arches,
-  // and an arch reads as surprise rather than as composure.
-  else if (browKey === 'proud') s = seg(x1, 0, -6) + seg(x2, 0, -6)
-  // Lowered and sloped *outward* — the mirror of `sleepy`'s inward droop, so the
-  // two do not collapse into each other at thumbnail size.
-  else if (browKey === 'shy') s = seg(x1, -3, 2) + seg(x2, 3, 2)
-  else s = seg(x1, -1, 0) + seg(x2, 1, 0)
-  return `<g class="browsG">${s}</g>`
+  const w = 9
+  const one = (cx: number, i: number): string => {
+    const [inner, outer, arch] = (BROW_POSES[browKey] ?? BROW_POSES.idle)[i]!
+    const l = y - 1 - (i === 0 ? outer : inner)
+    const r = y - 1 - (i === 0 ? inner : outer)
+    return `<path d="M${cx - w} ${l} Q ${cx} ${(l + r) / 2 - arch} ${cx + w} ${r}" stroke="${color}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`
+  }
+  return `<g class="browsG">${one(x1, 0)}${one(x2, 1)}</g>`
+}
+
+/** The cartoon mark beside the face, in the face's own art space. */
+export function faceMark(mark: FaceMark | undefined, x1: number, x2: number, y: number, r: number): string {
+  const s = r / 11
+  /** A stroked glyph with a white rim, so it reads on any background. */
+  const glyph = (d: string, w: number): string =>
+    ['#ffffff', '#4f7df0'].map((c, i) =>
+      `<path d="${d}" stroke="${c}" stroke-width="${w + (i ? 0 : 3)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('')
+  const zed = (x: number, y: number, k: number): string => glyph(`M${x} ${y} L${x + k} ${y} L${x} ${y + k} L${x + k} ${y + k}`, k * 0.24)
+  const dot = (x: number, y: number, k: number): string =>
+    `<ellipse cx="${x}" cy="${y}" rx="${k}" ry="${k}" fill="#4f7df0" stroke="#ffffff" stroke-width="1.5"/>`
+  const spark = (x: number, sy: number, k: number): string =>
+    `<path d="M${x} ${sy - k} Q ${x} ${sy} ${x + k} ${sy} Q ${x} ${sy} ${x} ${sy + k} Q ${x} ${sy} ${x - k} ${sy} Q ${x} ${sy} ${x} ${sy - k} Z" fill="#ffc31f" stroke="#c98a00" stroke-width="1"/>`
+  let a = ''
+  if (mark === 'tear') {
+    const tx = x2 + r * 0.6
+    const ty = y + r * 1.2
+    a = `<path d="M${tx} ${ty} Q ${tx + 6 * s} ${ty + 9 * s} ${tx + 5 * s} ${ty + 13 * s} C ${tx + 5 * s} ${ty + 20 * s} ${tx - 5 * s} ${ty + 20 * s} ${tx - 5 * s} ${ty + 13 * s} Q ${tx - 6 * s} ${ty + 9 * s} ${tx} ${ty} Z" fill="#5cc4ff" stroke="#1b7fc4" stroke-width="1.2"/>`
+  } else if (mark === 'question') {
+    const x = x2 + r * 2
+    const y0 = y - r * 3.6
+    a = glyph(`M${x - 6 * s} ${y0 + 6 * s} C ${x - 6 * s} ${y0 - 3 * s} ${x + 9 * s} ${y0 - 3 * s} ${x + 8 * s} ${y0 + 7 * s} C ${x + 7 * s} ${y0 + 13 * s} ${x} ${y0 + 12 * s} ${x} ${y0 + 19 * s}`, 5.5 * s) + dot(x, y0 + 27 * s, 3.4 * s)
+  } else if (mark === 'zzz') a = zed(x2 + r * 1.5, y - r * 2.1, 8 * s) + zed(x2 + r * 2.3, y - r * 3.4, 12 * s)
+  // three rising thought bubbles: "I am working it out"
+  else if (mark === 'dots') a = dot(x2 + r * 1.5, y - r * 1.6, 3 * s) + dot(x2 + r * 2.2, y - r * 2.5, 4.5 * s) + dot(x2 + r * 2.8, y - r * 3.7, 6.5 * s)
+  // short bursts either side of the face: "go on, you can do it"
+  else if (mark === 'cheer')
+    a = [[x1 - r * 1.9, -1], [x2 + r * 1.9, 1]].map(([x, k]) =>
+      [[-12, -9], [-2, -12], [8, -9]].map(([dy, dx]) => {
+        const sy = y - r * 0.6 + dy! * s * (dy === -2 ? 1 : 1.3)
+        return `<path d="M${x!} ${sy} L${x! + k! * -dx! * s} ${sy + (dy! + 2) * s * 0.5}" stroke="#ff9d00" stroke-width="${3.6 * s}" stroke-linecap="round" fill="none"/>`
+      }).join('')).join('')
+  else if (mark === 'sparkle') a = spark(x2 + r * 2.3, y - r * 1.9, 10 * s) + spark(x1 - r * 2.3, y - r * 1.2, 7 * s)
+  else if (mark === 'blush')
+    a = [x1 - r * 0.7, x2 + r * 0.7].map((x) =>
+      `<ellipse cx="${x}" cy="${y + r * 1.75}" rx="${10 * s}" ry="${5.6 * s}" fill="#ff4f7d" opacity=".55"/>` +
+      `<path d="M${x - 4 * s} ${y + r * 1.75 + 3 * s} l${3 * s} ${-6 * s} M${x + s} ${y + r * 1.75 + 3 * s} l${3 * s} ${-6 * s}" stroke="#c4224f" stroke-width="1.3" stroke-linecap="round"/>`).join('')
+  return a ? `<g class="faceFx">${a}</g>` : ''
 }

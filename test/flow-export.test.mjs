@@ -80,7 +80,7 @@ test('every character has a curated entry, and nothing else does', () => {
 
 const fake = {
   id: 'roozi',
-  name: 'روزی',
+  name: 'Roozi',
   description: 'A cartoon fox.',
   features: ['orange fur', 'pointed ears'],
   clothing: [],
@@ -96,7 +96,7 @@ const fake = {
 test('the character block is built only from metadata', () => {
   const block = characterBlock(fake)
   assert.equal(callName(fake), 'Roozi')
-  assert.match(block, /^Roozi \(روزی\): A cartoon fox\./)
+  assert.match(block, /^Roozi: A cartoon fox\./)
   assert.match(block, /orange fur; pointed ears/)
   assert.match(block, /#e8892f, #fbe9d0/)
   assert.match(block, /about 1\.1 times as tall/)

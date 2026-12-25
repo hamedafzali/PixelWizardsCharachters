@@ -4,7 +4,7 @@
  *
  * A character is a puppet; an {@link ActorFrame} is one moment of performance.
  * A connected AI (or a timeline, or UI controls) emits frames and the rig
- * performs them: emotion, Persian-viseme lip-sync, gaze, brows, gestures and
+ * performs them: emotion, Persian and English viseme lip-sync, gaze, brows, gestures and
  * locomotion. See the README for the full contract.
  */
 
@@ -54,10 +54,14 @@ export {
 } from './gestures.js'
 export type { GestureDef, GesturePart, GesturePlan } from './gestures.js'
 export { VISEMES, PMAP, textToVisemes } from './visemes.js'
+export type { VisemeCue, MediaClock, ContextClock, SpeakOptions, SpeechHandle, SpeechEnd } from './speech.js'
+export { cuesFromWords, cuesFromCharacters, cuesFromAzure, cuesFromPolly, type WordTiming } from './speech-adapters.js'
 export { sanitizeFrame } from './validate.js'
 export type { FrameIssue, OnInvalidFrame } from './validate.js'
 export { eyes, brows, eyeWidenScale, eyeWidenTransform, eyeLidRy } from './draw.js'
+import './builtins.js'
 export { CHARACTERS, CHARACTER_SLUGS } from './characters/index.js'
+export { registerCharacters } from './registry.js'
 
 export { renderActorSVG, drawMouth } from './render.js'
 export type { RenderOptions } from './render.js'
@@ -79,3 +83,9 @@ export {
   samplePhase, wrapPhase, canDrive, drivesGait,
   type GaitName, type LocoTarget, type Gait, type PhaseKey,
 } from './locomotion.js'
+export { Performer, seeded, sampleTrack } from './perform.js'
+export type { PerformerOptions, PerformEnd, ReactOptions, Performable, PoseSource, PoseContext } from './perform.js'
+export { STATES, FIDGETS, PERSONALITIES, DEFAULT_PERSONALITY, reactionClip, stateLoop, SIGNATURES } from './clips.js'
+export type {
+  Clip, Key, Channel, StateDef, StateName, ReactionName, ReactionSize, Personality, CorrectStyle, TryAgainStyle, Fidget,
+} from './clips.js'

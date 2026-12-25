@@ -1,0 +1,45 @@
+/**
+ * Strict Content-Security-Policy support (`style-src 'self'`, no
+ * `'unsafe-inline'`). Such a policy blocks `<style>` elements and `style="…"`
+ * attributes in parsed markup, but not the CSSOM: constructed stylesheets and
+ * `element.style` still work. So that is what is used when, and only when, the
+ * policy is in force.
+ */
+
+const blocked = new WeakMap<Document, boolean>()
+
+/** Whether this document's policy blocks inline styles. Probed once per document. */
+export function inlineStylesBlocked(doc: Document): boolean {
+  let b = blocked.get(doc)
+  if (b === undefined) {
+    const probe = doc.createElement('style')
+    probe.textContent = 'x{}'
+    ;(doc.head ?? doc.documentElement).appendChild(probe)
+    // A refused <style> is in the tree but has no stylesheet.
+    b = probe.sheet === null
+    probe.remove()
+    blocked.set(doc, b)
+  }
+  return b
+}
+
+/** `el.innerHTML = markup`, with the markup's `style` attributes applied through the CSSOM if need be. */
+export function writeMarkup(el: Element, markup: string): void {
+  if (!inlineStylesBlocked(el.ownerDocument)) {
+    el.innerHTML = markup
+    return
+  }
+  el.innerHTML = markup.split(' style="').join(' data-ca-style="')
+  for (const n of Array.from(el.querySelectorAll<HTMLElement>('[data-ca-style]'))) {
+    n.style.cssText = n.getAttribute('data-ca-style')!
+    n.removeAttribute('data-ca-style')
+  }
+}
+
+/** Apply the `style` attributes of markup already in the page (server-rendered), which the policy refused. */
+export function adoptStyles(root: Element): void {
+  if (!inlineStylesBlocked(root.ownerDocument)) return
+  for (const n of Array.from(root.querySelectorAll<HTMLElement>('[style]'))) {
+    n.style.cssText = n.getAttribute('style')!
+  }
+}

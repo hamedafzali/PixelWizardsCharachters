@@ -28,6 +28,13 @@ export interface Pose {
     sx?: number;
     /** vertical scale, 1 = identity */
     sy?: number;
+    /**
+     * 3D only: pitch in degrees, + tips the top toward the viewer. The SVG has no
+     * depth to show it in, so {@link poseToTransform} ignores it.
+     */
+    rotX?: number;
+    /** 3D only: translate toward the viewer, art units; ignored by {@link poseToTransform} */
+    z?: number;
 }
 /** An action described as key poses plus how hard to load up and land. */
 export interface TimedAction {
@@ -85,7 +92,13 @@ export type StyleRoot = Document | ShadowRoot;
  * anywhere yet falls back to its own document.
  */
 export declare function styleRootOf(node: Node): StyleRoot;
-/** A `<style>` appended to `root`: a document's head, or the shadow root itself. */
+/** Whether the rules {@link appendStyle} added are still in `root`. */
+export declare function styleLive(root: StyleRoot, style: HTMLStyleElement): boolean;
+/**
+ * A `<style>` appended to `root`: a document's head, or the shadow root itself.
+ * Under a policy that refuses inline styles, a constructed stylesheet is adopted
+ * instead and the returned element is only the handle {@link styleLive} takes.
+ */
 export declare function appendStyle(root: StyleRoot, css: string, attr: string, value?: string): HTMLStyleElement;
 /** `buildAction(name, a)`, injected into `root` as a `<style>` once per `name`; returns the `animation` shorthand to assign. */
 export declare function ensureAction(root: StyleRoot, name: string, a: TimedAction): string;

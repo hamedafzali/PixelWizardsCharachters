@@ -228,6 +228,12 @@ export class FrameInterpolator {
             yaw: this.num.yaw.to,
         };
     }
+    /** Land one numeric channel on its goal now; the others keep travelling. */
+    land(c) {
+        const n = this.num[c];
+        n.value = n.to;
+        n.elapsed = Infinity;
+    }
     /**
      * Jump every channel to its goal immediately. The escape hatch for
      * `prefers-reduced-motion`, scene cuts and deterministic tests.

@@ -21,7 +21,7 @@ const armWave = {
 // A clap swings both arms in to meet at the centre line, twice.
 const armClap = {
     dur: 0.85,
-    poses: [{ rot: 40 }, { rot: 18 }, { rot: 40 }, { rot: 18 }, { rot: 0 }],
+    poses: [{ rot: -40 }, { rot: -18 }, { rot: -40 }, { rot: -18 }, { rot: 0 }],
     anticipation: 0.5, settle: 0.35, antTime: 0.13, settleTime: 0.2,
 };
 // A shrug lifts both arms outward and holds before dropping them. The repeated
@@ -29,8 +29,37 @@ const armClap = {
 // beat that should last is written as a beat that repeats.
 const armShrug = {
     dur: 0.9,
-    poses: [{ rot: -26 }, { rot: -30 }, { rot: -29 }, { rot: 0 }],
+    poses: [{ rot: 26 }, { rot: 30 }, { rot: 29 }, { rot: 0 }],
     anticipation: 0.45, settle: 0.4, antTime: 0.16, settleTime: 0.24,
+};
+// ── the 1.8 arm actions ─────────────────────────────────────────────────────
+//
+// Written for the far arm (screen left), where **positive** rotation swings the
+// hand out and up and negative brings it in across the belly. `mirrorRot` gives
+// the near arm.
+/** Both arms thrown up, pumped twice. */
+const armCheer = {
+    dur: 1.2,
+    poses: [{ rot: 112 }, { rot: 88 }, { rot: 116 }, { rot: 90 }, { rot: 112 }, { rot: 0 }],
+    anticipation: 0.5, settle: 0.35, antTime: 0.12, settleTime: 0.18,
+};
+/** Arms open wide, then close across the belly and hold: the squeeze is the hold. */
+const armHug = {
+    dur: 1.5,
+    poses: [{ rot: 62 }, { rot: 58 }, { rot: -34 }, { rot: -38 }, { rot: -36 }, { rot: -38 }, { rot: 0 }],
+    anticipation: 0.3, settle: 0.3, antTime: 0.1, settleTime: 0.18,
+};
+/** A slow reach up and out; past about 120° the hands cross the face. Long, and with almost no wind-up: nothing about it is sudden. */
+const armStretch = {
+    dur: 2,
+    poses: [{ rot: 64 }, { rot: 112 }, { rot: 118 }, { rot: 116 }, { rot: 56 }, { rot: 0 }],
+    anticipation: 0.2, settle: 0.25, antTime: 0.08, settleTime: 0.16,
+};
+/** Arms swinging to the same side, then the other: not mirrored, so it reads as a sway. */
+const armDance = {
+    dur: 1.6,
+    poses: [{ rot: 58 }, { rot: -16 }, { rot: 58 }, { rot: -16 }, { rot: 58 }, { rot: -16 }, { rot: 0 }],
+    anticipation: 0.3, settle: 0.3, antTime: 0.1, settleTime: 0.14,
 };
 /** The gesture library, one `GestureDef` per `Gesture` name. See the module doc comment for `parts`, `fallback` and `during`. */
 export const GESTURES = {
@@ -198,7 +227,232 @@ export const GESTURES = {
                 anticipation: 0.25, settle: 0.5,
             },
         },
-        // Affection is not grounded: a flying سیمرغ can be stroked too.
+        // Affection is not grounded: a flying Simorgh can be stroked too.
+        during: ALL_LOCO,
+    },
+    // ── celebration and affection, with the arms ──────────────────────────────
+    cheer: {
+        parts: [
+            { layer: 'lyr-farArm', action: armCheer },
+            { layer: 'lyr-nearArm', action: mirrorRot(armCheer) },
+        ],
+        fallback: {
+            layer: 'rig-body',
+            action: {
+                dur: 1.2,
+                poses: [{ y: -9, sx: 0.95, sy: 1.08 }, { y: -2, sx: 1.02, sy: 0.98 }, { y: -9, sx: 0.95, sy: 1.08 }, { y: 0 }],
+                anticipation: 0.6, settle: 0.5,
+            },
+        },
+        during: ALL_LOCO,
+    },
+    highfive: {
+        parts: [{
+                layer: 'lyr-nearArm',
+                action: {
+                    // Up, wait for the other hand, a push into it, and down.
+                    dur: 1.3,
+                    poses: [{ rot: -98 }, { rot: -102 }, { rot: -100 }, { rot: -118 }, { rot: -94 }, { rot: 0 }],
+                    anticipation: 0.5, settle: 0.35, antTime: 0.12, settleTime: 0.18,
+                },
+            }],
+        fallback: {
+            layer: 'rig-body',
+            action: {
+                dur: 1.1,
+                poses: [{ x: 3, y: -5, rot: 4 }, { x: 3, y: -5, rot: 4 }, { x: 7, y: -8, rot: 8 }, { x: 0, y: 0, rot: 0 }],
+                anticipation: 0.5, settle: 0.5,
+            },
+        },
+        during: ALL_LOCO,
+    },
+    hug: {
+        parts: [
+            { layer: 'lyr-farArm', action: armHug },
+            { layer: 'lyr-nearArm', action: mirrorRot(armHug) },
+        ],
+        fallback: {
+            layer: 'rig-body',
+            action: {
+                dur: 1.4,
+                poses: [{ sx: 1.06, sy: 0.98 }, { sx: 0.92, sy: 1.02, rot: -3 }, { sx: 0.91, sy: 1.02, rot: 3 }, { sx: 0.92, sy: 1.02, rot: -2 }, { rot: 0 }],
+                anticipation: 0.3, settle: 0.4,
+            },
+        },
+        during: ALL_LOCO,
+    },
+    stretch: {
+        parts: [
+            { layer: 'lyr-farArm', action: armStretch },
+            { layer: 'lyr-nearArm', action: mirrorRot(armStretch) },
+            {
+                layer: 'rig-body',
+                action: {
+                    dur: 2,
+                    poses: [{ sx: 0.98, sy: 1.03 }, { sx: 0.94, sy: 1.08 }, { sx: 0.93, sy: 1.09 }, { sx: 0.94, sy: 1.08 }, { sx: 1.02, sy: 0.98 }, { sx: 1 }],
+                    anticipation: 0.3, settle: 0.25, antTime: 0.08, settleTime: 0.16,
+                },
+            },
+        ],
+        fallback: {
+            layer: 'rig-body',
+            action: {
+                dur: 1.9,
+                poses: [{ sx: 0.97, sy: 1.05 }, { sx: 0.92, sy: 1.11 }, { sx: 0.91, sy: 1.12 }, { sx: 0.92, sy: 1.11 }, { sx: 1.03, sy: 0.97 }, { sx: 1 }],
+                anticipation: 0.4, settle: 0.3, antTime: 0.1, settleTime: 0.18,
+            },
+        },
+        during: ALL_LOCO,
+    },
+    // ── whole-body play ───────────────────────────────────────────────────────
+    //
+    // `rig-body` exists on every character, so most of these need no fallback and
+    // look the same across the roster.
+    dance: {
+        parts: [
+            {
+                layer: 'rig-body',
+                action: {
+                    dur: 1.6,
+                    poses: [{ x: -6, y: -4, rot: -7 }, { x: 6, y: -4, rot: 7 }, { x: -6, y: -4, rot: -7 }, { x: 6, y: -4, rot: 7 }, { x: -6, y: -4, rot: -7 }, { x: 6, y: -4, rot: 7 }, { x: 0, y: 0, rot: 0 }],
+                    anticipation: 0.3, settle: 0.4, antTime: 0.1, settleTime: 0.14,
+                },
+            },
+            // The same rotation on both arms, not a mirror of it: see `armDance`.
+            { layer: 'lyr-farArm', action: armDance },
+            { layer: 'lyr-nearArm', action: { ...armDance, poses: [{ rot: 16 }, { rot: -58 }, { rot: 16 }, { rot: -58 }, { rot: 16 }, { rot: -58 }, { rot: 0 }] } },
+        ],
+        fallback: {
+            layer: 'rig-body',
+            action: {
+                dur: 1.6,
+                poses: [{ x: -7, y: -4, rot: -9 }, { x: 7, y: -4, rot: 9 }, { x: -7, y: -4, rot: -9 }, { x: 7, y: -4, rot: 9 }, { x: -7, y: -4, rot: -9 }, { x: 7, y: -4, rot: 9 }, { x: 0, y: 0, rot: 0 }],
+                anticipation: 0.3, settle: 0.4, antTime: 0.1, settleTime: 0.14,
+            },
+        },
+        // Steps from foot to foot, so it needs feet on something.
+        during: GROUNDED,
+    },
+    bow: {
+        parts: [{
+                layer: 'rig-body',
+                action: {
+                    // Seen from the front a bow is foreshortening: shorter, a touch wider,
+                    // and tipped to one side so it does not read as a plain crouch.
+                    dur: 1.4,
+                    poses: [{ rot: 7, sx: 1.03, sy: 0.88 }, { rot: 10, sx: 1.05, sy: 0.82 }, { rot: 10, sx: 1.05, sy: 0.82 }, { rot: 9, sx: 1.04, sy: 0.84 }, { rot: 0 }],
+                    anticipation: 0.25, settle: 0.25, antTime: 0.1, settleTime: 0.18,
+                },
+            }],
+        during: ALL_LOCO,
+    },
+    wiggle: {
+        parts: [{
+                layer: 'rig-body',
+                action: {
+                    dur: 0.9,
+                    poses: [{ rot: -6 }, { rot: 6 }, { rot: -6 }, { rot: 6 }, { rot: -4 }, { rot: 3 }, { rot: 0 }],
+                    anticipation: 0.3, settle: 0.35, antTime: 0.1, settleTime: 0.18,
+                },
+            }],
+        during: ALL_LOCO,
+    },
+    giggle: {
+        parts: [{
+                layer: 'rig-body',
+                action: {
+                    // Small and fast: the same bob slowed down is a bounce.
+                    dur: 1,
+                    poses: [
+                        { y: -3, sy: 1.03, rot: 2 }, { y: 0.5, sy: 0.97, rot: 2 }, { y: -3, sy: 1.03, rot: 1 }, { y: 0.5, sy: 0.97, rot: 0 },
+                        { y: -2.5, sy: 1.03, rot: -1 }, { y: 0.5, sy: 0.97, rot: -2 }, { y: -2, sy: 1.02, rot: -1 }, { y: 0, rot: 0 },
+                    ],
+                    anticipation: 0.3, settle: 0.3, antTime: 0.08, settleTime: 0.16,
+                },
+            }],
+        during: ALL_LOCO,
+    },
+    peek: {
+        parts: [{
+                layer: 'rig-body',
+                action: {
+                    // Duck, stay down, pop up past full height.
+                    dur: 1.5,
+                    poses: [{ sx: 1.14, sy: 0.62 }, { sx: 1.16, sy: 0.58 }, { sx: 1.16, sy: 0.58 }, { sx: 1.15, sy: 0.6 }, { y: -8, sx: 0.92, sy: 1.12 }, { y: 0 }],
+                    anticipation: 0.2, settle: 0.5, antTime: 0.08, settleTime: 0.2,
+                },
+            }],
+        // Ducks toward the ground, so there has to be one.
+        during: GROUNDED,
+    },
+    stomp: {
+        parts: [
+            {
+                layer: 'lyr-nearLeg',
+                action: {
+                    dur: 1,
+                    poses: [{ y: -9, rot: -10 }, { y: 0, rot: 0 }, { y: -9, rot: -10 }, { y: 0, rot: 0 }],
+                    anticipation: 0, settle: 0.2, settleTime: 0.2,
+                },
+            },
+            {
+                layer: 'rig-body',
+                action: {
+                    dur: 1,
+                    poses: [{ y: -2, rot: -4 }, { y: 1, rot: 1, sx: 1.04, sy: 0.95 }, { y: -2, rot: -4 }, { y: 1, rot: 1, sx: 1.04, sy: 0.95 }],
+                    anticipation: 0, settle: 0.4, settleTime: 0.2,
+                },
+            },
+        ],
+        fallback: {
+            layer: 'rig-body',
+            action: {
+                dur: 1,
+                poses: [{ y: -5, rot: -5 }, { y: 1, sx: 1.05, sy: 0.94 }, { y: -5, rot: 5 }, { y: 1, sx: 1.05, sy: 0.94 }],
+                anticipation: 0.2, settle: 0.5, antTime: 0.08, settleTime: 0.2,
+            },
+        },
+        during: GROUNDED,
+    },
+    // ── more from the head ────────────────────────────────────────────────────
+    tilt: {
+        parts: [{
+                layer: 'lyr-head',
+                action: {
+                    // Curiosity: over to the side `nuzzle` does not use, and held.
+                    dur: 1.3,
+                    poses: [{ rot: -10 }, { rot: -12 }, { rot: -11 }, { rot: -12 }, { rot: 0 }],
+                    anticipation: 0.2, settle: 0.25, antTime: 0.1, settleTime: 0.2,
+                },
+            }],
+        fallback: {
+            layer: 'rig-body',
+            action: {
+                dur: 1.3,
+                poses: [{ rot: -8 }, { rot: -9 }, { rot: -8.5 }, { rot: -9 }, { rot: 0 }],
+                anticipation: 0.2, settle: 0.3, antTime: 0.1, settleTime: 0.2,
+            },
+        },
+        during: ALL_LOCO,
+    },
+    sneeze: {
+        parts: [{
+                layer: 'lyr-head',
+                action: {
+                    // Two rising breaths, then all of it at once.
+                    dur: 1.4,
+                    poses: [{ y: -1.5, rot: -3 }, { y: -1, rot: -2 }, { y: -3, rot: -6 }, { y: -3, rot: -7 }, { y: 5, rot: 6 }, { y: 1, rot: 1 }, { y: 0, rot: 0 }],
+                    anticipation: 0, settle: 0.3, settleTime: 0.18,
+                },
+            }],
+        fallback: {
+            layer: 'rig-body',
+            action: {
+                dur: 1.4,
+                poses: [{ y: -1, rot: -2 }, { y: 0, rot: -1 }, { y: -3, rot: -4, sy: 1.04 }, { y: -3, rot: -5, sy: 1.05 }, { y: 2, rot: 6, sx: 1.06, sy: 0.9 }, { y: 0, rot: 0 }],
+                anticipation: 0, settle: 0.4, settleTime: 0.18,
+            },
+        },
         during: ALL_LOCO,
     },
 };

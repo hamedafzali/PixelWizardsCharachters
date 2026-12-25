@@ -220,7 +220,7 @@ test('a driven character gets no CSS body animation, only the phase table', () =
 })
 
 test('simorgh flies: the wings beat, mirrored, with no CSS animation involved', () => {
-  // سیمرغ is converted (see CHANGELOG); this replaces the old test that
+  // Simorgh is converted (see CHANGELOG); this replaces the old test that
   // pinned it as the unlayered CSS-fallback example, mirroring the boomi test
   // just above since both are now phase-driven fliers.
   const t = mount(CHARACTERS.simorgh)
@@ -528,10 +528,10 @@ test('drivesGait is structure AND declaration, and each half can veto alone', ()
   assert.equal(drivesGait('walk', all, undefined), false, 'omitted means nothing is driven')
 })
 
-// The allowlist's whole reason to exist: لاکی's back flippers occupy the arm
+// The allowlist's whole reason to exist: Laki's back flippers occupy the arm
 // slots, so the wingbeat's structural check passes. Only the declaration stops
 // it. Asserted on the real character rather than a fixture, because the thing
-// under test is لاکی's config as shipped.
+// under test is Laki's config as shipped.
 test('laki is structurally able to fly and is still never driven into a wingbeat', () => {
   const laki = CHARACTERS.laki
   assert.equal(canDrive('fly', hasTarget(laki)), true,

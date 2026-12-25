@@ -6,7 +6,7 @@
  * `react.tsx`. That is a deliberate duplication of *markup* and an equally
  * deliberate refusal to duplicate *content*: both call {@link characterRoster}
  * and neither has a list of characters in it. A picker that hardcoded its own
- * roster is how سیمرغ ends up missing from one of them for three releases, so
+ * roster is how Simorgh ends up missing from one of them for three releases, so
  * `test/picker.test.mjs` enumerates both and asserts they agree.
  *
  * Each entry carries a real rendered SVG rather than a name, because a picker
@@ -17,12 +17,13 @@
 
 import { CHARACTERS, CHARACTER_SLUGS } from './characters/index.js'
 import { renderActorSVG } from './render.js'
+import { writeMarkup } from './csp.js'
 import { defaultFrame } from './types.js'
 import type { EmotionName } from './types.js'
 
 export interface RosterEntry {
   slug: string
-  /** the character's own name, in Persian */
+  /** the character's own name */
   name: string
   /** a standalone SVG string, ready to drop into a button */
   svg: string
@@ -36,6 +37,8 @@ export interface RosterOptions {
   size?: number
   emotion?: EmotionName
   intensity?: number
+  /** appended to the thumbnails' ids; see {@link RenderOptions.idSuffix} */
+  idSuffix?: string
 }
 
 /**
@@ -45,13 +48,17 @@ export interface RosterOptions {
  * alphabetical, and not the object key order of `CHARACTERS`, which is an
  * implementation detail that has changed before.
  */
-export function characterRoster({ size = 72, emotion = 'happy', intensity = 0.8 }: RosterOptions = {}): RosterEntry[] {
+export function characterRoster(
+  { size = 72, emotion = 'happy', intensity = 0.8, idSuffix }: RosterOptions = {},
+): RosterEntry[] {
   return CHARACTER_SLUGS.map((slug) => {
     const spec = CHARACTERS[slug]!
+    // Clip ids come from eye geometry, which two characters can share.
+    const own = idSuffix === undefined ? undefined : `${idSuffix}-${slug}`
     return {
       slug,
       name: spec.name,
-      svg: renderActorSVG(spec, { ...defaultFrame(slug), emotion, intensity }, size),
+      svg: renderActorSVG(spec, { ...defaultFrame(slug), emotion, intensity }, size, undefined, { idSuffix: own }),
       gaits: spec.gaits ?? [],
       optsOut: spec.gestureFallback ?? [],
     }
@@ -64,13 +71,38 @@ export interface PickerOptions extends RosterOptions {
   onSelect?: (slug: string) => void
   /** extra class on the container, for host styling */
   className?: string
+  /** the group's accessible name; default `'character'` */
+  label?: string
 }
+
+let pickerSeq = 0
 
 export interface CharacterPickerHandle {
   /** move the selection without firing `onSelect` */
   setValue(slug: string): void
   get value(): string
   destroy(): void
+}
+
+/**
+ * Where a radio group's key press lands, or `null` for a key that is not its
+ * own. Shared with the React picker.
+ *
+ * @internal
+ */
+export function keyTarget(
+  ev: { key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean },
+  from: number,
+  count: number,
+): number | null {
+  if (ev.altKey || ev.ctrlKey || ev.metaKey) return null
+  switch (ev.key) {
+    case 'ArrowRight': case 'ArrowDown': return (from + 1) % count
+    case 'ArrowLeft': case 'ArrowUp': return (from - 1 + count) % count
+    case 'Home': return 0
+    case 'End': return count - 1
+    default: return null
+  }
 }
 
 /**
@@ -82,16 +114,17 @@ export interface CharacterPickerHandle {
  */
 export function createCharacterPicker(
   host: HTMLElement,
-  { value, onSelect, className, ...roster }: PickerOptions = {},
+  { value, onSelect, className, label = 'character', ...roster }: PickerOptions = {},
 ): CharacterPickerHandle {
-  const entries = characterRoster(roster)
+  // Two pickers show identical thumbnails: each needs its own ids.
+  const entries = characterRoster({ ...roster, idSuffix: roster.idSuffix ?? `p${++pickerSeq}` })
   let current = value && entries.some((e) => e.slug === value) ? value : entries[0]!.slug
 
   const doc = host.ownerDocument
   const box = doc.createElement('div')
   box.className = className ? `ca-picker ${className}` : 'ca-picker'
   box.setAttribute('role', 'radiogroup')
-  box.setAttribute('aria-label', 'character')
+  box.setAttribute('aria-label', label)
 
   const buttons = new Map<string, HTMLButtonElement>()
   for (const e of entries) {
@@ -103,7 +136,7 @@ export function createCharacterPicker(
     // The name is the accessible label; the thumbnail is decoration, so it is
     // hidden from assistive tech rather than read out as a wall of <path>.
     b.setAttribute('aria-label', e.name)
-    b.innerHTML = `<span aria-hidden="true">${e.svg}</span><span class="ca-picker-name">${e.name}</span>`
+    writeMarkup(b, `<span aria-hidden="true">${e.svg}</span><span class="ca-picker-name">${e.name}</span>`)
     b.addEventListener('click', () => {
       select(e.slug)
       onSelect?.(e.slug)
@@ -125,12 +158,10 @@ export function createCharacterPicker(
   select(current)
 
   box.addEventListener('keydown', (ev) => {
-    const step = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1
-      : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0
-    if (step === 0) return
+    const i = keyTarget(ev, entries.findIndex((e) => e.slug === current), entries.length)
+    if (i === null) return
     ev.preventDefault()
-    const i = entries.findIndex((e) => e.slug === current)
-    const next = entries[(i + step + entries.length) % entries.length]!.slug
+    const next = entries[i]!.slug
     select(next)
     buttons.get(next)?.focus()
     onSelect?.(next)

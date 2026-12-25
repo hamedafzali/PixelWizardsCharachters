@@ -339,7 +339,7 @@ export default [
   // ── Design 3: dropped viseme groups must route to their measured merge ─────
   {
     id: 'M32',
-    note: "'ه' (was e) routes to 'aa' instead of the measured target 'l'",
+    note: "the letter he (was e) routes to 'aa' instead of the measured target 'l'",
     file: 'src/visemes.ts',
     tests: REDUCTION,
     mutate: replace("put('هحعیيئ', 'l')", "put('هحعیيئ', 'aa')"),
@@ -347,7 +347,7 @@ export default [
   },
   {
     id: 'M33',
-    note: "'ف' (was f) stops merging into 'rest' and falls back into 'mbp'",
+    note: "the letter fe (was f) stops merging into 'rest' and falls back into 'mbp'",
     file: 'src/visemes.ts',
     tests: REDUCTION,
     mutate: replace("put('ف', 'rest')", "put('ف', 'mbp')"),
@@ -355,7 +355,7 @@ export default [
   },
   {
     id: 'M34',
-    note: "'ش' (was sh) routes to 'l' instead of the measured target 'u'",
+    note: "the letter shin (was sh) routes to 'l' instead of the measured target 'u'",
     file: 'src/visemes.ts',
     tests: REDUCTION,
     mutate: replace("put('شچژ', 'u')", "put('شچژ', 'l')"),
@@ -363,7 +363,7 @@ export default [
   },
   {
     id: 'M35',
-    note: "'س' (was s) reverts to the rejected 'rest' merge instead of the chosen 'l'",
+    note: "the letter sin (was s) reverts to the rejected 'rest' merge instead of the chosen 'l'",
     file: 'src/visemes.ts',
     tests: REDUCTION,
     mutate: replace("put('سزصثذضظ', 'l')", "put('سزصثذضظ', 'rest')"),
@@ -425,10 +425,10 @@ export default [
     file: 'src/rig.ts',
     tests: REDUCED,
     mutate: replace(
-      "    if (this.reduced) {\n      this.clearGesture(g)\n      return\n    }\n\n    const suffix = plan.mode === 'fallback' ? '_fb' : ''",
+      "    if (this.reduced) {\n      this.clearGesture(g)\n      return onEnd?.('skipped')\n    }\n\n    const suffix = plan.mode === 'fallback' ? '_fb' : ''",
       "    const suffix = plan.mode === 'fallback' ? '_fb' : ''",
     ),
-    absent: 'if (this.reduced) {\n      this.clearGesture(g)\n      return\n    }',
+    absent: "if (this.reduced) {\n      this.clearGesture(g)\n      return onEnd?.('skipped')\n    }\n\n    const suffix",
   },
   {
     id: 'M41',
@@ -436,8 +436,8 @@ export default [
     file: 'src/rig.ts',
     tests: REDUCED,
     mutate: replace(
-      "    const rm = this.opts.reducedMotion ?? 'auto'\n    this.reduced = rm === 'auto' ? prefersReducedMotion() : rm",
-      "    this.reduced = prefersReducedMotion()",
+      "    const rm = this.opts.reducedMotion ?? 'auto'\n",
+      "    const rm = 'auto' as boolean | 'auto'\n",
     ),
     absent: 'this.opts.reducedMotion',
   },
@@ -548,10 +548,10 @@ export default [
     file: 'src/rig.ts',
     tests: MOTION,
     mutate: replace(
-      'this.host.innerHTML = namespaceIds(\n      renderActorSVG(this.spec, this.frame, this.opts.size, this.opts.emotions), this.uid)',
-      'this.host.innerHTML = String(\n      renderActorSVG(this.spec, this.frame, this.opts.size, this.opts.emotions))',
+      'this.opts.emotions), this.uid))',
+      'this.opts.emotions), this.uid.slice(0, 0)))',
     ),
-    expect: 'this.host.innerHTML = String(',
+    expect: 'this.uid.slice(0, 0)))',
   },
   {
     id: 'M53',
@@ -620,8 +620,11 @@ export default [
     note: '3D: gestures play under reduced motion',
     file: 'src/three/model.ts',
     tests: THREE,
-    mutate: replace('    if (this.reduced) {\n      this.clearGesture(g)\n      return\n    }\n    for (const part', '    for (const part'),
-    absent: 'if (this.reduced) {\n      this.clearGesture(g)\n      return\n    }\n    for (const part',
+    mutate: replace(
+      "    if (this.reduced) {\n      this.clearGesture(g)\n      return onEnd?.('skipped')\n    }\n    const driven",
+      '    const driven',
+    ),
+    absent: "return onEnd?.('skipped')\n    }\n    const driven",
   },
   {
     id: 'M61',

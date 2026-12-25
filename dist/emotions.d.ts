@@ -12,6 +12,6 @@ export declare const EMOTIONS: Record<EmotionName, EmotionSpec>;
  * to the preset, so callers can pass a sparse map (only the changed fields).
  */
 export declare function resolveEmotion(name: EmotionName, overrides?: EmotionOverrides): EmotionSpec;
-/** Persian display labels for each emotion (for editor UIs). */
+/** English display labels for each emotion (for editor UIs). */
 export declare const EMOTION_LABELS: Record<EmotionName, string>;
 //# sourceMappingURL=emotions.d.ts.map

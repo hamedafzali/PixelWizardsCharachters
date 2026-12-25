@@ -95,7 +95,7 @@ test('the scrub routes a gesture exactly as playGesture would, fallbacks include
 })
 
 test('a semantically blocked gesture refuses to scrub rather than showing something', () => {
-  // پرواز + a grounded-only gesture. Blocked is a real answer, and a studio
+  // Flying + a grounded-only gesture. Blocked is a real answer, and a studio
   // that showed a frame anyway would be lying about what the rig does.
   const flyer = CHARACTER_SLUGS.find((s) => (CHARACTERS[s].gaits ?? []).includes('fly'))
   assert.ok(flyer, 'no flying character left in the roster — this test is measuring nothing')
@@ -192,7 +192,7 @@ test('a CSS-fallback walker is frozen through the animation, since it has no pha
 // These assert the actual fallback: a transform sampled and written directly,
 // bypassing `animation` entirely.
 
-test('scrubbing a CSS-fallback walker (سیمرغ) under reduced motion writes a visible, moving pose', () => {
+test('scrubbing a CSS-fallback walker (Simorgh) under reduced motion writes a visible, moving pose', () => {
   withRig('simorgh', { locomotion: 'walk' }, ({ rig, svg }) => {
     const root = svg.querySelector('.rig-root')
     const at = (p) => {

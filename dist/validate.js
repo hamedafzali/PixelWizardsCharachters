@@ -44,13 +44,12 @@
  * as documented on `ActorFrame`.
  *
  * `character` is checked by the renderers rather than here, through
- * {@link knownCharacter}: a rig may be showing a custom spec that is in no
+ * `knownCharacter` in `registry.ts`: a rig may be showing a custom spec that is in no
  * registry, and only the rig knows its own slug.
  */
 import { EMOTIONS } from './emotions.js';
 import { VISEMES } from './visemes.js';
 import { GESTURES } from './gestures.js';
-import { CHARACTERS } from './characters/index.js';
 import { LOCOMOTIONS, FACINGS } from './types.js';
 /**
  * Own-key test that does not go through the prototype chain.
@@ -74,16 +73,6 @@ function has(table, name) {
 export function isKnownGesture(g) {
     return has(GESTURES, g);
 }
-/**
- * The built-in character a frame's `character` names, or `null`.
- *
- * Shared by `ActorRig` and `ActorModel`, which both switch characters when a
- * frame names a different one (PW-01), so the two cannot disagree about which
- * names exist.
- */
-export function knownCharacter(name) {
-    return has(CHARACTERS, name) ? CHARACTERS[name] : null;
-}
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 /** The scalar numeric channels, and what a frame with nothing to keep falls back to. */
 const NUMBERS = { intensity: 0.7, mouthOpen: 0, browRaise: 0, speed: 1, yaw: 0 };
@@ -99,12 +88,41 @@ function oneOf(values, name) {
     return typeof name === 'string' && values.includes(name);
 }
 /**
+ * `frame` without the channels that say nothing: a key holding `undefined`.
+ * Merged as they are, they would erase the current value. A frame
+ * that is not an object at all reads as empty. A clean frame is returned by
+ * identity.
+ *
+ * @internal
+ */
+export function definedOnly(frame) {
+    if (typeof frame !== 'object' || frame === null)
+        return {};
+    let out = null;
+    for (const k of Object.keys(frame)) {
+        if (frame[k] !== undefined)
+            continue;
+        out ?? (out = { ...frame });
+        delete out[k];
+    }
+    return (out ?? frame);
+}
+/**
+ * A usable CSS pixel size, or the default. A numeric string counts: plain
+ * JavaScript reading an attribute passes one. @internal
+ */
+export function validSize(size, fallback) {
+    const n = typeof size === 'string' ? Number(size) : size;
+    return finite(n) && n > 0 ? n : fallback;
+}
+/**
  * Return `frame` with any unknown name or non-numeric number replaced.
  *
  * The input is never mutated, and a clean frame is returned **by identity** —
  * `speak()` applies one frame per viseme, so the common path allocates nothing.
  */
 export function sanitizeFrame(frame, current, onInvalid) {
+    frame = definedOnly(frame);
     let out = null;
     const fix = (channel, value, kept) => {
         out ?? (out = { ...frame });

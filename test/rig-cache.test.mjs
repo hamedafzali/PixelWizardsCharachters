@@ -83,6 +83,8 @@ test('no drawn eye geometry depends on intensity — only the eyeG transform doe
   // (PW-08), and it scales with intensity too; it is a pose, not geometry.
   const strip = (s) => s.replace(/ transform="[^"]*"/g, '').replace(/;?transform:[^;"]*/g, '')
     .replace(/ style=""/g, '').replace(/ ry="[\d.]+" fill="var\(--lidfill\)"/g, '')
+    // the mouth is redrawn every tick, so it may follow intensity
+    .replace(/<g id="mouthG"[^>]*>.*?<\/g>/g, '')
   const low = renderActorSVG(CHARACTERS.roozi, frame({ emotion: 'surprised', intensity: 0 }), 200)
   const high = renderActorSVG(CHARACTERS.roozi, frame({ emotion: 'surprised', intensity: 1 }), 200)
   assert.notEqual(low, high, 'the two renders should differ *somewhere*')
@@ -260,7 +262,7 @@ test('roozi keeps its head layer, because a fox has a neck', () => {
 // ------------------------------------------------- laki: head behind the shell ---
 
 /**
- * لاکی is the only character whose head belongs *behind* its body, and the two
+ * Laki is the only character whose head belongs *behind* its body, and the two
  * walls that makes are narrow enough to be worth pinning numerically.
  *
  * The rim solver, the pose transform and the two clearance measurements all
@@ -304,22 +306,22 @@ test('laki\'s head never lifts clear of the shell rim', () => {
 })
 
 /**
- * The full playback of every head action لاکی could be given, sampled across
+ * The full playback of every head action Laki could be given, sampled across
  * the whole timeline rather than at the authored keyframes.
  *
  * The distinction is not academic. `buildAction` derives an anticipation pose
  * and four settle beats that appear in no `poses` array, and the anticipation
- * always loads *downward* with a vertical squash — on لاکی, straight at the
+ * always loads *downward* with a vertical squash — on Laki, straight at the
  * shell rim it is being checked against. Sweeping `action.poses` measures a set
  * of frames the rig passes through but never stops at, and misses every frame
- * it derived. On the one head gesture لاکی plays it is the difference between
+ * it derived. On the one head gesture Laki plays it is the difference between
  * 3.00 units of mouth clearance and 2.05.
  */
 const lakiWorst = (action) => worstOverAction(action, lakiClearance)
 const headParts = (g) => GESTURES[g].parts.filter((p) => p.layer === 'lyr-head')
 const headGestures = () => GESTURE_NAMES.filter((g) => headParts(g).length > 0)
 
-test('every head gesture لاکی actually plays stays inside its headDrop window', () => {
+test('every head gesture Laki actually plays stays inside its headDrop window', () => {
   // The posture guards above sweep emotions; a gesture writes the same channel
   // and answers to the same two walls. Read from the shipped registry, so a
   // re-tuned nod is measured against the shell rather than assumed to fit.
@@ -337,7 +339,7 @@ test('every head gesture لاکی actually plays stays inside its headDrop windo
   assert.ok(checked > 0, 'no head gestures were checked — the sweep found nothing to guard')
 })
 
-test('the derived anticipation and settle are inside the لاکی sweep, not just the authored poses', () => {
+test('the derived anticipation and settle are inside the Laki sweep, not just the authored poses', () => {
   // Guards the guard. If `worstOverAction` ever collapsed to the authored
   // keyframes, the test above would keep passing while measuring a timeline the
   // rig does not play — the exact failure that motivated this module. So: the
@@ -366,7 +368,7 @@ test('poseAt maps points exactly the way poseToTransform tells the browser to', 
   // `poseAt` is a reimplementation of a CSS transform in arithmetic, and every
   // seam and rim margin on the roster is measured through it. Asserting it via
   // a clearance threshold does not work: dropping the squash channels shifts
-  // لاکی's mouth by under half a unit, which a 1-unit floor happily absorbs. So
+  // Laki's mouth by under half a unit, which a 1-unit floor happily absorbs. So
   // it is checked directly, against the *shipped serialiser* — the string the
   // rig actually writes — parsed back into a matrix by an independent path.
   // Read the pose back out of the emitted string, and compare *that* through
@@ -410,8 +412,8 @@ test('poseAt maps points exactly the way poseToTransform tells the browser to', 
 
   const pivot = [100, 78]
   const points = [[100, 72], [100, 82], [70, 120], [138, 51]]
-  // Real poses, not invented ones: every frame of every head gesture لاکی and
-  // خرسی play, which is where the squash channels actually come from.
+  // Real poses, not invented ones: every frame of every head gesture Laki and
+  // Khersi play, which is where the squash channels actually come from.
   const poses = [{ sx: 1.2, sy: 0.8, rot: 9, x: 2, y: -3 }]
   for (const g of headGestures()) {
     for (let i = 0; i <= 12; i++) poses.push(sampleAction(headParts(g)[0].action, i / 12))
@@ -436,9 +438,9 @@ test('poseAt maps points exactly the way poseToTransform tells the browser to', 
   assert.ok(sawSquash, 'no sampled pose carried a squash — the scale channels were never exercised')
 })
 
-test('لاکی‏s rim is solved from the shipped shell path, not approximated', () => {
+test('Lakis rim is solved from the shipped shell path, not approximated', () => {
   // The clearance sweeps cannot catch a broken rim solver. Measured: the worst
-  // moment of the one head gesture لاکی plays puts the mouth at x≈100.2, and
+  // moment of the one head gesture Laki plays puts the mouth at x≈100.2, and
   // the head bottom sits at x=100 — both within a fifth of a unit of the shell's
   // apex, where the rim genuinely is y=76. So `lakiRimY` could return a flat 76
   // and every margin would come out identical. The solver is only load-bearing
@@ -480,7 +482,7 @@ test('لاکی‏s rim is solved from the shipped shell path, not approximated',
     'the shell rim is nearly flat, so this test proves nothing — re-derive it')
 })
 
-test('لاکی opts out of exactly the head gestures that do not fit, and no more', () => {
+test('Laki opts out of exactly the head gestures that do not fit, and no more', () => {
   // The opt-out is a declaration, so it can drift from the measurement in both
   // directions: a gesture that no longer fits, or one needlessly demoted to the
   // body. Both are re-derived here from the shipped keyframes.
@@ -512,7 +514,7 @@ test('LAYER_ORDER matches the order buildLayers actually paints', () => {
     'LAYER_ORDER no longer describes what buildLayers emits')
 })
 
-// ------------------------------------------------------------- آوا: hair over face ---
+// ------------------------------------------------------------- Ava: hair over face ---
 
 test('ava\'s hair crown paints after her face, not before it', () => {
   // The crown is hand-authored inline in head.art, not a LAYER_ORDER entry, so
@@ -527,17 +529,17 @@ test('ava\'s hair crown paints after her face, not before it', () => {
   assert.ok(faceAt < hairAt, 'the face-skin circle must paint before the hair crown, or the crown vanishes under it')
 })
 
-// ── آوا: pigtails ────────────────────────────────────────────────────────────
+// ── Ava: pigtails ────────────────────────────────────────────────────────────
 //
 // The pigtails reuse the earL/earR slots — see the note in probes.mjs. That
-// makes them structurally identical to خرسی's ears: their own layer, their
+// makes them structurally identical to Khersi's ears: their own layer, their
 // own pivot, riding inside `.lyr-head` so a head tilt/drop carries them, but
 // also independently rotated by the shared `posture.ears` channel, which ava
 // never opted into (she overrides spine/sink/headDrop/headTilt/arms per
 // emotion, never ears) but inherits from `POSTURES` regardless.
 
 test('ava: each pigtail pivots at the head/bunch chord midpoint, not at its own centre', () => {
-  // Unlike خرسی's ears, the bunch centre sits just *inside* the head disc
+  // Unlike Khersi's ears, the bunch centre sits just *inside* the head disc
   // (d ≈ 42 < head.r 45) — but the bunch is still big enough (r 13.5) that its
   // circle crosses the boundary, so the two-circle intersection is still well
   // defined and the bunch centre would still be wrong: rotating about it is
@@ -549,7 +551,7 @@ test('ava: each pigtail pivots at the head/bunch chord midpoint, not at its own 
     assert.ok(d > Math.abs(AV.head.r - bunch.r) && d < AV.head.r + bunch.r,
       `${side}: precondition — the bunch circle should actually cross the head boundary`)
     const got = headPivot('ava', side)
-    // Tighter than خرسی's <= 1: here the bunch centre sits only ~0.9 units
+    // Tighter than Khersi's <= 1: here the bunch centre sits only ~0.9 units
     // from the true chord midpoint (unlike an ear centred well outside the
     // skull), so a loose tolerance would let that exact wrong-but-plausible
     // pivot pass undetected.
@@ -575,9 +577,9 @@ test('ava: neither pigtail comes loose at any emotion x intensity', () => {
 })
 
 test('ava: both pigtails stay on through nod and shake, not just her postures', () => {
-  // Same gap as خرسی's head-gesture test: a posture sweep says nothing about
+  // Same gap as Khersi's head-gesture test: a posture sweep says nothing about
   // what a gesture reaches, and ava natively drives lyr-head for both nod and
-  // shake (no gestureFallback, unlike لاکی).
+  // shake (no gestureFallback, unlike Laki).
   for (const g of headGesturesOf('ava')) {
     const action = headAction('ava', g)[0].action
     for (const side of ['earL', 'earR']) {
@@ -601,7 +603,7 @@ test('ava: the pigtails paint behind the face, not on top of it', () => {
   assert.ok(earAt < faceAt, 'the pigtail bases must paint before the face circle, or they cover it')
 })
 
-// ── تندپا: the invisible seam ────────────────────────────────────────────────
+// ── Tondpa: the invisible seam ────────────────────────────────────────────────
 //
 // The head disc and the body ellipse carry the same `tpB` fill, so the seam at
 // y≈121.1 cannot be seen at rest and an over-wide posture would not be caught by
@@ -646,7 +648,7 @@ test('tondpa: the head never pulls free of the body at any emotion x intensity',
 // The posture sweeps above answer "can an emotion pull the head off?". They say
 // nothing about "can a gesture?", and both characters natively drive `lyr-head`
 // for `nod` and `shake` — so the question is real, and it is the same
-// authored-versus-derived gap that was found in the لاکی window.
+// authored-versus-derived gap that was found in the Laki window.
 //
 // What a gesture does to the seam is decided by one fact about the rig: a
 // gesture plays as a real CSS animation on `.lyr-head`'s `transform`, and the
@@ -657,15 +659,15 @@ test('tondpa: the head never pulls free of the body at any emotion x intensity',
 // `el.style.transform`, only `el.style.animation`.) That is why the sweep below
 // is over the action alone. If that ever changed — if gestures started
 // composing — the numbers here would understate the risk badly: the worst
-// composed case for تندپا is an overlap of 86, well under its own floor of 120.
+// composed case for Tondpa is an overlap of 86, well under its own floor of 120.
 const headAction = (slug, g) => {
   const parts = GESTURES[g].parts.filter((p) => p.layer === 'lyr-head')
   return CHARACTERS[slug].gestureFallback?.includes(g) ? [] : parts
 }
 const headGesturesOf = (slug) => GESTURE_NAMES.filter((g) => headAction(slug, g).length > 0)
 
-test('the head gestures تندپا and خرسی actually play stay inside their seams too', () => {
-  // Same shape as the لاکی window guard, and added for the same reason: the
+test('the head gestures Tondpa and Khersi actually play stay inside their seams too', () => {
+  // Same shape as the Laki window guard, and added for the same reason: the
   // posture sweep is not a sweep of the poses the head really reaches.
   const cases = [
     { slug: 'tondpa', floor: 120, overlap: (p) => tondpaSeamOverlap((p.rot ?? 0) + MICRO_WORST.rot, (p.y ?? 0) + MICRO_WORST.y) },
@@ -682,7 +684,7 @@ test('the head gestures تندپا and خرسی actually play stay inside their 
   }
 })
 
-test('خرسی‏s ears stay on the head through its head gestures, not just its postures', () => {
+test('Khersis ears stay on the head through its head gestures, not just its postures', () => {
   for (const g of headGesturesOf('khersi')) {
     const action = headAction('khersi', g)[0].action
     for (const side of ['earL', 'earR']) {
@@ -711,7 +713,7 @@ test('tondpa: the head pivot is the measured head/body crossing, not a chosen po
 
 test('tondpa: the head paints over the torso and the ears behind the head', () => {
   const svg = renderActorSVG(CHARACTERS.tondpa, defaultFrame('tondpa'), 200)
-  // No `torsoFront`: unlike لاکی, nothing on this body occludes the head.
+  // No `torsoFront`: unlike Laki, nothing on this body occludes the head.
   assert.ok(!svg.includes('lyr-torsoFront'), 'tondpa should not have grown a torsoFront')
   assert.ok(svg.indexOf('cy="150"') < svg.indexOf('lyr-head'), 'the head must paint after the body')
   const head = svg.slice(svg.indexOf('lyr-head'))
@@ -719,9 +721,9 @@ test('tondpa: the head paints over the torso and the ears behind the head', () =
     'the ear bases must stay behind the head disc')
 })
 
-// ── خرسی: the one seam you can actually see ─────────────────────────────────
+// ── Khersi: the one seam you can actually see ─────────────────────────────────
 //
-// Unlike تندپا and پشمک, the head (`khHh`) and the body (`khB`) are different
+// Unlike Tondpa and Pashmak, the head (`khHh`) and the body (`khB`) are different
 // gradients, so the join is a real tonal edge. That makes the eye a usable check
 // here — and makes it worth asserting that the two fills stay distinct, since
 // the whole visibility argument rests on it.
@@ -773,7 +775,7 @@ test('khersi: neither the head nor an ear comes loose at any emotion x intensity
       const a = khersiSeamOverlap(tilt, drop)
       if (a < worstSeam.a) worstSeam = { a, emotion, intensity }
       for (const side of ['earL', 'earR']) {
-        // Ears are their own layer with their own pivot, so unlike تندپا's
+        // Ears are their own layer with their own pivot, so unlike Tondpa's
         // cheeks they are *not* rigid with the head and can in principle walk
         // off it. They do not, and the chord-midpoint pivot is why.
         const pen = khersiEarPenetration(side, p.ears ?? 0, tilt, drop)

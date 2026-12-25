@@ -10,7 +10,7 @@
  * with nothing added. Where the source does not say something — a species, an
  * age, a gender — the field says so instead of filling it in.
  *
- * `role` translations are ours; the Persian `role` on the spec is canonical.
+ * `roleEnglish` is our wording for exports; `role` on the spec is canonical.
  */
 
 export const CURATED = {
@@ -38,7 +38,7 @@ export const CURATED = {
   },
   ava: {
     kind: 'girl (human child)',
-    kindSource: 'src/characters/index.ts docstring: "آوا — a girl: head, hair and a dress"',
+    kindSource: 'src/characters/index.ts docstring: "Ava — a girl: head, hair and a dress"',
     roleEnglish: 'conversation partner',
     summary: 'A cartoon girl with a large round head, long dark-brown hair in two low pigtails, and a pink polka-dot dress. The drawing ends at the dress hem: no legs or feet are drawn.',
     features: [
@@ -56,7 +56,7 @@ export const CURATED = {
   },
   pashmak: {
     kind: null,
-    kindSource: 'The source does not name a species. src/characters/index.ts docstring: "پشمک — a two-lobe fluffball: a head sphere sitting on a body sphere, with ear tufts and a curl of tail"',
+    kindSource: 'The source does not name a species. src/characters/index.ts docstring: "Pashmak — a two-lobe fluffball: a head sphere sitting on a body sphere, with ear tufts and a curl of tail"',
     roleEnglish: 'stories',
     summary: 'A soft grey two-lobe fluffball: a round head on a round body, with pointed ears, whiskers and a curled tail. It has cat-like features, but the source names no species.',
     features: [
@@ -77,7 +77,7 @@ export const CURATED = {
   },
   laki: {
     kind: 'turtle',
-    kindSource: 'src/characters/index.ts docstring: "لاکی — a turtle, and the first character whose head belongs *behind* its body"',
+    kindSource: 'src/characters/index.ts docstring: "Laki — a turtle, and the first character whose head belongs *behind* its body"',
     roleEnglish: 'review',
     summary: 'A cartoon turtle seen from the front: a round green head above a large domed green shell with a flat base, and four pale-green flippers.',
     features: [
@@ -153,7 +153,7 @@ export const CURATED = {
   },
   simorgh: {
     kind: 'simorgh (mythical bird; the source calls it a phoenix)',
-    kindSource: 'src/characters/index.ts docstring: "Converting it follows بومی\'s playbook (owl → phoenix …)" and "the one most likely to need to point, wave and nuzzle, since it is the app\'s guide"',
+    kindSource: 'src/characters/index.ts docstring: "Converting it follows Boomi\'s playbook (owl → phoenix …)" and "the one most likely to need to point, wave and nuzzle, since it is the app\'s guide"',
     roleEnglish: 'guide',
     summary: 'An orange cartoon bird with a three-feather rainbow crest, open orange wings and a fan of five multicoloured tail feathers behind its body.',
     features: [
@@ -174,7 +174,7 @@ export const CURATED = {
   },
   charkhi: {
     kind: 'vehicle (car)',
-    kindSource: 'src/characters/index.ts docstring: "چرخی — the roster\'s first vehicle" and "The body is one continuous moulded form, bumper to roof"',
+    kindSource: 'src/characters/index.ts docstring: "Charkhi — the roster\'s first vehicle" and "The body is one continuous moulded form, bumper to roof"',
     roleEnglish: 'roads',
     summary: 'A small rounded red cartoon car seen from the front, with a large pale-blue windscreen that holds its face, two roof antennas with red tips, and two black wheels.',
     features: [
@@ -192,7 +192,7 @@ export const CURATED = {
   },
   robo: {
     kind: 'robot',
-    kindSource: 'src/characters/index.ts docstring: "ربو — a small helper robot: a boxy head with a glass face screen on a drawn neck, a body with a chest light, two jointed arms, and a wheeled base"',
+    kindSource: 'src/characters/index.ts docstring: "Robo — a small helper robot: a boxy head with a glass face screen on a drawn neck, a body with a chest light, two jointed arms, and a wheeled base"',
     roleEnglish: 'questions',
     summary: 'A small periwinkle-blue helper robot: a boxy head with a pale cyan face screen, two antennas with cyan bulbs, a chest light, two jointed arms with claw hands, and a wheeled base.',
     features: [

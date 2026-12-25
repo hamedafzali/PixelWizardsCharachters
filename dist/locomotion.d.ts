@@ -71,7 +71,7 @@ export declare const WING_FOLD_SX = 0.82;
 /**
  * The named points of one roll bounce.
  *
- * This is **not** spinning wheels — چرخی's wheels are static art baked into
+ * This is **not** spinning wheels — Charkhi's wheels are static art baked into
  * its `torso` layer (see `charkhi` in `characters/index.ts`), not their own
  * rig layer, so there is nothing here for a rotating-wheel track to drive.
  * Giving it one would mean splitting the wheels out into real layers and
@@ -82,7 +82,7 @@ export declare const WING_FOLD_SX = 0.82;
  * What this drives instead is the chassis: a body that bobs on its
  * suspension as it rolls, the same `root`/`torso` transform-only mechanism
  * `walk`/`fly` already use for the body-mechanic half of their gaits, just
- * bouncier and faster — چرخی fronts loading/progress screens, where a snappy
+ * bouncier and faster — Charkhi fronts loading/progress screens, where a snappy
  * cadence reads as "still working" better than a plodding one would.
  */
 export declare const ROLL_PHASES: {
@@ -122,7 +122,7 @@ export declare function canDrive(gait: GaitName, has: (t: LocoTarget) => boolean
  * Should this character be phase-driven through this gait?
  *
  * Structural capability **and** declared eligibility. The two are separate
- * because geometry cannot tell a wing from a flipper: لاکی's back flippers map
+ * because geometry cannot tell a wing from a flipper: Laki's back flippers map
  * onto the arm slots — correctly, that is what its walk swings — which makes it
  * structurally able to fly. It is not eligible, so it never does.
  *

@@ -44,6 +44,9 @@ async function client() {
   }
 }
 
+/** The server markup without the per-instance id suffix, to compare with a plain render. */
+const unsuffixed = (html) => html.replace(/-u\w+(?=["')])/g, '')
+
 /** Collect calls to a console method for the length of `fn`. */
 function capture(method, fn) {
   const calls = []
@@ -57,7 +60,7 @@ test('the server renders the static SVG of the frame, not an empty div', () => {
   const frame = { emotion: 'sad', gaze: { x: 0.6, y: 0 } }
   const html = renderToStaticMarkup(h(CharacterActor, { character: 'roozi', frame, size: 120 }))
   const svg = renderActorSVG(CHARACTERS.roozi, { ...defaultFrame('roozi'), ...frame }, 120)
-  assert.equal(html, `<div>${svg}</div>`)
+  assert.equal(unsuffixed(html), `<div>${svg}</div>`)
 })
 
 test('the static render takes the emotions and motion props too', () => {
@@ -66,7 +69,7 @@ test('the static render takes the emotions and motion props too', () => {
   const frame = { emotion: 'happy', yaw: 1 }
   const html = renderToStaticMarkup(h(CharacterActor, { character: 'ava', frame, emotions, motion }))
   const svg = renderActorSVG(CHARACTERS.ava, { ...defaultFrame('ava'), ...frame }, 160, emotions, { motion })
-  assert.equal(html, `<div>${svg}</div>`)
+  assert.equal(unsuffixed(html), `<div>${svg}</div>`)
 })
 
 test('ssr={false} keeps the empty div', () => {

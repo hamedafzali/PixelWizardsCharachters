@@ -1,5 +1,5 @@
 /**
- * نوازش — the pet driver.
+ * Petting: the pet driver.
  *
  * Two things are worth guarding here and they are not the obvious ones.
  *
@@ -46,18 +46,18 @@ test('zone centres are read from the spec, not copied', () => {
 })
 
 test('a character with no torso/tail layer offers its head only, rather than an invented hip', () => {
-  // سیمرغ used to be this example; it is layer-rig converted now (see
+  // Simorgh used to be this example; it is layer-rig converted now (see
   // CHANGELOG) and gained real back/tail zones as a side effect — covered by
-  // the derivation test above. بومی has a torso layer but no tail, so it is
+  // the derivation test above. Boomi has a torso layer but no tail, so it is
   // the roster's example of the remaining case: a real hip with no tail zone
   // behind it, rather than an invented one.
   const boomi = CHARACTERS.boomi ?? specs.find((s) => s.slug === 'boomi')
   const names = petZones(boomi).map((z) => z.name)
   assert.ok(names.includes('head') && names.includes('back'))
-  assert.ok(!names.includes('tail'), 'بومی invented a tail zone with no tail layer behind it')
+  assert.ok(!names.includes('tail'), 'Boomi invented a tail zone with no tail layer behind it')
 })
 
-test("سیمرغ, now converted, offers head, back and tail zones", () => {
+test("Simorgh, now converted, offers head, back and tail zones", () => {
   const simorgh = CHARACTERS.simorgh ?? specs.find((s) => s.slug === 'simorgh')
   assert.deepEqual(petZones(simorgh).map((z) => z.name), ['head', 'back', 'tail'])
 })
@@ -65,7 +65,7 @@ test("سیمرغ, now converted, offers head, back and tail zones", () => {
 test('zone centres stay far enough apart to stay distinguishable', () => {
   // Overlap within PET_REACH is expected and resolved by nearest-centre; two
   // centres *collapsing* is what would break zoning. 40 sits just under
-  // چرخی's 44, the tightest pair on the roster.
+  // Charkhi's 44, the tightest pair on the roster.
   for (const spec of specs) {
     const z = petZones(spec)
     for (let i = 0; i < z.length; i++) {
@@ -164,6 +164,6 @@ test('nuzzle is a real registry entry that routes to the head with a body fallba
   assert.ok(GESTURE_NAMES.includes('nuzzle'))
   assert.equal(GESTURES.nuzzle.parts[0].layer, 'lyr-head')
   assert.equal(GESTURES.nuzzle.fallback.layer, 'rig-body')
-  // Affection is not grounded — سیمرغ can be stroked mid-flight.
+  // Affection is not grounded — Simorgh can be stroked mid-flight.
   assert.ok(GESTURE_DURING.nuzzle.includes('fly'))
 })
