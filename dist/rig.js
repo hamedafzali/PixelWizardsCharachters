@@ -1,3 +1,4 @@
+import { HEADINGS } from './types.js';
 import { defaultFrame } from './types.js';
 import { renderArtSVG, drawMouth, mouthSize, namespaceIds, CARRIER_ORIGIN } from './render.js';
 import { writeMarkup } from './csp.js';
@@ -9,7 +10,7 @@ import { ensureAction, appendStyle, styleLive, styleRootOf, composePoses, poseTo
 import { sampleAction } from './sample.js';
 import { IdleMicroMotion, blinkStyle } from './micro.js';
 import { FrameInterpolator } from './interpolate.js';
-import { LocomotionDriver, LOCO_TARGETS, LOCO_FALLBACK_POSES, drivesGait, wrapPhase, samplePhase, } from './locomotion.js';
+import { LocomotionDriver, LOCO_TARGETS, FOLLOW_TARGETS, WEIGHTED_WALK, LOCO_FALLBACK_POSES, drivesGait, wrapPhase, samplePhase, } from './locomotion.js';
 import { planGesture } from './gestures.js';
 import { VISEMES } from './visemes.js';
 import { SpeechTrack, scheduleSpeech, speakArgs, unspoken } from './speech.js';
@@ -129,6 +130,7 @@ export class ActorRig {
         return this.speech !== null && !this.speech.ended;
     }
     constructor(spec, opts = {}) {
+        this.headingGoal = 'front';
         this.host = null;
         this.svg = null;
         this.mouthG = null;
@@ -496,6 +498,16 @@ export class ActorRig {
             }
         }
     }
+    get heading() {
+        return this.headingGoal;
+    }
+    turnTo(heading) {
+        if (!HEADINGS.includes(heading)) {
+            this.opts.onInvalidFrame?.({ channel: 'heading', value: heading, kept: this.headingGoal });
+            return;
+        }
+        this.headingGoal = heading;
+    }
     setEmotions(emotions) {
         this.opts.emotions = emotions;
         this.lastArtKey = '';
@@ -709,6 +721,8 @@ export class ActorRig {
             intensity: this.frame.intensity,
             speaking: this.speaking || !!act,
             size: mouthSize(this.spec),
+            full: this.spec.mouths === 'full',
+            lip: this.spec.lipColor,
         });
         if (markup === this.mouthMarkup)
             return;
@@ -806,12 +820,8 @@ export class ActorRig {
             this.root.style.transform = '';
         }
         if (phase !== null && driven !== null) {
-            this.loco.phase = this.pinnedPhase;
-            for (const t of LOCO_TARGETS) {
-                if (t !== 'root' && t !== 'torso' && !this.layers[t])
-                    continue;
-                this.setContribution(t, 'loco', this.loco.pose(t));
-            }
+            this.loco.pin(this.pinnedPhase);
+            this.writeGait();
             this.tickMotion(0, true);
             this.flushTransforms();
             return 'phase';
@@ -824,14 +834,25 @@ export class ActorRig {
     }
     tickLocomotion(dt) {
         const gait = this.drivenGait();
-        this.loco.advance(dt, gait, Math.max(0.3, this.frame.speed));
+        this.loco.advance(dt, gait, Math.max(0.3, this.frame.speed), this.gaitTable(gait));
         if (this.pinnedPhase !== null && gait !== null)
-            this.loco.phase = this.pinnedPhase;
+            this.loco.pin(this.pinnedPhase);
+        this.writeGait();
+    }
+    writeGait() {
         for (const t of LOCO_TARGETS) {
             if (t !== 'root' && t !== 'torso' && !this.layers[t])
                 continue;
             this.setContribution(t, 'loco', this.loco.pose(t));
         }
+        if (!this.spec.walkStyle)
+            return;
+        for (const t of FOLLOW_TARGETS)
+            if (this.layers[t])
+                this.setContribution(t, 'loco', this.loco.pose(t));
+    }
+    gaitTable(gait) {
+        return gait === 'walk' && this.spec.walkStyle === 'weighted' ? WEIGHTED_WALK : undefined;
     }
     playGesture(g, opts = {}) {
         if (this.destroyed)
@@ -867,7 +888,7 @@ export class ActorRig {
             const el = svg.querySelector(`.${part.layer}`);
             if (!el)
                 continue;
-            const name = `caG_${g}_${part.layer}${suffix}`;
+            const name = `caG_${g}_${part.layer}${suffix}${this.ownArms(g)}`;
             const animation = ensureAction(styleRootOf(svg), name, part.action);
             el.style.animation = 'none';
             void el.getBoundingClientRect();
@@ -986,6 +1007,10 @@ export class ActorRig {
             this.contrib.get(t)?.delete('stop');
         }
     }
+    ownArms(g) {
+        const own = this.spec.gestureArms?.[g] || this.spec.armReach !== undefined;
+        return own ? `_${this.spec.slug}` : '';
+    }
     planFor(g) {
         const svg = this.svg;
         if (!svg)
@@ -994,7 +1019,7 @@ export class ActorRig {
             this.opts.onInvalidFrame?.({ channel: 'gesture', value: g, kept: null });
             return null;
         }
-        return planGesture(g, this.frame.locomotion, this.drivenGait(), (layer) => !!svg.querySelector(`.${layer}`), this.spec.gestureFallback);
+        return planGesture(g, this.frame.locomotion, this.drivenGait(), (layer) => !!svg.querySelector(`.${layer}`), this.spec.gestureFallback, this.spec);
     }
     scrubGesture(g, t) {
         const svg = this.svg;
@@ -1028,7 +1053,7 @@ export class ActorRig {
                 el.style.transform = poseToTransform(sampleAction(part.action, clamped));
                 continue;
             }
-            const name = `caG_${g}_${part.layer}${suffix}`;
+            const name = `caG_${g}_${part.layer}${suffix}${this.ownArms(g)}`;
             el.style.transform = '';
             el.style.animation = ensureAction(styleRootOf(svg), name, part.action);
             el.style.animationDelay = `${-clamped * part.action.dur}s`;
@@ -1045,7 +1070,7 @@ export class ActorRig {
         if (this.destroyed)
             return unspoken();
         const [said, opts] = speakArgs(input, options);
-        const track = new SpeechTrack(said, opts, (viseme, mouthOpen) => this.apply({ viseme, mouthOpen }));
+        const track = new SpeechTrack(said, { mouths: this.spec.mouths, ...opts }, (viseme, mouthOpen) => this.apply({ viseme, mouthOpen }));
         const previous = this.speech;
         this.speech = track;
         previous?.end('interrupted');

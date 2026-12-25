@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HEADINGS } from '../types.js';
 import { ActorRig, watchReducedMotion } from '../rig.js';
 import { definedOnly, validSize } from '../validate.js';
 import { knownCharacter } from '../registry.js';
@@ -26,6 +27,7 @@ export class ThreeActor {
         this.early = {};
         this.generation = 0;
         this.unwatchReduced = null;
+        this.headingGoal = 'front';
         this.loop = 0;
         this.unwatchContext = null;
         this.held = null;
@@ -150,6 +152,8 @@ export class ThreeActor {
         });
         if (this.motionOverrides)
             model.setMotion(this.motionOverrides);
+        model.turnTo(this.headingGoal);
+        model.finish();
         return model;
     }
     takeOver(to) {
@@ -262,7 +266,7 @@ export class ThreeActor {
     }
     uncover(model) {
         const { svgRig, cover, webgl } = this;
-        if (!svgRig || !cover || !webgl)
+        if (!svgRig || !cover || !webgl || webgl.getContext().isContextLost())
             return model.dispose();
         const carried = this.carried();
         const pending = svgRig.takePending();
@@ -415,6 +419,17 @@ export class ThreeActor {
     blink() {
         this.svgRig?.blink();
         this.model?.blink();
+    }
+    get heading() {
+        return this.headingGoal;
+    }
+    turnTo(heading) {
+        if (!HEADINGS.includes(heading)) {
+            this.opts.onInvalidFrame?.({ channel: 'heading', value: heading, kept: this.headingGoal });
+            return;
+        }
+        this.headingGoal = heading;
+        this.model?.turnTo(heading);
     }
     setMotion(overrides) {
         this.motionOverrides = overrides;

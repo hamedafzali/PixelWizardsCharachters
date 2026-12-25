@@ -33,6 +33,7 @@ import type { CharacterSpec, LayerName } from '../types.js'
 import { resolveEmotion } from '../emotions.js'
 import { LAYER_ORDER } from '../types.js'
 import { eyeLidRy } from '../draw.js'
+import { sculptModel } from './sculpt.js'
 import { artToWorld, type BuiltModel } from './build.js'
 
 export interface SkinOptions {
@@ -610,6 +611,14 @@ export async function skinModel(
   isCurrent: () => boolean = () => true,
 ): Promise<void> {
   const b = spec.body3d
+  if (b?.sculpt) {
+    // Building a sculpt takes a while, so it starts a turn later, as dressing
+    // in the drawn art does: a caller can still abandon it, and an event handler
+    // that asked for it is not held up.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await sculptModel(built, spec, isCurrent)
+    return
+  }
   if (!b || typeof document === 'undefined') return
   const px = opts.resolution ?? 5
   const puff = opts.puff ?? 0.85

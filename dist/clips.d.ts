@@ -57,7 +57,7 @@ export interface Personality {
     /** `'snap'` moves fast and holds, the way a machine does */
     ease?: 'snap';
 }
-/** The ten built-in characters. Anything else gets {@link DEFAULT_PERSONALITY}. */
+/** The built-in characters. Anything else gets {@link DEFAULT_PERSONALITY}. */
 export declare const PERSONALITIES: Record<string, Personality>;
 export declare const DEFAULT_PERSONALITY: Personality;
 export interface StateDef {

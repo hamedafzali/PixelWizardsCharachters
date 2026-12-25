@@ -36,6 +36,10 @@ export interface MouthExpression {
   speaking?: boolean
   /** mouth size multiplier */
   size?: number
+  /** draw the full set of mouth shapes, see `CharacterSpec.mouths` */
+  full?: boolean
+  /** see `CharacterSpec.lipColor` */
+  lip?: string
 }
 
 /** Mouth size for a character: it grows with the eyes, within limits. */
@@ -47,7 +51,9 @@ function drawExpression(
   mouthOpen: number,
   e: MouthExpression,
 ): string {
-  const m = MOUTHS[e.mouth] ?? MOUTHS.soft
+  // The full set's frown is a shallow curve; the older one arches as high as it is wide.
+  const soften = !!e.full && !mouth.beak && e.mouth === 'frown'
+  const m = soften ? { curve: -0.62, open: 0, w: 0.9 } : MOUTHS[e.mouth] ?? MOUTHS.soft
   const k = Math.max(0, Math.min(1, e.intensity))
   const s = e.size ?? 1
   const silent = !e.speaking && mouthOpen <= 0 && !viseme.closed && viseme.o <= 0.05
@@ -92,6 +98,11 @@ function drawExpression(
     )
   }
 
+  if (e.full && !silent && !closed) {
+    const form = viseme.form ?? (viseme === VISEMES.u ? 'u' : null)
+    if (form) return drawForm(form, { cx, y: mouth.cy, hw, ly, ry, mid, lift, s, ink, open: openness, lip: e.lip })
+  }
+
   if (round && !closed) {
     const rx = 6 * s * (silent && e.mouth === 'yawn' ? 0.85 : 1)
     const hh = (2.5 + openness * 6) * s
@@ -104,7 +115,7 @@ function drawExpression(
     const d = silent && e.mouth === 'wavy'
       ? `M${L} ${mouth.cy + 2} q ${hw / 4} ${-7 * s} ${hw / 2} 0 t ${hw / 2} 0 t ${hw / 2} 0 t ${hw / 2} -2`
       : `M${L} ${ly} Q ${cx} ${q(mid)} ${R} ${ry}`
-    return `<path d="${d}" stroke="${ink}" stroke-width="${(closed ? 4.4 : 3.4) * Math.min(s, 1.2)}" stroke-linecap="round" fill="none"/>`
+    return `<path d="${d}" stroke="${ink}" stroke-width="${(soften ? (closed ? 3.4 : 2.8) : closed ? 4.4 : 3.4) * Math.min(s, 1.2)}" stroke-linecap="round" fill="none"/>`
   }
   const top = mid - h * 0.15
   const bottom = mid + h * 0.85
@@ -116,6 +127,93 @@ function drawExpression(
   if (h > 4 && curve > -0.3)
     out += `<path d="M${cx - hw * 0.62} ${(ly + q(top)) / 2 + 0.6} Q ${cx} ${q(top) + 0.6} ${cx + hw * 0.62} ${(ry + q(top)) / 2 + 0.6}" stroke="#fff" stroke-width="2.4" fill="none"/>`
   return out
+}
+
+/**
+ * The shapes only a full set has, and the small pucker of its `u`. Each takes
+ * the emotion's corners (`ly`, `ry`) and middle, so a shape said happily or
+ * sadly still is. Paths and ellipses only: the 3D face reads nothing else.
+ */
+function drawForm(
+  form: NonNullable<VisemeSpec['form']> | 'u',
+  m: { cx: number; y: number; hw: number; ly: number; ry: number; mid: number; lift: number; s: number; ink: string; open: number; lip?: string },
+): string {
+  const { cx, y, hw, ly, ry, mid, lift, s, ink, open } = m
+  // Lips take the muzzle's colour with a thin dark edge: a red ring reads as lipstick.
+  const LIP = m.lip ?? '#f6cfae'
+  const TONGUE = '#ff7a95'
+  const f = (v: number): number => Math.round(v * 100) / 100
+  const q = (mid2: number, a: number, b: number): number => f(2 * mid2 - (a + b) / 2)
+  /** a mouth from corner to corner, its top and bottom edges passing through `top` and `bottom` */
+  const lens = (w: number, top: number, bottom: number, a = ly, b = ry): string =>
+    `M${f(cx - w)} ${f(a)} Q ${f(cx)} ${q(top, a, b)} ${f(cx + w)} ${f(b)} Q ${f(cx)} ${q(bottom, a, b)} ${f(cx - w)} ${f(a)} Z`
+  const fill = (d: string, color: string): string => `<path d="${d}" fill="${color}"/>`
+  const line = (d: string, color: string, width: number): string =>
+    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${f(width)}" stroke-linecap="round" stroke-linejoin="round"/>`
+  const h = open * 13 * s
+
+  if (form === 'e') {
+    const top = mid - h * 0.2, bottom = mid + h * 0.8
+    return (
+      `<path d="${lens(hw, top, bottom)}" fill="${ink}" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>` +
+      fill(lens(hw * 0.78, top + 0.2, top + h * 0.36, (ly + top) / 2 + 0.6, (ry + top) / 2 + 0.6), '#fff') +
+      fill(lens(hw * 0.56, bottom - h * 0.27, bottom - 0.6, (ly + bottom) / 2, (ry + bottom) / 2), '#fff')
+    )
+  }
+  if (form === 'i') {
+    const top = mid - 1.6 * s, bottom = mid + Math.max(3.6 * s, h)
+    return (
+      `<path d="${lens(hw, top, bottom)}" fill="#fff" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round"/>` +
+      line(`M${f(cx - hw * 0.82)} ${f((ly + mid) / 2 + 1)} Q ${f(cx)} ${q(mid + 1.2 * s, (ly + mid) / 2 + 1, (ry + mid) / 2 + 1)} ${f(cx + hw * 0.82)} ${f((ry + mid) / 2 + 1)}`, ink, 1.1)
+    )
+  }
+  if (form === 's') {
+    const top = mid - 2.4 * s, bottom = mid + 4.6 * s
+    const a = ly - 0.6, b = ry - 0.6
+    const box =
+      `M${f(cx - hw)} ${f(a + 1)} Q ${f(cx - hw * 0.8)} ${f(top)} ${f(cx)} ${f(top)} Q ${f(cx + hw * 0.8)} ${f(top)} ${f(cx + hw)} ${f(b + 1)} ` +
+      `Q ${f(cx + hw * 0.8)} ${f(bottom)} ${f(cx)} ${f(bottom)} Q ${f(cx - hw * 0.8)} ${f(bottom)} ${f(cx - hw)} ${f(a + 1)} Z`
+    return (
+      `<path d="${box}" fill="#fff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>` +
+      line(`M${f(cx - hw * 0.9)} ${f((a + 1 + mid) / 2 + 0.6)} Q ${f(cx)} ${f(mid + 1.4)} ${f(cx + hw * 0.9)} ${f((b + 1 + mid) / 2 + 0.6)}`, ink, 1.3) +
+      line(`M${f(cx)} ${f(top + 0.5)} L ${f(cx)} ${f(bottom - 0.5)}`, '#b9a9a0', 0.7)
+    )
+  }
+  if (form === 'fv') {
+    const top = mid - 1.5 * s
+    const under = `M${f(cx - hw * 0.72)} ${f(mid + 2.6 * s)} Q ${f(cx)} ${f(mid + 7 * s)} ${f(cx + hw * 0.72)} ${f(mid + 2.6 * s)}`
+    return (
+      fill(lens(hw * 0.92, top, mid + 5.4 * s), ink) +
+      fill(lens(hw * 0.66, top + 0.7, mid + 4.4 * s, (ly + top) / 2 + 0.8, (ry + top) / 2 + 0.8), '#fff') +
+      line(under, ink, 2.6 * s + 1.4) +
+      line(under, LIP, 2.6 * s)
+    )
+  }
+  // The three rounded ones: corners drawn in, still lifted or dropped by the mood.
+  const cy = y + 1.5 * s - lift * 0.35
+  const rounded = (rx: number, rt: number, rb: number, corner: number): string =>
+    `M${f(cx - rx)} ${f(corner)} Q ${f(cx - rx)} ${f(cy - rt)} ${f(cx)} ${f(cy - rt)} Q ${f(cx + rx)} ${f(cy - rt)} ${f(cx + rx)} ${f(corner)} ` +
+    `Q ${f(cx + rx)} ${f(cy + rb)} ${f(cx)} ${f(cy + rb)} Q ${f(cx - rx)} ${f(cy + rb)} ${f(cx - rx)} ${f(corner)} Z`
+  const corner = cy - lift * 0.4
+  if (form === 'o') {
+    const rx = 7 * s, rb = (3 + open * 6) * s
+    return (
+      `<path d="${rounded(rx, 4.4 * s, rb, corner)}" fill="${ink}" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>` +
+      fill(lens(rx * 0.55, cy + rb * 0.35, cy + rb - 0.6, cy + rb * 0.6, cy + rb * 0.6), TONGUE)
+    )
+  }
+  if (form === 'u') {
+    const d = rounded(4.4 * s, 3 * s, 4 * s, corner)
+    return line(d, ink, 2.4 * s + 1.6) + `<path d="${d}" fill="${ink}" stroke="${LIP}" stroke-width="${f(2.4 * s)}" stroke-linejoin="round"/>`
+  }
+  // sh: lips pushed forward round a squared opening, teeth just behind
+  const rx = 6.4 * s
+  const d = rounded(rx, 4.4 * s, 5.4 * s, corner)
+  return (
+    line(d, ink, 3 * s + 1.6) +
+    `<path d="${d}" fill="#fff" stroke="${LIP}" stroke-width="${f(3 * s)}" stroke-linejoin="round"/>` +
+    fill(lens(rx * 0.86, cy - 1.2 * s, cy + 2.4 * s, corner, corner), ink)
+  )
 }
 
 /**
@@ -131,6 +229,8 @@ export function drawMouth(
   mouthOpen: number,
   expression?: MouthExpression,
 ): string {
+  // A character without the full set shows the nearest of the five basic shapes.
+  if (viseme.as && !(expression?.full && !mouth.beak)) viseme = VISEMES[viseme.as]
   if (expression) return drawExpression(mouth, viseme, mouthOpen, expression)
   const { cx, cy, color, beak } = mouth
   const o = Math.max(viseme.o, mouthOpen)
@@ -230,7 +330,7 @@ function layerG(cls: string, layer: RigLayer | undefined, inner = '', pose = '')
  * reads correctly while every limb stays independently rotatable. The head is a
  * *child* of the torso — bow the spine and the head follows, as it should.
  */
-function buildLayers(l: RigLayers, pose: PoseOf = noPose): string {
+function buildLayers(l: RigLayers, pose: PoseOf = noPose, stacking: CharacterSpec['stacking'] = {}): string {
   // Ears sit behind the head art and ride it: tilt the head, the ears go too.
   const ears = layerG('lyr-earL', l.earL, '', pose('earL')) + layerG('lyr-earR', l.earR, '', pose('earR'))
   // A character with no visible neck declares no head layer, and its face rides
@@ -240,10 +340,17 @@ function buildLayers(l: RigLayers, pose: PoseOf = noPose): string {
   // land on it after all. That is exactly the improvised pivot the no-head rule
   // exists to prevent.
   const head = l.head ? layerG('lyr-head', l.head, ears, pose('head')) : ears
+  const nearArm = layerG('lyr-nearArm', l.nearArm, '', pose('nearArm'))
+  const farArm = layerG('lyr-farArm', l.farArm, '', pose('farArm'))
+  const nearLeg = layerG('lyr-nearLeg', l.nearLeg, '', pose('nearLeg'))
+  const nearArmFront = !!stacking.front?.includes('nearArm')
+  const farArmFront = !!stacking.front?.includes('farArm')
+  const nearLegBehind = !!stacking.behind?.includes('nearLeg')
   const torsoInner =
     layerG('lyr-tail', l.tail, '', pose('tail')) +
-    layerG('lyr-farArm', l.farArm, '', pose('farArm')) +
-    layerG('lyr-farLeg', l.farLeg, '', pose('farLeg'))
+    (farArmFront ? '' : farArm) +
+    layerG('lyr-farLeg', l.farLeg, '', pose('farLeg')) +
+    (nearLegBehind ? nearLeg : '')
   // `torsoFront` is torso art that must occlude the head: a shell rim, a collar,
   // a scarf. It is *inside* `.lyr-torso`, so it leans with the spine and stays
   // registered with the rest of the body — an outer sibling would slide off the
@@ -251,10 +358,12 @@ function buildLayers(l: RigLayers, pose: PoseOf = noPose): string {
   // *behind* the body without inverting the order for every other character,
   // which needs the head in front.
   const torsoAfter =
-    layerG('lyr-nearLeg', l.nearLeg, '', pose('nearLeg')) +
-    layerG('lyr-nearArm', l.nearArm, '', pose('nearArm')) +
+    (nearLegBehind ? '' : nearLeg) +
+    (farArmFront ? farArm : '') +
+    (nearArmFront ? '' : nearArm) +
     head +
-    layerG('lyr-torsoFront', l.torsoFront, '', pose('torsoFront'))
+    layerG('lyr-torsoFront', l.torsoFront, '', pose('torsoFront')) +
+    (nearArmFront ? nearArm : '')
   const o = l.torso?.origin
   const torsoStyle = styleAttr(o ? `transform-origin:${o[0]}px ${o[1]}px` : '', pose('torso'))
   const torso =
@@ -374,7 +483,7 @@ function buildSVG(
   if (!layers && !art) return ''
   const viseme = VISEMES[frame.viseme]
   const mouthMarkup = drawMouth(mouth, viseme, frame.mouthOpen, {
-    mouth: emotion.mouth, intensity: frame.intensity, size: mouthSize(spec),
+    mouth: emotion.mouth, intensity: frame.intensity, size: mouthSize(spec), full: spec.mouths === 'full', lip: spec.lipColor,
   })
   const mark = faceMark(emotion.mark, spec.eyes.x[0], spec.eyes.x[1], spec.eyes.y, spec.eyes.r)
 
@@ -393,7 +502,7 @@ function buildSVG(
   }
 
   const shadow = layers ? layerG('lyr-shadow', layers.shadow, '', pose('shadow')) : ''
-  const inner = layers ? buildLayers(layers, pose) : art
+  const inner = layers ? buildLayers(layers, pose, spec.stacking) : art
   let body =
     `${shadow}<g class="rig-root"${carrier('root', pose)}><g class="rig-body"${carrier('body', pose)}>` +
     `<g class="rig-mood">${inner}</g></g></g>`

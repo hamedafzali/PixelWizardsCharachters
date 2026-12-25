@@ -431,7 +431,7 @@ export function conflictsWithGait(g, gait) {
     return gestureLayers(g).some((l) => driven.has(l));
 }
 export const GESTURE_DURING = Object.fromEntries(GESTURE_NAMES.map((g) => [g, GESTURES[g].during]));
-export function planGesture(g, locomotion, drivenGait, hasLayer, optOut) {
+export function planGesture(g, locomotion, drivenGait, hasLayer, optOut, arms) {
     const def = GESTURES[g];
     if (!def.during.includes(locomotion))
         return { mode: 'blocked', reason: 'semantic' };
@@ -448,5 +448,26 @@ export function planGesture(g, locomotion, drivenGait, hasLayer, optOut) {
         const reason = missing ? 'missing-layer' : busy ? 'gait-owns-layer' : 'character-opt-out';
         return { mode: 'fallback', parts: [def.fallback], reason };
     }
-    return { mode: 'parts', parts };
+    const own = arms?.gestureArms?.[g];
+    const reach = arms?.armReach;
+    if (!own && reach === undefined)
+        return { mode: 'parts', parts };
+    return {
+        mode: 'parts',
+        parts: parts.map((p) => {
+            const poses = own?.[p.layer];
+            if (poses)
+                return { layer: p.layer, action: { ...p.action, poses: [...poses] } };
+            return reach === undefined ? p : bound(p, reach);
+        }),
+    };
+}
+function bound(part, reach) {
+    if (part.layer !== 'lyr-nearArm')
+        return part;
+    const peak = Math.max(...part.action.poses.map((p) => -(p.rot ?? 0)));
+    if (peak <= reach)
+        return part;
+    const poses = part.action.poses.map((p) => ((p.rot ?? 0) < 0 ? { ...p, rot: (p.rot * reach) / peak } : p));
+    return { layer: part.layer, action: { ...part.action, poses } };
 }

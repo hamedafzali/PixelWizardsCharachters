@@ -64,8 +64,15 @@ export interface ArmRig {
     chest: number;
     /** a broad wing rather than a limb */
     broad: boolean;
+    /** the character's `armReach`, for its near arm */
+    reach?: number;
 }
 export declare function armRig(spec: CharacterSpec, layer: 'nearArm' | 'farArm'): ArmRig;
-/** The pose that puts this arm where `key` says. */
-export declare function armPose(rig: ArmRig, key: ArmKey, crossing?: boolean): Pose;
+/**
+ * A solved pose held to the arm's `reach`. Apart from {@link armPose}, which
+ * stays the pure solver: only what plays a gesture on a figure needs this.
+ */
+export declare function boundArm(rig: ArmRig, pose: Pose): Pose;
+/** The pose that puts this arm where `key` says, within the arm's limits. */
+export declare function armPose(rig: ArmRig, key: ArmKey): Pose;
 export {};

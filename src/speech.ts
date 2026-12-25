@@ -49,6 +49,8 @@ export interface SpeakOptions {
    * buffer's `duration`), and spreads text across it.
    */
   duration?: number
+  /** text becomes all eleven shapes; a renderer sets this from the character's `mouths` */
+  mouths?: 'full'
   onEnd?: (how: SpeechEnd) => void
 }
 
@@ -126,7 +128,7 @@ export class SpeechTrack implements SpeechHandle {
     this.per = (opts.perViseme ?? 85) / 1000
     if (typeof input === 'string') {
       this.fromText = true
-      this.cues = textToVisemes(input).map((viseme, i) => ({ t: i, viseme }))
+      this.cues = textToVisemes(input, { full: opts.mouths === 'full' }).map((viseme, i) => ({ t: i, viseme }))
     } else if (Array.isArray(input)) {
       this.fromText = false
       this.cues = (input as VisemeCue[]).filter((c) => Number.isFinite(c?.t)).sort((a, b) => a.t - b.t)

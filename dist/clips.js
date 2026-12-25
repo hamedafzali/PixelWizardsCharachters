@@ -1,3 +1,4 @@
+import { PENGUIN, ELEPHANT } from './characters/provisional.js';
 export const PERSONALITIES = {
     roozi: { tempo: 1, energy: 1, correct: 'hop', tryAgain: 'tilt' },
     ava: { tempo: 1.05, energy: 0.85, correct: 'clap', tryAgain: 'tilt' },
@@ -9,6 +10,11 @@ export const PERSONALITIES = {
     simorgh: { tempo: 1.3, energy: 0.8, correct: 'unfold', tryAgain: 'tilt' },
     charkhi: { tempo: 0.9, energy: 1, correct: 'roll', tryAgain: 'roll' },
     robo: { tempo: 0.9, energy: 1, correct: 'snap', tryAgain: 'reboot', ease: 'snap' },
+    kian: { tempo: 1, energy: 1.1, correct: 'hop', tryAgain: 'tilt' },
+    nova: { tempo: 1.05, energy: 0.95, correct: 'clap', tryAgain: 'tilt' },
+    dino: { tempo: 1, energy: 1.1, correct: 'boing', tryAgain: 'rock' },
+    [PENGUIN.slug]: { tempo: 0.95, energy: 1, correct: 'flap', tryAgain: 'rock' },
+    [ELEPHANT.slug]: { tempo: 1.2, energy: 0.85, correct: 'sway', tryAgain: 'tilt' },
 };
 export const DEFAULT_PERSONALITY = { tempo: 1, energy: 1, correct: 'hop', tryAgain: 'tilt' };
 const k = (prop, ...pairs) => pairs.map(([at, v]) => ({ at, [prop]: v }));
@@ -583,8 +589,14 @@ const rearm = (clip, shape) => {
     }
     return { ...clip, ch };
 };
+const seated = (clip) => rearm(clip, (key) => ({ tuck: 0, grow: Math.min(key.grow ?? 1, 1.12), ...((key.up ?? 0) < -20 && { up: -47, y: -10 }), ...(key.up === 52 && { up: 30 }) }));
 const AVA = {
-    thinking: { ...rearm(STATES.thinking.loop, () => ({ up: -140, grow: 1.65 })), front: ['nearArm'] },
+    thinking: { ...rearm(STATES.thinking.loop, () => ({ up: -138, grow: 1.12 })), front: ['nearArm'] },
+    medium: seated(mediumCorrect),
+    big: seated(BIG.clap),
+};
+const LAKI = {
+    speaking: { ...rearm(STATES.speaking.loop, (key) => ({ up: (key.up ?? 0) * 0.2, grow: 1 })), front: [] },
 };
 const clearOfFace = (key) => ((key.up ?? 0) > 30 ? { up: Math.min(45, key.up * 0.55), grow: 1.15, tuck: -14 } : {});
 const SIMORGH = {
@@ -596,7 +608,13 @@ BOOMI.big = rearm(BIG.flap, (key) => {
     const up = (key.up ?? 0) > 30 ? 110 : (key.up ?? 0) > 0 ? 45 : key.up ?? 0;
     return { up, wide: up > 0 ? 2.3 : 1.2, grow: up > 0 ? 1.25 : 1.1, tuck: up * 0.09 };
 });
-export const SIGNATURES = { ava: AVA, roozi: ROOZI, robo: ROBO, simorgh: SIMORGH, boomi: BOOMI };
+const chinHand = (up, grow) => ({
+    ...rearm(STATES.thinking.loop, () => ({ up, grow })),
+    front: ['nearArm'],
+});
+const KIAN = { thinking: chinHand(-138, 1.12) };
+const NOVA = { thinking: chinHand(-142, 1), medium: seated(mediumCorrect), big: seated(BIG.clap) };
+export const SIGNATURES = { kian: KIAN, nova: NOVA, ava: AVA, laki: LAKI, roozi: ROOZI, robo: ROBO, simorgh: SIMORGH, boomi: BOOMI };
 export function reactionClip(name, size, p, slug = '') {
     const own = SIGNATURES[slug]?.[name === 'tryAgain' ? name : size];
     if (own)

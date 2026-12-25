@@ -1,3 +1,4 @@
+import type { CharacterSpec } from './types.js';
 import type { BrowKey, EyeStyle, FaceMark } from './types.js';
 /**
  * Sculpted eye pair — the single biggest appeal lever. A white sclera + a
@@ -15,7 +16,7 @@ import type { BrowKey, EyeStyle, FaceMark } from './types.js';
  * the lid and the sclera locked to each other by construction rather than by
  * two formulas that have to be kept in agreement.
  */
-export declare function eyes(x1: number, x2: number, y: number, r: number, irisId: string, squint?: number, wide?: number, style?: EyeStyle): string;
+export declare function eyes(x1: number, x2: number, y: number, r: number, irisId: string, squint?: number, wide?: number, style?: EyeStyle, soft?: CharacterSpec['lid']): string;
 /**
  * The three bits of eye geometry that depend on intensity, shared by the static
  * renderer and the live rig hook so the two can never disagree.
@@ -34,6 +35,17 @@ export declare const BROW_POSES: Record<BrowKey, [[number, number, number], [num
  * Eyebrow pair, wrapped in a single `<g class="browsG">` the rig can translate
  * for the independent `browRaise` channel.
  */
-export declare function brows(x1: number, x2: number, y: number, browKey: BrowKey, color: string): string;
+export declare function brows(x1: number, x2: number, y: number, browKey: BrowKey, color: string, 
+/** `arch` is added to every pose's own, for a face whose flat brows look stern. */
+{ thick, arch: round }?: {
+    thick?: number;
+    arch?: number;
+}): string;
 /** The cartoon mark beside the face, in the face's own art space. */
 export declare function faceMark(mark: FaceMark | undefined, x1: number, x2: number, y: number, r: number): string;
+/**
+ * A path with each of its points moved by `to`, so art can be mirrored, shifted
+ * or leaned without a `transform`: what measures a layer's outline reads the
+ * path data itself. Absolute `M L C Q Z` only, written as `x y` pairs.
+ */
+export declare function mapPath(d: string, to: (x: number, y: number) => [number, number]): string;

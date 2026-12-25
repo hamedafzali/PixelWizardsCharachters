@@ -44,93 +44,21 @@
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
-      "stomp": "fallback:missing-layer",
+      "stomp": "lyr-nearLeg+rig-body",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
     },
     "pashmak": {
       "jump": "rig-body",
       "spin": "rig-body",
-      "wave": "fallback:missing-layer",
-      "nod": "lyr-head",
-      "shake": "lyr-head",
-      "shrug": "fallback:missing-layer",
-      "clap": "fallback:missing-layer",
-      "point": "fallback:missing-layer",
-      "bounce": "rig-body",
-      "nuzzle": "lyr-head",
-      "cheer": "fallback:missing-layer",
-      "highfive": "fallback:missing-layer",
-      "hug": "fallback:missing-layer",
-      "stretch": "fallback:missing-layer",
-      "dance": "fallback:missing-layer",
-      "bow": "rig-body",
-      "wiggle": "rig-body",
-      "giggle": "rig-body",
-      "peek": "rig-body+lyr-head",
-      "stomp": "fallback:missing-layer",
-      "tilt": "lyr-head",
-      "sneeze": "lyr-head"
-    },
-    "laki": {
-      "jump": "rig-body",
-      "spin": "rig-body",
       "wave": "lyr-nearArm",
-      "nod": "fallback:character-opt-out",
+      "nod": "lyr-head",
       "shake": "lyr-head",
       "shrug": "lyr-farArm+lyr-nearArm",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
-      "nuzzle": "fallback:character-opt-out",
-      "cheer": "fallback:character-opt-out",
-      "highfive": "fallback:character-opt-out",
-      "hug": "lyr-farArm+lyr-nearArm",
-      "stretch": "fallback:character-opt-out",
-      "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
-      "wiggle": "rig-body",
-      "giggle": "rig-body",
-      "peek": "fallback:character-opt-out",
-      "stomp": "lyr-nearLeg+rig-body",
-      "tilt": "lyr-head",
-      "sneeze": "fallback:character-opt-out"
-    },
-    "tondpa": {
-      "jump": "rig-body",
-      "spin": "rig-body",
-      "wave": "fallback:missing-layer",
-      "nod": "lyr-head",
-      "shake": "lyr-head",
-      "shrug": "fallback:missing-layer",
-      "clap": "fallback:missing-layer",
-      "point": "fallback:missing-layer",
-      "bounce": "rig-body",
       "nuzzle": "lyr-head",
-      "cheer": "fallback:missing-layer",
-      "highfive": "fallback:missing-layer",
-      "hug": "fallback:missing-layer",
-      "stretch": "fallback:missing-layer",
-      "dance": "fallback:missing-layer",
-      "bow": "rig-body",
-      "wiggle": "rig-body",
-      "giggle": "rig-body",
-      "peek": "rig-body+lyr-head",
-      "stomp": "fallback:missing-layer",
-      "tilt": "lyr-head",
-      "sneeze": "lyr-head"
-    },
-    "boomi": {
-      "jump": "rig-body",
-      "spin": "rig-body",
-      "wave": "lyr-nearArm",
-      "nod": "fallback:missing-layer",
-      "shake": "fallback:missing-layer",
-      "shrug": "lyr-farArm+lyr-nearArm",
-      "clap": "lyr-farArm+lyr-nearArm",
-      "point": "lyr-nearArm",
-      "bounce": "rig-body",
-      "nuzzle": "fallback:missing-layer",
       "cheer": "lyr-farArm+lyr-nearArm",
       "highfive": "lyr-nearArm",
       "hug": "lyr-farArm+lyr-nearArm",
@@ -139,32 +67,104 @@
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
-      "peek": "rig-body",
+      "peek": "rig-body+lyr-head",
       "stomp": "lyr-nearLeg+rig-body",
-      "tilt": "fallback:missing-layer",
-      "sneeze": "fallback:missing-layer"
+      "tilt": "lyr-head",
+      "sneeze": "lyr-head"
     },
-    "khersi": {
+    "laki": {
       "jump": "rig-body",
       "spin": "rig-body",
-      "wave": "fallback:missing-layer",
+      "wave": "lyr-nearArm",
       "nod": "lyr-head",
       "shake": "lyr-head",
-      "shrug": "fallback:missing-layer",
-      "clap": "fallback:missing-layer",
-      "point": "fallback:missing-layer",
+      "shrug": "lyr-farArm+lyr-nearArm",
+      "clap": "lyr-farArm+lyr-nearArm",
+      "point": "lyr-nearArm",
       "bounce": "rig-body",
       "nuzzle": "lyr-head",
-      "cheer": "fallback:missing-layer",
-      "highfive": "fallback:missing-layer",
-      "hug": "fallback:missing-layer",
-      "stretch": "fallback:missing-layer",
-      "dance": "fallback:missing-layer",
+      "cheer": "fallback:character-opt-out",
+      "highfive": "fallback:character-opt-out",
+      "hug": "lyr-farArm+lyr-nearArm",
+      "stretch": "fallback:character-opt-out",
+      "dance": "rig-body+lyr-farArm+lyr-nearArm",
       "bow": "rig-body",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
-      "stomp": "fallback:missing-layer",
+      "stomp": "lyr-nearLeg+rig-body",
+      "tilt": "lyr-head",
+      "sneeze": "lyr-head"
+    },
+    "tondpa": {
+      "jump": "rig-body",
+      "spin": "rig-body",
+      "wave": "lyr-nearArm",
+      "nod": "lyr-head",
+      "shake": "lyr-head",
+      "shrug": "lyr-farArm+lyr-nearArm",
+      "clap": "lyr-farArm+lyr-nearArm",
+      "point": "lyr-nearArm",
+      "bounce": "rig-body",
+      "nuzzle": "lyr-head",
+      "cheer": "lyr-farArm+lyr-nearArm",
+      "highfive": "lyr-nearArm",
+      "hug": "lyr-farArm+lyr-nearArm",
+      "stretch": "lyr-farArm+lyr-nearArm+rig-body",
+      "dance": "rig-body+lyr-farArm+lyr-nearArm",
+      "bow": "rig-body",
+      "wiggle": "rig-body",
+      "giggle": "rig-body",
+      "peek": "rig-body+lyr-head",
+      "stomp": "lyr-nearLeg+rig-body",
+      "tilt": "lyr-head",
+      "sneeze": "lyr-head"
+    },
+    "boomi": {
+      "jump": "rig-body",
+      "spin": "rig-body",
+      "wave": "lyr-nearArm",
+      "nod": "lyr-head",
+      "shake": "lyr-head",
+      "shrug": "lyr-farArm+lyr-nearArm",
+      "clap": "lyr-farArm+lyr-nearArm",
+      "point": "lyr-nearArm",
+      "bounce": "rig-body",
+      "nuzzle": "lyr-head",
+      "cheer": "lyr-farArm+lyr-nearArm",
+      "highfive": "lyr-nearArm",
+      "hug": "lyr-farArm+lyr-nearArm",
+      "stretch": "lyr-farArm+lyr-nearArm+rig-body",
+      "dance": "rig-body+lyr-farArm+lyr-nearArm",
+      "bow": "rig-body",
+      "wiggle": "rig-body",
+      "giggle": "rig-body",
+      "peek": "rig-body+lyr-head",
+      "stomp": "lyr-nearLeg+rig-body",
+      "tilt": "lyr-head",
+      "sneeze": "lyr-head"
+    },
+    "khersi": {
+      "jump": "rig-body",
+      "spin": "rig-body",
+      "wave": "lyr-nearArm",
+      "nod": "lyr-head",
+      "shake": "lyr-head",
+      "shrug": "lyr-farArm+lyr-nearArm",
+      "clap": "lyr-farArm+lyr-nearArm",
+      "point": "lyr-nearArm",
+      "bounce": "rig-body",
+      "nuzzle": "lyr-head",
+      "cheer": "lyr-farArm+lyr-nearArm",
+      "highfive": "lyr-nearArm",
+      "hug": "lyr-farArm+lyr-nearArm",
+      "stretch": "lyr-farArm+lyr-nearArm+rig-body",
+      "dance": "rig-body+lyr-farArm+lyr-nearArm",
+      "bow": "rig-body",
+      "wiggle": "rig-body",
+      "giggle": "rig-body",
+      "peek": "rig-body+lyr-head",
+      "stomp": "lyr-nearLeg+rig-body",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
     },
@@ -239,6 +239,126 @@
       "stomp": "fallback:missing-layer",
       "tilt": "lyr-head",
       "sneeze": "lyr-head"
+    },
+    "kian": {
+      "jump": "rig-body",
+      "spin": "rig-body",
+      "wave": "lyr-nearArm",
+      "nod": "lyr-head",
+      "shake": "lyr-head",
+      "shrug": "lyr-farArm+lyr-nearArm",
+      "clap": "lyr-farArm+lyr-nearArm",
+      "point": "lyr-nearArm",
+      "bounce": "rig-body",
+      "nuzzle": "lyr-head",
+      "cheer": "lyr-farArm+lyr-nearArm",
+      "highfive": "lyr-nearArm",
+      "hug": "lyr-farArm+lyr-nearArm",
+      "stretch": "lyr-farArm+lyr-nearArm+rig-body",
+      "dance": "rig-body+lyr-farArm+lyr-nearArm",
+      "bow": "rig-body",
+      "wiggle": "rig-body",
+      "giggle": "rig-body",
+      "peek": "rig-body+lyr-head",
+      "stomp": "lyr-nearLeg+rig-body",
+      "tilt": "lyr-head",
+      "sneeze": "lyr-head"
+    },
+    "nova": {
+      "jump": "rig-body",
+      "spin": "rig-body",
+      "wave": "lyr-nearArm",
+      "nod": "lyr-head",
+      "shake": "lyr-head",
+      "shrug": "lyr-farArm+lyr-nearArm",
+      "clap": "lyr-farArm+lyr-nearArm",
+      "point": "lyr-nearArm",
+      "bounce": "rig-body",
+      "nuzzle": "lyr-head",
+      "cheer": "lyr-farArm+lyr-nearArm",
+      "highfive": "lyr-nearArm",
+      "hug": "lyr-farArm+lyr-nearArm",
+      "stretch": "lyr-farArm+lyr-nearArm+rig-body",
+      "dance": "rig-body+lyr-farArm+lyr-nearArm",
+      "bow": "rig-body",
+      "wiggle": "rig-body",
+      "giggle": "rig-body",
+      "peek": "rig-body+lyr-head",
+      "stomp": "lyr-nearLeg+rig-body",
+      "tilt": "lyr-head",
+      "sneeze": "lyr-head"
+    },
+    "dino": {
+      "jump": "rig-body",
+      "spin": "rig-body",
+      "wave": "lyr-nearArm",
+      "nod": "lyr-head",
+      "shake": "lyr-head",
+      "shrug": "lyr-farArm+lyr-nearArm",
+      "clap": "lyr-farArm+lyr-nearArm",
+      "point": "lyr-nearArm",
+      "bounce": "rig-body",
+      "nuzzle": "lyr-head",
+      "cheer": "lyr-farArm+lyr-nearArm",
+      "highfive": "lyr-nearArm",
+      "hug": "lyr-farArm+lyr-nearArm",
+      "stretch": "lyr-farArm+lyr-nearArm+rig-body",
+      "dance": "rig-body+lyr-farArm+lyr-nearArm",
+      "bow": "rig-body",
+      "wiggle": "rig-body",
+      "giggle": "rig-body",
+      "peek": "rig-body+lyr-head",
+      "stomp": "lyr-nearLeg+rig-body",
+      "tilt": "lyr-head",
+      "sneeze": "lyr-head"
+    },
+    "nilu": {
+      "jump": "rig-body",
+      "spin": "rig-body",
+      "wave": "lyr-nearArm",
+      "nod": "lyr-head",
+      "shake": "lyr-head",
+      "shrug": "lyr-farArm+lyr-nearArm",
+      "clap": "lyr-farArm+lyr-nearArm",
+      "point": "lyr-nearArm",
+      "bounce": "rig-body",
+      "nuzzle": "lyr-head",
+      "cheer": "lyr-farArm+lyr-nearArm",
+      "highfive": "lyr-nearArm",
+      "hug": "lyr-farArm+lyr-nearArm",
+      "stretch": "lyr-farArm+lyr-nearArm+rig-body",
+      "dance": "rig-body+lyr-farArm+lyr-nearArm",
+      "bow": "rig-body",
+      "wiggle": "rig-body",
+      "giggle": "rig-body",
+      "peek": "rig-body+lyr-head",
+      "stomp": "lyr-nearLeg+rig-body",
+      "tilt": "lyr-head",
+      "sneeze": "lyr-head"
+    },
+    "fili": {
+      "jump": "rig-body",
+      "spin": "rig-body",
+      "wave": "lyr-nearArm",
+      "nod": "fallback:missing-layer",
+      "shake": "fallback:missing-layer",
+      "shrug": "lyr-farArm+lyr-nearArm",
+      "clap": "lyr-farArm+lyr-nearArm",
+      "point": "lyr-nearArm",
+      "bounce": "rig-body",
+      "nuzzle": "fallback:missing-layer",
+      "cheer": "lyr-farArm+lyr-nearArm",
+      "highfive": "lyr-nearArm",
+      "hug": "lyr-farArm+lyr-nearArm",
+      "stretch": "lyr-farArm+lyr-nearArm+rig-body",
+      "dance": "rig-body+lyr-farArm+lyr-nearArm",
+      "bow": "rig-body",
+      "wiggle": "rig-body",
+      "giggle": "rig-body",
+      "peek": "rig-body",
+      "stomp": "lyr-nearLeg+rig-body",
+      "tilt": "fallback:missing-layer",
+      "sneeze": "fallback:missing-layer"
     }
   },
   "pivots": {
@@ -279,64 +399,92 @@
       112
     ],
     "ava.farArm": [
-      88,
-      150
+      79,
+      117
+    ],
+    "ava.farLeg": [
+      91,
+      153
     ],
     "ava.torso": [
       100,
-      176
+      182
+    ],
+    "ava.nearLeg": [
+      109,
+      153
     ],
     "ava.nearArm": [
-      112,
-      150
+      121,
+      117
     ],
     "ava.earL": [
-      57,
-      89
+      71,
+      92
     ],
     "ava.earR": [
-      143,
-      89
+      129,
+      92
     ],
     "ava.head": [
       100,
-      140
+      108
+    ],
+    "ava.torsoFront": [
+      100,
+      182
     ],
     "pashmak.tail": [
-      146,
+      148,
       154
     ],
+    "pashmak.farArm": [
+      77,
+      130
+    ],
+    "pashmak.farLeg": [
+      86,
+      164
+    ],
     "pashmak.torso": [
-      98,
+      100,
       176
     ],
+    "pashmak.nearLeg": [
+      114,
+      164
+    ],
+    "pashmak.nearArm": [
+      123,
+      130
+    ],
     "pashmak.earL": [
-      77,
+      79,
       45
     ],
     "pashmak.earR": [
-      119,
+      121,
       45
     ],
     "pashmak.head": [
-      98,
+      100,
       114
     ],
     "laki.farArm": [
       60,
-      150
+      154
     ],
     "laki.nearArm": [
       140,
-      150
+      154
     ],
     "laki.farLeg": [
-      82,
-      160
+      80,
+      146
     ],
     "laki.nearLeg": [
-      118,
-      160
+      120,
+      146
     ],
     "laki.torso": [
       100,
@@ -350,9 +498,29 @@
       100,
       142
     ],
+    "tondpa.tail": [
+      138,
+      158
+    ],
+    "tondpa.farArm": [
+      82,
+      132
+    ],
+    "tondpa.farLeg": [
+      86,
+      172
+    ],
     "tondpa.torso": [
       100,
       176
+    ],
+    "tondpa.nearLeg": [
+      114,
+      172
+    ],
+    "tondpa.nearArm": [
+      118,
+      132
     ],
     "tondpa.earL": [
       84,
@@ -367,8 +535,8 @@
       121
     ],
     "boomi.farArm": [
-      56,
-      108
+      62,
+      116
     ],
     "boomi.farLeg": [
       84,
@@ -383,20 +551,40 @@
       176
     ],
     "boomi.nearArm": [
-      144,
-      108
+      138,
+      116
     ],
     "boomi.earL": [
-      66,
-      58
+      68,
+      56
     ],
     "boomi.earR": [
-      134,
-      58
+      132,
+      56
+    ],
+    "boomi.head": [
+      100,
+      116
+    ],
+    "khersi.farArm": [
+      72,
+      126
+    ],
+    "khersi.farLeg": [
+      80,
+      166
     ],
     "khersi.torso": [
       100,
       176
+    ],
+    "khersi.nearLeg": [
+      120,
+      166
+    ],
+    "khersi.nearArm": [
+      128,
+      126
     ],
     "khersi.earL": [
       72,
@@ -465,6 +653,158 @@
     "robo.head": [
       100,
       102
+    ],
+    "kian.farArm": [
+      80,
+      117
+    ],
+    "kian.farLeg": [
+      90,
+      150
+    ],
+    "kian.torso": [
+      100,
+      180
+    ],
+    "kian.nearLeg": [
+      110,
+      150
+    ],
+    "kian.nearArm": [
+      120,
+      117
+    ],
+    "kian.head": [
+      100,
+      108
+    ],
+    "kian.torsoFront": [
+      100,
+      180
+    ],
+    "nova.accBack": [
+      100,
+      130
+    ],
+    "nova.farArm": [
+      80,
+      118
+    ],
+    "nova.farLeg": [
+      89,
+      152
+    ],
+    "nova.torso": [
+      100,
+      180
+    ],
+    "nova.nearLeg": [
+      111,
+      152
+    ],
+    "nova.nearArm": [
+      120,
+      118
+    ],
+    "nova.head": [
+      100,
+      108
+    ],
+    "nova.torsoFront": [
+      100,
+      180
+    ],
+    "dino.tail": [
+      140,
+      156
+    ],
+    "dino.farArm": [
+      74,
+      122
+    ],
+    "dino.farLeg": [
+      84,
+      160
+    ],
+    "dino.torso": [
+      100,
+      170
+    ],
+    "dino.nearLeg": [
+      116,
+      160
+    ],
+    "dino.nearArm": [
+      126,
+      122
+    ],
+    "dino.head": [
+      100,
+      108
+    ],
+    "nilu.tail": [
+      142,
+      160
+    ],
+    "nilu.farArm": [
+      74,
+      118
+    ],
+    "nilu.farLeg": [
+      86,
+      166
+    ],
+    "nilu.torso": [
+      100,
+      172
+    ],
+    "nilu.nearLeg": [
+      114,
+      166
+    ],
+    "nilu.nearArm": [
+      126,
+      118
+    ],
+    "nilu.head": [
+      100,
+      104
+    ],
+    "nilu.torsoFront": [
+      100,
+      110
+    ],
+    "fili.tail": [
+      60,
+      160
+    ],
+    "fili.farArm": [
+      76,
+      122
+    ],
+    "fili.farLeg": [
+      82,
+      162
+    ],
+    "fili.torso": [
+      100,
+      174
+    ],
+    "fili.nearLeg": [
+      118,
+      162
+    ],
+    "fili.nearArm": [
+      105,
+      92
+    ],
+    "fili.earL": [
+      62,
+      76
+    ],
+    "fili.earR": [
+      138,
+      76
     ]
   },
   "laki": {
@@ -478,29 +818,45 @@
       "162": 142
     },
     "worstPosture": {
-      "v": 1.838,
+      "v": 14.596,
       "emotion": "shy",
       "intensity": 1
     },
     "gestures": {
-      "shake": {
-        "margin": 3.046,
+      "nod": {
+        "margin": 10.501,
         "channel": "mouth",
-        "t": 0.121
+        "t": 0.354
+      },
+      "shake": {
+        "margin": 15.489,
+        "channel": "mouth",
+        "t": 0.821
+      },
+      "nuzzle": {
+        "margin": 12.75,
+        "channel": "mouth",
+        "t": 0.421
+      },
+      "peek": {
+        "margin": 8.794,
+        "channel": "mouth",
+        "t": 0.404
       },
       "tilt": {
-        "margin": 3.26,
+        "margin": 15.74,
         "channel": "mouth",
         "t": 0.8
+      },
+      "sneeze": {
+        "margin": 11.926,
+        "channel": "mouth",
+        "t": 0.513
       }
     },
     "optOut": [
       "cheer",
       "highfive",
-      "nod",
-      "nuzzle",
-      "peek",
-      "sneeze",
       "stretch"
     ]
   },

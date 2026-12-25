@@ -41,6 +41,28 @@
   in its art.
 - A tear shrinks away instead of turning grey as it fades.
 
+**Redrawn characters**
+
+- Pashmak, Khersi, Boomi and Tondpa are redrawn, with outlines, arms or wings
+  that join the body, and a distinct silhouette each. Slugs, layer names and
+  `ca-` classes are kept, and each has moved to its own file under
+  `src/characters/`. **Screenshot and markup snapshots change.**
+- Pashmak, Khersi and Tondpa gain a `walk` gait.
+- Pashmak, Khersi and Tondpa now have arm and leg layers, so gestures that used
+  the whole-body fallback move their limbs.
+- Boomi has a head layer of its own, so `nod`, `shake`, `nuzzle`, `tilt`,
+  `sneeze` and the head posture of an emotion turn its head.
+- Several pivots and eye and mouth positions of these four have moved. An app
+  that places things over them should check them.
+
+**Turning sideways**
+
+- `turnTo('left' | 'right' | 'front')` and `heading` on `ThreeActor` and
+  `ActorModel`: the body turns 45 degrees, eased. `yaw` is unchanged. On
+  `ActorRig` the call is accepted and the picture does not change.
+- `walkGroundSpeed(size, speed)` and `WALK_GROUND_SPEED`: how fast to move a
+  weighted walk so its feet do not slide.
+
 **New entry points**
 
 - `pixel-wizards-charachters/effects`: `effect(actor, name)` plays `hearts`,
@@ -781,6 +803,16 @@ recorded in the catalogue rather than dropped.
 
 Tooling and a studio. The library gained the pieces needed to *look* at what it
 already did — and looking found real gaps, which are listed here with the rest.
+
+### Roozi walks with weight
+
+Roozi's `walk` now lifts one foot at a time and keeps the other where it was
+put, shifts over the standing foot, turns the shoulders against the hips, lets
+head, ears and tail arrive late, and eases in and out. Seen from the side in 3D
+it takes real steps; to move him across the screen without the feet sliding,
+travel 70 art units a second (0.35 × `size` pixels) at `speed: 1`. New
+`CharacterSpec.walkStyle: 'weighted'` asks for it; the other characters walk as
+before.
 
 ### Sampling an action outside the browser
 

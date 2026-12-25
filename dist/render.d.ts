@@ -9,6 +9,10 @@ export interface MouthExpression {
     speaking?: boolean;
     /** mouth size multiplier */
     size?: number;
+    /** draw the full set of mouth shapes, see `CharacterSpec.mouths` */
+    full?: boolean;
+    /** see `CharacterSpec.lipColor` */
+    lip?: string;
 }
 /** Mouth size for a character: it grows with the eyes, within limits. */
 export declare const mouthSize: (spec: CharacterSpec) => number;

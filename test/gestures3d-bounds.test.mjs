@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { CHARACTERS, GESTURE_NAMES, resolveEmotion } from '../dist/index.js'
+import { CHARACTERS, EMOTIONS, GESTURE_NAMES, resolveEmotion } from '../dist/index.js'
 import {
   ActorModel, ThreeActor, artToWorld, silhouette, solidGeometry, SKIN_CELL, SKIN_GRID,
 } from '../dist/three/index.js'
+import { ELEPHANT } from '../dist/characters/provisional.js'
 
 /**
  * Nothing leaves the canvas: every gesture, on every character, seen from the
@@ -206,5 +207,32 @@ test('no gesture leaves the canvas, on any character, at yaw 0 or ±40', () => {
     }
     model.dispose()
   }
+  assert.deepEqual(clipped, [], 'art units past the edge, the spare included')
+})
+
+test('no emotion or walking lean takes the elephant\'s ears off the canvas', () => {
+  const spec = CHARACTERS[ELEPHANT.slug]
+  const { camera } = new ThreeActor(spec)
+  camera.updateMatrixWorld(true)
+  const model = dressed(spec)
+  const clipped = []
+  for (const emotion of Object.keys(EMOTIONS)) {
+    for (const locomotion of ['idle', 'walk']) {
+      model.apply({ emotion, intensity: 1, locomotion })
+      const worst = { left: -Infinity, right: -Infinity, top: -Infinity, bottom: -Infinity }
+      for (let step = 0; step < 240; step++) {
+        model.tick(1 / 60)
+        if (step % 4) continue
+        for (const yaw of [0, 40, -40]) {
+          model.object.rotation.y = (yaw * Math.PI) / 180
+          overshoot(model, camera, worst)
+        }
+        model.object.rotation.y = 0
+      }
+      const over = Object.entries(worst).filter(([, d]) => d > -SPARE)
+      if (over.length) clipped.push(`${emotion} ${locomotion}: ${over.map(([side, d]) => `${side} ${Math.round(d + SPARE)}`).join(', ')}`)
+    }
+  }
+  model.dispose()
   assert.deepEqual(clipped, [], 'art units past the edge, the spare included')
 })

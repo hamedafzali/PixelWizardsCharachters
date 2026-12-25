@@ -11,7 +11,7 @@
  */
 
 import * as THREE from 'three'
-import type { ActorFrame, CharacterSpec, Gesture, GestureEnd, PlayGestureOptions } from '../types.js'
+import { HEADINGS, type ActorFrame, type CharacterSpec, type Gesture, type GestureEnd, type Heading, type PlayGestureOptions } from '../types.js'
 import type { MotionOverrides, MotionSettings } from '../motion.js'
 import { ActorRig, watchReducedMotion } from '../rig.js'
 import { definedOnly, validSize } from '../validate.js'
@@ -104,6 +104,8 @@ export class ThreeActor {
   private generation = 0
   /** stops following the OS reduced-motion setting */
   private unwatchReduced: (() => void) | null = null
+  /** what turnTo() was last given, for a model built after it */
+  private headingGoal: Heading = 'front'
   /** what setMotion() was last given, for a renderer built after it */
   private motionOverrides: MotionOverrides | undefined
   /** bumped per animation loop, so a stopped one cannot re-arm itself */
@@ -260,6 +262,9 @@ export class ThreeActor {
       onSettled: this.deferred(this.opts.onSettled),
     })
     if (this.motionOverrides) model.setMotion(this.motionOverrides)
+    // A model built after a turn starts turned, with nothing to ease from.
+    model.turnTo(this.headingGoal)
+    model.finish()
     return model
   }
 
@@ -395,7 +400,8 @@ export class ThreeActor {
   /** Swap the SVG stand-in for `model`, on the frame the stand-in has reached. */
   private uncover(model: ActorModel): void {
     const { svgRig, cover, webgl } = this
-    if (!svgRig || !cover || !webgl) return model.dispose()
+    // The context can be lost again before its event arrives: keep the stand-in.
+    if (!svgRig || !cover || !webgl || webgl.getContext().isContextLost()) return model.dispose()
     const carried = this.carried()
     const pending = svgRig.takePending()
     const speech = svgRig.takeSpeech()
@@ -570,6 +576,24 @@ export class ThreeActor {
   blink(): void {
     this.svgRig?.blink()
     this.model?.blink()
+  }
+
+  /** Which way the character is turned, or turning: see {@link turnTo}. */
+  get heading(): Heading {
+    return this.headingGoal
+  }
+
+  /**
+   * As {@link ActorModel.turnTo}. Kept across a change of character or
+   * renderer; the SVG fallback has no side drawing and stays front on.
+   */
+  turnTo(heading: Heading): void {
+    if (!HEADINGS.includes(heading)) {
+      this.opts.onInvalidFrame?.({ channel: 'heading', value: heading, kept: this.headingGoal })
+      return
+    }
+    this.headingGoal = heading
+    this.model?.turnTo(heading)
   }
 
   setMotion(overrides?: MotionOverrides): void {

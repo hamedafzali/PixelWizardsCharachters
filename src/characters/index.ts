@@ -1,5 +1,19 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
+import type { SculptMesh, SculptShape, SculptPaint } from '../body3d.js'
+import type { Pose } from '../timing.js'
+import { kian } from './kian.js'
+import { nova } from './nova.js'
+
+export { kian, nova }
+import { dino } from './dino.js'
+import { pashmak } from './pashmak.js'
+import { khersi } from './khersi.js'
+import { boomi } from './boomi.js'
+import { tondpa } from './tondpa.js'
+import { penguin } from './penguin.js'
+import { elephant } from './elephant.js'
+import { PENGUIN, ELEPHANT } from './provisional.js'
 
 /**
  * The character roster. Each spec renders illustration-grade "premium flat"
@@ -8,6 +22,79 @@ import type { CharacterSpec } from '../types.js'
  * (`.iris`, `.browsG`, `#mouthG`). Core-shadow gradient ids are namespaced per
  * character so multiple characters can share one document.
  */
+
+const ROOZI_LID = { cover: 0.74, line: 0.15 }
+
+/** A shape or marking and its mirror image across Roozi's middle. */
+function both<T extends SculptShape | SculptPaint>(s: T): [T, T] {
+  const m = (p: [number, number, number]): [number, number, number] => [200 - p[0], p[1], p[2]]
+  return 'from' in s
+    ? [s, { ...s, from: m(s.from), to: m(s.to) }]
+    : [s, { ...s, at: m(s.at), rot: -(s.rot ?? 0) }]
+}
+
+/** `side` 1 is the left ear, −1 its mirror. A cupped ear with a lined front and a dark tip. */
+function ear(side: 1 | -1): SculptMesh {
+  const x = (v: number): number => 100 + (v - 100) * side
+  return {
+    name: side === 1 ? 'earL' : 'earR', color: '#f7902f', cell: 1.1,
+    shapes: [
+      // a broad leaf, thick at the rim, narrowing straight to the tip
+      { from: [x(76), 52, -5], to: [x(67), 36, -4], r: [20, 14.5], flat: 0.56 },
+      { from: [x(67), 36, -4], to: [x(55.5), 15, -7], r: [14.5, 2.4], flat: 0.56, k: 5 },
+      // the cup, opening forward and out, leaving a rim round it
+      { from: [x(70), 47, 9], to: [x(65), 37, 7], r: [10.5, 8], flat: 0.75, cut: true, k: 2.5 },
+      { from: [x(65), 37, 7], to: [x(60), 27, 1], r: [8, 1.2], flat: 0.75, cut: true, k: 2.5 },
+    ],
+    paint: [
+      { at: [x(68), 38, 8], r: [11.5, 19, 12], rot: -28 * side, color: '#ffd9b8' },
+      { at: [x(68), 34, -14], r: [13, 26, 9], rot: -28 * side, color: '#d9650f', soft: 1.5 },
+      { at: [x(55), 12, -8], r: [15, 14, 18], color: '#7c3413' },
+    ],
+  }
+}
+
+/** A haunch and a dark-socked foot with three toes. */
+function leg(side: 1 | -1): SculptMesh {
+  const x = (v: number): number => 100 + (v - 100) * side
+  const far = side === -1
+  return {
+    name: far ? 'farLeg' : 'nearLeg', color: far ? '#e8791c' : '#f7902f', cell: 1.5,
+    join: { to: 'torso', at: [x(118), 156, 6], r: 24 },
+    shapes: [
+      { at: [x(122), 161, 4], r: [16, 15, 19] },
+      { at: [x(122), 178, 14], r: [12.5, 8.5, 16], k: 5 },
+      { at: [x(114), 180, 27], r: [4.4, 4.6, 5], k: 2.4 },
+      { at: [x(122), 180, 30], r: [4.6, 4.8, 5], k: 2.4 },
+      { at: [x(130), 180, 27], r: [4.4, 4.6, 5], k: 2.4 },
+    ],
+    paint: [
+      { at: [x(122), 183, 18], r: [20, 11, 27], color: far ? '#5a240c' : '#7c3413' },
+      { at: [x(122), 188, 17], r: [8, 4, 10], color: '#ffd9b8' },
+    ],
+  }
+}
+
+/** Shoulder to a socked paw with three fingers and a thumb. */
+function arm(side: 1 | -1): SculptMesh {
+  const x = (v: number): number => 100 + (v - 100) * side
+  const far = side === -1
+  const d = far ? -8 : 0
+  return {
+    name: far ? 'farArm' : 'nearArm', color: far ? '#e8791c' : '#f7902f', cell: 1.4,
+    join: { to: 'torso', at: [x(133), 124, 8 + d], r: 22 },
+    shapes: [
+      { from: [x(131), 123, 6 + d], to: [x(143), 139, 14 + d], r: [12.5, 6.6] },
+      { from: [x(143), 139, 14 + d], to: [x(150), 153, 19 + d], r: [6.4, 8.6], k: 3 },
+      { at: [x(150.5), 157, 20 + d], r: [9.4, 8.8, 8.6], k: 4 },
+      { at: [x(145.5), 163.5, 23 + d], r: [3.3, 4, 3.6], k: 2 },
+      { at: [x(151), 165.5, 24 + d], r: [3.5, 4.2, 3.6], k: 2 },
+      { at: [x(156.5), 163, 23 + d], r: [3.3, 4, 3.6], k: 2 },
+      { at: [x(142.5), 154, 24 + d], r: [3.2, 3.8, 3.2], k: 1.6 },
+    ],
+    paint: [{ at: [x(153), 161, 20 + d], r: [16, 17, 18], color: far ? '#5a240c' : '#7c3413' }],
+  }
+}
 
 /**
  * Roozi — the reference implementation of the articulated rig. Its art is split
@@ -21,18 +108,24 @@ import type { CharacterSpec } from '../types.js'
  */
 export const roozi: CharacterSpec = {
   slug: 'roozi', name: 'Roozi', role: 'Words',
-  eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#f7902f', browColor: '#8a3a12',
+  eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#fca750', browColor: '#8a3a12',
+  mouths: 'full',
+  lipColor: '#f6cfae',
+  lid: ROOZI_LID,
   // A fox runs. The forelegs sit in the arm slots and would satisfy the
   // wingbeat's structural check, so `fly` is withheld here rather than by
   // geometry.
   gaits: ['walk'],
+  walkStyle: 'weighted',
+  // Seen from the front, the engine's forward lean is a lean to one side.
+  motion: { body: { lean: { walk: 0 } } },
   // A fox is mostly ears and tail — give both more travel than the shared preset.
   posture: {
-    sad: { ears: 34, tail: 10 },
+    sad: { ears: 34, tail: 5 },
     sleepy: { ears: 20, tail: 10 },
     // Chin-up and surprised stretch up and back; less of it keeps the ears in frame.
-    surprised: { spine: -5, headDrop: -2 },
-    proud: { spine: -4, sink: -3, headDrop: -3 },
+    surprised: { spine: -4, headDrop: -1 },
+    proud: { spine: -4, sink: -3, headDrop: -2 },
     excited: { ears: -22, tail: -34 },
     happy: { ears: -12, tail: -22 },
   },
@@ -115,9 +208,104 @@ export const roozi: CharacterSpec = {
       mouth: { x: 100, y: 104, z: 40.5, color: '#4a1608' },
     },
     shadow: 52,
+    sculpt: {
+      head: {
+        meshes: [
+          {
+            name: 'head', color: '#f7902f', cell: 1.6,
+            shapes: [
+              { at: [100, 77, 0], r: [43.5, 37.5, 37] },
+              // one soft, blunt point of fur a side, swept back: two knot in profile
+              ...both({ from: [72, 92, 4], to: [53.5, 100.5, 3], r: [15, 3], flat: 0.85, k: 16 }),
+              // the nape, so the head does not sit on the body along a line
+              { from: [100, 98, -14], to: [100, 110, -30], r: [14, 5], flat: 0.8, k: 10 },
+              // the upper muzzle: short and broad, a face the mouth can sit on;
+              // the chin below it is the jaw, which opens
+              { from: [100, 96, 24], to: [100, 96, 39], r: [16, 11], k: 7 },
+              ...both({ at: [92.5, 98.5, 40], r: [11, 8, 10.5], k: 5 }),
+              { from: [99, 41, 12], to: [106, 30, 16], r: [7.5, 1], flat: 0.6, k: 5 },
+            ],
+            paint: [
+              { at: [100, 107, 42], r: [27, 20, 36], color: '#fff3e0' },
+              ...both({ at: [67, 103, 8], r: [29, 12.5, 36], rot: 14, color: '#fff3e0' }),
+              { at: [100, 111, 14], r: [30, 15, 34], color: '#fff3e0' },
+              ...both({ at: [72, 90, 31], r: [8, 5, 14], color: '#fb6f92', opacity: 0.42, soft: 2.5 }),
+              { at: [100, 58, -34], r: [9, 30, 26], color: '#e06c16', soft: 3 },
+              { at: [106, 30, 16], r: [6, 8, 8], color: '#ffb25e', soft: 1.5 },
+            ],
+          },
+          {
+            name: 'nose', color: '#3a1206', gloss: 0.5, outline: 0, cell: 0.9,
+            shapes: [{ at: [100, 92, 51.5], r: [6.6, 4.4, 4.8] }, { at: [100, 94.6, 51], r: [3.4, 3.4, 3.6], k: 3 }],
+          },
+        ],
+        lines: [{
+          name: 'whisker', color: '#c98a5e', r: 0.5,
+          points: [
+            [[83, 97, 48], [70, 96, 45], [54, 92, 35]],
+            [[83, 101, 47], [70, 103, 42], [56, 105, 32]],
+            [[117, 97, 48], [130, 96, 45], [146, 92, 35]],
+            [[117, 101, 47], [130, 103, 42], [144, 105, 32]],
+          ],
+        }],
+        jaw: {
+          hinge: [100, 101, 18],
+          meshes: [{
+            name: 'jaw', color: '#fff3e0', cell: 1.2, join: { to: 'head', at: [100, 106, 20], r: 20 },
+            shapes: [
+              { at: [100, 106, 35], r: [13.5, 7.5, 13.5] },
+              { from: [100, 104, 20], to: [100, 106.5, 34], r: [12, 7.5], k: 6 },
+            ],
+          }],
+          // seen only when the jaw drops: the dark of the mouth, and the tongue on it
+          inside: [
+            { name: 'throat', color: '#4a1608', outline: 0, cell: 1.5, shapes: [{ at: [100, 105, 31], r: [10.5, 6, 13] }] },
+          ],
+          tongue: [
+            { name: 'tongue', color: '#ff7a95', outline: 0, cell: 1.1, shapes: [{ at: [100, 101.5, 38], r: [6.5, 2.6, 8] }] },
+          ],
+        },
+      },
+      earL: { meshes: [ear(1)] },
+      earR: { meshes: [ear(-1)] },
+      torso: {
+        meshes: [{
+          name: 'torso', color: '#f7902f',
+          shapes: [
+            { at: [100, 147, 0], r: [40, 30, 32] },
+            { at: [100, 124, 0], r: [29, 24, 26], k: 16 },
+          ],
+          // a cream bib ending in fur points, and a saddle down the back
+          paint: [
+            { at: [100, 138, 34], r: [28, 33, 30], color: '#fff3e0', zig: 0.2 },
+            { at: [100, 130, -32], r: [11, 40, 20], color: '#e06c16', soft: 3.5 },
+          ],
+        }],
+      },
+      nearLeg: { meshes: [leg(1)] },
+      farLeg: { meshes: [leg(-1)] },
+      nearArm: { meshes: [arm(1)] },
+      farArm: { meshes: [arm(-1)] },
+      tail: {
+        meshes: [{
+          name: 'tail', color: '#f7902f',
+          shapes: [
+            { from: [128, 156, -22], to: [154, 158, -36], r: [9, 17] },
+            { from: [154, 158, -36], to: [173, 139, -44], r: [17, 22], k: 9 },
+            { from: [173, 139, -44], to: [179, 114, -42], r: [22, 17], k: 9 },
+            { from: [179, 114, -42], to: [170, 89, -36], r: [17, 1.8], k: 7 },
+          ],
+          paint: [
+            { at: [175, 92, -38], r: [30, 25, 34], color: '#fff3e0' },
+          ],
+        }],
+      },
+    },
   },
   render({ emotion, intensity }) {
-    const e = eyes(83, 117, 74, 11, 'fxIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
+    const e = eyes(83, 117, 74, 11, 'fxIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes, ROOZI_LID)
+      // this fox's lower lid sits low, or a resting eye looks tired
+      .replace(/(class="lidLo"[^>]*? cy=")[^"]*"/g, `$1${74 + 11 * 1.55}"`)
     const b = brows(83, 117, 58, emotion.brow, '#8a3a12')
     return {
       grads: `
@@ -136,65 +324,71 @@ export const roozi: CharacterSpec = {
         tail: {
           origin: [146, 146],
           art:
-            `<path d="M150 150c30-4 40-32 32-54-16 18-26 22-46 32z" fill="url(#fxT)"/>` +
-            `<path d="M172 108c-6 14-16 22-30 25l9 15c16-6 24-22 21-40z" fill="url(#fxC)" opacity=".92"/>`,
+            `<path d="M136 154C170 164 193 146 190 117C189 104 184 96 175 89C175 102 170 112 160 120C152 128 142 134 132 138Z" fill="url(#fxT)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+            `<path d="M175 89C184 96 189 104 190 117C190 122 189 126 188 129L182 120L177 127L174 115L165 118C172 110 175 101 175 89Z" fill="url(#fxC)"/>`,
         },
-        // Newly drawn: the original fox had no arms. Flat darker fill on the far
-        // side reads as depth without a second gradient.
+        // The far side is a flat darker tone: it reads as depth without a second gradient.
         farArm: {
           origin: [62, 126],
           art:
-            `<path d="M62 126 q-10 14 -12 28" stroke="#cf5f0e" stroke-width="13" stroke-linecap="round" fill="none"/>` +
-            `<ellipse cx="50" cy="156" rx="7.5" ry="6" fill="#e9b27a"/>`,
+            `<g transform="translate(-6 0)"><path d="M70 122C60 118 52 128 48 142L43 154C42 162 48 166 54 164C59 162 60 156 58 152L62 142C66 136 72 130 70 122Z" fill="#d9650f" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+            `<path d="M57 143L46 141C43 150 40 160 48 164C54 167 60 163 59 157Z" fill="#5a240c"/>` +
+            `<path d="M46 159v5M52 160v5" stroke="#d9650f" stroke-width="1" stroke-linecap="round"/></g>`,
         },
         farLeg: {
           origin: [84, 160],
-          art: `<ellipse cx="80" cy="172" rx="12" ry="8" fill="#cf5f0e"/>`,
+          art:
+            `<path d="M66 162L89 162L89 178L66 178Z" fill="#d9650f"/>` +
+            `<ellipse cx="77" cy="178" rx="14.5" ry="9" fill="#5a240c"/><path d="M71 181v5M78 182v5" stroke="#d9650f" stroke-width="1" stroke-linecap="round"/>`,
         },
         torso: {
           origin: [100, 168],
           art:
-            `<ellipse cx="100" cy="138" rx="44" ry="38" fill="url(#fxB)"/>` +
-            `<ellipse cx="100" cy="150" rx="27" ry="22" fill="url(#fxC)"/>` +
-            `<ellipse cx="100" cy="138" rx="44" ry="38" fill="url(#coS)"/>`,
+            `<path d="M100 102C126 102 141 122 144 142C147 164 130 176 100 176C70 176 53 164 56 142C59 122 74 102 100 102Z" fill="url(#fxB)" stroke="#8f3d10" stroke-width="1.6"/>` +
+            `<path d="M100 112C116 112 128 128 128 146C128 158 124 164 118 166L114 162L108 171L100 165L92 171L86 162L82 166C76 162 72 156 72 146C72 128 84 112 100 112Z" fill="url(#fxC)"/>` +
+            `<path d="M100 102C126 102 141 122 144 142C147 164 130 176 100 176C70 176 53 164 56 142C59 122 74 102 100 102Z" fill="url(#coS)"/>`,
         },
         nearLeg: {
           origin: [116, 160],
-          art: `<ellipse cx="120" cy="172" rx="12" ry="8" fill="url(#fxB)"/>`,
+          art:
+            `<path d="M111 166L134 166L134 178L111 178Z" fill="#ee8226"/>` +
+            `<ellipse cx="123" cy="178" rx="14.5" ry="9" fill="#7c3413"/><path d="M122 182v5M129 181v5" stroke="#f7902f" stroke-width="1" stroke-linecap="round"/>`,
         },
         nearArm: {
           origin: [138, 126],
           art:
-            `<path d="M138 126 q10 14 12 28" stroke="url(#fxB)" stroke-width="13" stroke-linecap="round" fill="none"/>` +
-            `<ellipse cx="150" cy="156" rx="7.5" ry="6" fill="url(#fxC)"/>`,
+            `<path d="M130 122C140 118 148 128 152 142L157 154C158 162 152 166 146 164C141 162 140 156 142 152L138 142C134 136 128 130 130 122Z" fill="url(#fxB)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+            `<path d="M143 143L154 141C157 150 160 160 152 164C146 167 140 163 141 157Z" fill="#7c3413"/>` +
+            `<path d="M148 160v5M154 159v5" stroke="#f7902f" stroke-width="1" stroke-linecap="round"/>`,
         },
         earL: {
           origin: [76, 50],
           art:
-            `<path d="M62 56 L54 14 L92 40 Z" fill="url(#fxE)"/>` +
-            `<path d="M66 48 L62 24 L86 42 Z" fill="#9a3a10"/>`,
+            `<path d="M60 62C52 44 50 24 55 12C69 16 85 28 95 40Z" fill="url(#fxB)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+            `<path d="M55 12C60 14 67 18 72 22L53 29C53 22 53 17 55 12Z" fill="#7c3413"/>` +
+            `<path d="M65 50C61 38 60 31 61 24C70 28 79 35 86 43C78 44 70 46 65 50Z" fill="#ffd9b8"/>`,
         },
         earR: {
           origin: [124, 50],
           art:
-            `<path d="M138 56 L146 14 L108 40 Z" fill="url(#fxE)"/>` +
-            `<path d="M134 48 L138 24 L114 42 Z" fill="#9a3a10"/>`,
+            `<path d="M140 62C148 44 150 24 145 12C131 16 115 28 105 40Z" fill="url(#fxB)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+            `<path d="M145 12C140 14 133 18 128 22L147 29C147 22 147 17 145 12Z" fill="#7c3413"/>` +
+            `<path d="M135 50C139 38 140 31 139 24C130 28 121 35 114 43C122 44 130 46 135 50Z" fill="#ffd9b8"/>`,
         },
         head: {
           origin: [100, 112],
-          art: `<circle cx="100" cy="78" r="42" fill="url(#fxH)"/>
-      <path d="M60 76 q-10 6 -8 18 q8 -10 16 -12z" fill="url(#fxH)"/><path d="M140 76 q10 6 8 18 q-8 -10 -16 -12z" fill="url(#fxH)"/>
-      <path d="M64 66 q-8 3 -9 13 q7 -7 13 -8z" fill="url(#fxC)"/><path d="M136 66 q8 3 9 13 q-7 -7 -13 -8z" fill="url(#fxC)"/>
-      <circle cx="100" cy="78" r="42" fill="url(#coS)"/>
-      <ellipse cx="100" cy="94" rx="24" ry="17" fill="url(#fxC)"/>
-      <ellipse cx="74" cy="90" rx="7.5" ry="5" fill="#fb6f92" opacity=".4"/><ellipse cx="126" cy="90" rx="7.5" ry="5" fill="#fb6f92" opacity=".4"/>
+          art: `<path d="M100 37C127 37 141 55 142 74C143 82 150 88 157 95C150 96 146 97 143 100C146 101 147 103 148 105C138 106 132 108 126 111C118 118 110 119 100 119C90 119 82 118 74 111C68 108 62 106 52 105C53 103 54 101 57 100C54 97 50 96 43 95C50 88 57 82 58 74C59 55 73 37 100 37Z" fill="url(#fxH)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M93 41C97 33 101 29 108 26C107 31 108 35 111 39C105 38 99 39 93 41Z" fill="url(#fxH)" stroke="#8f3d10" stroke-width="1.4" stroke-linejoin="round"/><path d="M95 41C99 39 104 38 109 39L108 43L95 44Z" fill="#fb9a3e"/>
+      <path d="M43 95C58 92 70 87 80 90C88 91 92 83 100 83C108 83 112 91 120 90C130 87 142 92 157 95C150 96 146 97 143 100C146 101 147 103 148 105C138 106 132 108 126 111C118 118 110 119 100 119C90 119 82 118 74 111C68 108 62 106 52 105C53 103 54 101 57 100C54 97 50 96 43 95Z" fill="url(#fxC)"/>
+      <ellipse cx="100" cy="101" rx="20" ry="15" fill="#fff9ee"/>
+      <ellipse cx="73" cy="91" rx="8" ry="5" fill="#fb6f92" opacity=".42"/><ellipse cx="127" cy="91" rx="8" ry="5" fill="#fb6f92" opacity=".42"/>
       ${e}
       ${b}
-      <ellipse cx="100" cy="92" rx="6" ry="4.8" fill="#3a1206"/><ellipse cx="97.6" cy="90" rx="1.8" ry="1.3" fill="#fff" opacity=".55"/>
-      <path d="M100 97 v6" stroke="#5a2a10" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
+      <path d="M93 91Q100 86.5 107 91Q106 96 100 98.5Q94 96 93 91Z" fill="#3a1206"/><ellipse cx="97.4" cy="90.6" rx="1.9" ry="1.2" fill="#fff" opacity=".55"/>
+      <path d="M100 98v4" stroke="#5a2a10" stroke-width="1.5" stroke-linecap="round" opacity=".5"/>
       <g id="mouthG"></g>
-      <path d="M58 92 h-16 M60 98 l-16 3" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M142 92 h16 M140 98 l16 3" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>`,
+      <path d="M83 98Q68 96 52 92M83 102Q68 103 54 105" stroke="#c98a5e" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+      <path d="M117 98Q132 96 148 92M117 102Q132 103 146 105" stroke="#c98a5e" stroke-width="1.1" stroke-linecap="round" fill="none"/>`,
         },
       },
       mouth: { cx: 100, cy: 104, color: '#4a1608' },
@@ -203,320 +397,224 @@ export const roozi: CharacterSpec = {
 }
 
 /**
- * Ava — a girl: head, hair and a dress. Converted third, after Roozi and Boomi.
+ * Ava — a girl: a round head on a neck, two low pigtails, a pink dress with
+ * white dots, and arms, hands, legs and feet of her own.
  *
- * Structurally she breaks from both:
- *
- * - **No legs.** They are under the dress, and a walking girl in a long dress
- *   is drawn with a swinging hem, not with visible feet. `walk` therefore
- *   cannot be phase-driven for her and correctly falls back to the CSS body
- *   animation — the first converted character to use that path.
- * - **Arms are newly drawn**, like Roozi's. The far arm paints behind the dress
- *   and the near arm in front, which the layer paint order already handles.
- * - **She keeps a head layer.** Her neck is hidden by hair, but head and dress
- *   are two distinct forms meeting on a determinate line at y≈140, so the pivot
- *   is measured, not invented. That is the distinction the authoring rule is
- *   drawing; see the note on {@link RigLayers}.
- * - **No ears, no tail.** The shared presets still compute `ears` and `tail`
- *   droop; both land on nothing.
+ * - **Pigtails borrow the ear slots.** She has no ears drawn, so the slot that
+ *   nests "a thing attached to the side of the head, painted just before it"
+ *   was free. No tail.
+ * - **The hem is `torsoFront`**, so it stays over the leg tops however she steps.
  */
+/** One arm's poses, and the same for the other arm mirrored. */
+const bothArms = (far: Pose[], near: Pose[] = far) => ({
+  'lyr-farArm': far,
+  'lyr-nearArm': near.map((p) => ({ ...p, rot: -(p.rot ?? 0), x: -(p.x ?? 0) })),
+})
+
+// The shared arm angles do not suit these proportions. Hands meet in front of
+// the chest (the arms come forward, so they are drawn a little shorter), and
+// raised hands go out wide and a little further, clear of the pigtails.
+const GESTURE_ARMS: CharacterSpec['gestureArms'] = {
+  clap: bothArms([{ rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 }, { rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 }, { rot: 0 }]),
+  // each hand crosses to the other side, one above the other
+  hug: bothArms(
+    [{ rot: 56 }, { rot: 52 }, { rot: -78, y: 1 }, { rot: -82, y: 1 }, { rot: -80, y: 1 }, { rot: -82, y: 1 }, { rot: 0 }],
+    [{ rot: 56 }, { rot: 52 }, { rot: -78, y: -6 }, { rot: -82, y: -6 }, { rot: -80, y: -6 }, { rot: -82, y: -6 }, { rot: 0 }],
+  ),
+  cheer: bothArms([{ rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 82, x: -4, sx: 1.18, sy: 1.18 }, { rot: 102, x: -4, sx: 1.18, sy: 1.18 }, { rot: 84, x: -4, sx: 1.18, sy: 1.18 }, { rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 0 }]),
+  stretch: bothArms([{ rot: 56, x: -3, sx: 1.08, sy: 1.08 }, { rot: 96, x: -4, sx: 1.18, sy: 1.18 }, { rot: 101, x: -4, sx: 1.18, sy: 1.18 }, { rot: 99, x: -4, sx: 1.18, sy: 1.18 }, { rot: 50 }, { rot: 0 }]),
+  highfive: {
+    'lyr-nearArm': [-90, -94, -92, -102, -88, 0].map((rot) => (rot ? { rot, x: 4, sx: 1.18, sy: 1.18 } : { rot })),
+  },
+}
+
 export const ava: CharacterSpec = {
   slug: 'ava', name: 'Ava', role: 'Conversation',
-  eyes: { x: [86, 114], y: 90, r: 10 }, lidColor: '#f4c39c', browColor: '#5b3826',
-  // Legs are under the dress, so there is nothing to swing: `walk` has no leg
-  // layers and takes the CSS fallback either way. Only the float is driven.
-  gaits: ['fly'],
+  eyes: { x: [86, 114], y: 70, r: 10 }, lidColor: '#f4c39c', browColor: '#5b3826',
+  // Legs that swing under the skirt, and the float she has always had.
+  gaits: ['walk', 'fly'],
+  stacking: { front: ['farArm', 'nearArm'] },
+  gestureArms: GESTURE_ARMS,
   // No ears and no tail to droop, so sadness has to live in the spine and the
-  // shoulders instead — more spine than the shared preset gives.
+  // shoulders instead — more spine than the shared preset gives. `sink` stays
+  // small so her feet stay on the ground.
   posture: {
-    sad: { spine: 6, sink: 3, headDrop: 6, arms: 16 },
-    sleepy: { spine: 3, sink: 5, headTilt: 14, arms: 10 },
-    excited: { arms: -18 },
-    happy: { arms: -8 },
+    sad: { spine: 6, sink: 2, headDrop: 6, arms: 14 },
+    sleepy: { spine: 3, sink: 2, headTilt: 13, arms: 8 },
+    excited: { sink: -3, arms: -20 },
+    happy: { arms: -9 },
   },
-  // Read off the layers below. The head is a 45-radius ball at (100, 90), so
-  // the eyes at (±14, 0) sit at z≈38, the brows 16 higher at z≈35 and the
-  // mouth 22 lower at z≈35. The pigtails hang just behind the head's sides.
+  // Read off the layers below. The head is a 39-radius ball at (100, 68); the
+  // eyes, brows and mouth sit on its front. The pigtails hang just behind the
+  // head's sides, and the hem rides in front of the leg tops.
   body3d: {
     layers: {
       farArm: {
-        pivot: [88, 150, -10],
+        pivot: [79, 117, -8],
         parts: [
-          { shape: 'capsule', at: [80, 164, -10], size: [5.5, 22, 5.5], rot: [0, 0, 30], color: '#d13f83' },
-          { shape: 'sphere', at: [72, 180, -10], size: [6.5, 5.5, 6], color: '#e0b089' },
+          { shape: 'sphere', at: [78, 119, -8], size: [9, 9, 8], color: '#e0468f' },
+          { shape: 'capsule', at: [70, 134, -8], size: [4.8, 30, 4.8], rot: [0, 0, 28], color: '#e0b089' },
+          { shape: 'sphere', at: [61.5, 151, -8], size: [6.8, 7, 5.5], color: '#e0b089' },
+        ],
+      },
+      farLeg: {
+        pivot: [91, 153, -6],
+        parts: [
+          { shape: 'capsule', at: [91, 166.5, -6], size: [4.6, 29, 4.6], color: '#e0b089' },
+          { shape: 'sphere', at: [88.5, 183, -2], size: [9, 5.5, 11], color: '#c93a7e' },
         ],
       },
       torso: {
-        pivot: [100, 176, 0],
-        parts: [{ shape: 'cone', at: [100, 166, 0], size: [36, 48, 28], color: '#f866ac' }],
+        pivot: [100, 182, 0],
+        depth: 17,
+        back: '<path d="M60 100H140V175H60Z" fill="url(#avSh)"/>',
+        parts: [{ shape: 'cone', at: [100, 131.5, 0], size: [31, 47, 20], color: '#f866ac' }],
+      },
+      nearLeg: {
+        pivot: [109, 153, 6],
+        parts: [
+          { shape: 'capsule', at: [109, 166.5, 6], size: [4.6, 29, 4.6], color: '#f4c39c' },
+          { shape: 'sphere', at: [111.5, 183, 10], size: [9, 5.5, 11], color: '#e0468f' },
+        ],
       },
       nearArm: {
-        pivot: [112, 150, 10],
+        pivot: [121, 117, 8],
         parts: [
-          { shape: 'capsule', at: [120, 164, 10], size: [5.5, 22, 5.5], rot: [0, 0, -30], color: '#ff86c2' },
-          { shape: 'sphere', at: [128, 180, 10], size: [6.5, 5.5, 6], color: '#f4c39c' },
+          { shape: 'sphere', at: [122, 119, 8], size: [9, 9, 8], color: '#ff86c2' },
+          { shape: 'capsule', at: [130, 134, 8], size: [4.8, 30, 4.8], rot: [0, 0, -28], color: '#f4c39c' },
+          { shape: 'sphere', at: [138.5, 151, 8], size: [6.8, 7, 5.5], color: '#f4c39c' },
         ],
       },
       earL: {
-        pivot: [57, 89, -6],
+        pivot: [71, 92, -6],
         parts: [
-          { shape: 'sphere', at: [58, 89, -6], size: [13.5, 13.5, 12], color: '#52321f' },
-          { shape: 'capsule', at: [48, 132, -8], size: [8, 70, 7], color: '#4a2c1c' },
+          { shape: 'sphere', at: [67, 95, -6], size: [12, 12, 10], color: '#52321f' },
+          { shape: 'capsule', at: [66, 114, -10], size: [7, 36, 7], color: '#4a2c1c' },
         ],
       },
       earR: {
-        pivot: [143, 89, -6],
+        pivot: [129, 92, -6],
         parts: [
-          { shape: 'sphere', at: [142, 89, -6], size: [13.5, 13.5, 12], color: '#52321f' },
-          { shape: 'capsule', at: [152, 132, -8], size: [8, 70, 7], color: '#4a2c1c' },
+          { shape: 'sphere', at: [133, 95, -6], size: [12, 12, 10], color: '#52321f' },
+          { shape: 'capsule', at: [134, 114, -10], size: [7, 36, 7], color: '#4a2c1c' },
         ],
       },
       head: {
-        pivot: [100, 140, 0],
+        pivot: [100, 108, 0],
+        depth: 35,
         // The back of her head is hair, not the face's outline colour.
-        back: `<circle cx="100" cy="88" r="47" fill="url(#avHair)"/>`,
+        back: '<circle cx="100" cy="67" r="43" fill="url(#avHair)"/>',
         parts: [
-          { shape: 'sphere', at: [100, 90, 0], size: [45, 45, 40], color: '#f9d6b8' },
+          { shape: 'sphere', at: [100, 68, 0], size: [39, 39, 35], color: '#f9d6b8' },
           // the hair cap, a shell over the back and top of the head
-          { shape: 'sphere', at: [100, 84, -6], size: [47, 44, 40], color: '#52321f' },
-          { shape: 'sphere', at: [72, 64, 34], size: [8, 8, 3], color: '#ffcf4d' },
-          { shape: 'sphere', at: [76, 104, 34], size: [7, 4.6, 1.2], rot: [0, -28, 0], color: '#fb7aa8', flat: true, opacity: 0.6, noOutline: true },
-          { shape: 'sphere', at: [124, 104, 34], size: [7, 4.6, 1.2], rot: [0, 28, 0], color: '#fb7aa8', flat: true, opacity: 0.6, noOutline: true },
+          { shape: 'sphere', at: [100, 63, -5], size: [41, 38, 35], color: '#52321f' },
         ],
+      },
+      torsoFront: {
+        pivot: [100, 182, 3],
+        depth: 15,
+        parts: [{ shape: 'sphere', at: [100, 148, 0], size: [29, 7, 18], color: '#e0468f' }],
       },
     },
     face: {
       layer: 'head',
-      center: [100, 90, 0],
-      eyes: { z: 38, iris: '#4a2e18' },
-      brows: { y: 74, z: 35 },
-      mouth: { x: 100, y: 112, z: 35, color: '#b03a4a' },
+      center: [100, 68, 0],
+      eyes: { z: 33, iris: '#4a2e18' },
+      brows: { y: 56, z: 32 },
+      mouth: { x: 100, y: 91, z: 32, color: '#b03a4a' },
     },
-    shadow: 44,
+    shadow: 36,
   },
   render({ emotion, intensity }) {
-    const e = eyes(86, 114, 90, 10, 'avIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
-    const b = brows(86, 114, 74, emotion.brow, '#5b3826')
+    const e = eyes(86, 114, 70, 10, 'avIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
+    const b = brows(86, 114, 56, emotion.brow, '#5b3826')
+    /** A puff sleeve, a bare arm and a hand with a thumb. */
+    const arm = (side: -1 | 1, sleeve: string, skin: string): string => {
+      const x = (dx: number): number => 100 + side * dx
+      return (
+        `<path d="M${x(27)} 125Q${x(34)} 131 ${x(37.5)} 147" stroke="#c98a66" stroke-width="11" stroke-linecap="round" fill="none"/>` +
+        `<path d="M${x(22)} 121Q${x(34)} 130 ${x(37.5)} 147" stroke="${skin}" stroke-width="9.5" stroke-linecap="round" fill="none"/>` +
+        `<circle cx="${x(38.5)}" cy="151" r="6.8" fill="${skin}"/>` +
+        `<ellipse cx="${x(34.5)}" cy="146.5" rx="2.8" ry="4" transform="rotate(${side * 35} ${x(34.5)} 146.5)" fill="${skin}"/>` +
+        `<circle cx="${x(21)}" cy="119" r="8.8" fill="${sleeve}"/>` +
+        `<path d="M${x(19)} 127Q${x(25)} 130 ${x(29.5)} 124" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>`
+      )
+    }
+    /** A leg, a white sock and a strap shoe. */
+    const leg = (side: -1 | 1, skin: string, shoe: string): string => {
+      const x = (dx: number): number => 100 + side * dx
+      return (
+        `<path d="M${x(9)} 153V176" stroke="${skin}" stroke-width="9.5" stroke-linecap="round" fill="none"/>` +
+        `<path d="M${x(9)} 173V182" stroke="#fdfaf6" stroke-width="10.5" fill="none"/>` +
+        `<path d="M${x(2.5)} 186C${x(2)} 179 ${x(7)} 178 ${x(11)} 178.5C${x(18)} 179.5 ${x(22)} 182 ${x(21)} 186Q${x(12)} 189.5 ${x(2.5)} 186Z" fill="${shoe}"/>` +
+        `<path d="M${x(5)} 180.5Q${x(10)} 183.5 ${x(14.5)} 180" stroke="${shoe}" stroke-width="2" stroke-linecap="round" fill="none"/>`
+      )
+    }
+    const tail = (side: -1 | 1): string => {
+      const x = (dx: number): number => 100 + side * dx
+      return (
+        `<circle cx="${x(33)}" cy="95" r="12" fill="url(#avHair)"/>` +
+        `<path d="M${x(31)} 89C${x(43)} 94 ${x(43)} 105 ${x(38)} 112C${x(44)} 119 ${x(41)} 129 ${x(30)} 134C${x(32)} 128 ${x(31)} 126 ${x(27)} 123C${x(22)} 117 ${x(22)} 111 ${x(27)} 106C${x(22)} 101 ${x(23)} 93 ${x(31)} 89Z" fill="url(#avHair)"/>` +
+        `<path d="M${x(31)} 104Q${x(38)} 102 ${x(42)} 99" stroke="#ff5aa5" stroke-width="4" stroke-linecap="round" fill="none"/>`
+      )
+    }
     return {
       grads: `
       <radialGradient id="avS" cx="42%" cy="30%" r="76%"><stop offset="0" stop-color="#ffeede"/><stop offset="1" stop-color="#f4c39c"/></radialGradient>
       <linearGradient id="avHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a4230"/><stop offset="1" stop-color="#3a2213"/></linearGradient>
-      <linearGradient id="avSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff86c2"/><stop offset="1" stop-color="#e0468f"/></linearGradient>
+      <linearGradient id="avSh" gradientUnits="userSpaceOnUse" x1="0" y1="108" x2="0" y2="168"><stop offset="0" stop-color="#ff86c2"/><stop offset="1" stop-color="#e0468f"/></linearGradient>
       <radialGradient id="avIris" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#7a5636"/><stop offset=".6" stop-color="#4a2e18"/><stop offset="1" stop-color="#241407"/></radialGradient>
       <radialGradient id="avCo" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#7a3a2a" stop-opacity=".15"/></radialGradient>`,
       art: '',
       layers: {
         shadow: {
-          art: `<ellipse cx="100" cy="188" rx="44" ry="7" fill="#000" opacity=".10"/>`,
+          art: `<ellipse cx="100" cy="189" rx="36" ry="6" fill="#000" opacity=".11"/>`,
         },
-        // Newly drawn: the original ava had no arms. The far one is flat and
-        // duller, which reads as depth without a second gradient.
-        farArm: {
-          origin: [88, 150],
-          art:
-            `<path d="M88 150 q-14 14 -16 28" stroke="#d13f83" stroke-width="11" stroke-linecap="round" fill="none"/>` +
-            `<ellipse cx="72" cy="180" rx="6.5" ry="5.5" fill="#e0b089"/>`,
-        },
+        farArm: { origin: [79, 117], art: arm(-1, '#ea59a0', '#e9bb95') },
+        farLeg: { origin: [91, 153], art: leg(-1, '#e9bb95', '#c93a7e') },
         torso: {
-          // The hips, where the dress meets the body — a spine bend pivots here.
-          origin: [100, 176],
+          // Low, near the ground, so a spine bend leans her without sliding her feet.
+          origin: [100, 182],
           art:
-            `<path d="M64 190c0-28 14-46 36-46s36 18 36 46z" fill="url(#avSh)"/>` +
-            `<path d="M64 190c0-28 14-46 36-46 -12 6 -18 24 -18 46z" fill="#000" opacity=".08"/>` +
-            `<circle cx="78" cy="166" r="4.5" fill="#fff" opacity=".8"/>` +
-            `<circle cx="100" cy="176" r="4.5" fill="#fff" opacity=".8"/>` +
-            `<circle cx="122" cy="166" r="4.5" fill="#fff" opacity=".8"/>`,
+            `<path d="M92 98H108V114Q100 120 92 114Z" fill="#e8b48e"/>` +
+            `<path d="M80 118C81 111 89 108 100 108S119 111 120 118L120 136L128 151Q100 160 72 151L80 136Z" fill="url(#avSh)"/>` +
+            `<path d="M80 136Q100 141 120 136" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
+            `<path d="M89 108Q90 118 100 114Q110 118 111 108Q100 113 89 108Z" fill="#fff"/>` +
+            `<g fill="#fff" opacity=".85"><circle cx="90" cy="127" r="2.8"/><circle cx="110" cy="130" r="2.8"/><circle cx="88" cy="141" r="3"/><circle cx="112" cy="141" r="3.2"/></g>`,
         },
-        nearArm: {
-          origin: [112, 150],
-          art:
-            `<path d="M112 150 q14 14 16 28" stroke="url(#avSh)" stroke-width="11" stroke-linecap="round" fill="none"/>` +
-            `<ellipse cx="128" cy="180" rx="6.5" ry="5.5" fill="url(#avS)"/>`,
-        },
-        // Pigtails, one per side. Each bunch circle overlaps the head disc
-        // (cx100 cy90 r45), so — same rule as Khersi's ears — the pivot is the
-        // chord midpoint of that overlap, not the bunch's own centre (which
-        // would be a no-op to rotate about) and not an eyeballed guess. These
-        // reuse the earL/earR slots: ava has no ears drawn, so the slot that
-        // nests "a thing attached to the side of the head, painted just
-        // before it" was free.
-        //   earChordMidpoint({cx:58,cy:89,r:13.5}, {cx:100,cy:90,r:45})
-        //     → [57.07, 88.98], rounded to [57, 89]
-        earL: {
-          origin: [57, 89],
-          art:
-            `<circle cx="58" cy="89" r="13.5" fill="url(#avHair)"/>` +
-            `<path d="M50 82 C 34 92, 32 112, 42 130 C 34 142, 36 158, 48 170 C 44 176, 48 182, 56 182 C 62 176, 58 168, 62 160 C 52 148, 52 132, 62 118 C 54 106, 56 92, 66 84 C 60 80, 54 80, 50 82 Z" fill="url(#avHair)"/>` +
-            `<ellipse cx="55" cy="85" rx="5" ry="3.5" fill="#fff" opacity=".18"/>`,
-        },
-        //   earChordMidpoint({cx:142,cy:89,r:13.5}, {cx:100,cy:90,r:45})
-        //     → mirror of earL → [143, 89]
-        earR: {
-          origin: [143, 89],
-          art:
-            `<circle cx="142" cy="89" r="13.5" fill="url(#avHair)"/>` +
-            `<path d="M150 82 C 166 92, 168 112, 158 130 C 166 142, 164 158, 152 170 C 156 176, 152 182, 144 182 C 138 176, 142 168, 138 160 C 148 148, 148 132, 138 118 C 146 106, 144 92, 134 84 C 140 80, 146 80, 150 82 Z" fill="url(#avHair)"/>` +
-            `<ellipse cx="145" cy="85" rx="5" ry="3.5" fill="#fff" opacity=".18"/>`,
-        },
+        nearLeg: { origin: [109, 153], art: leg(1, '#f4c39c', '#e0468f') },
+        nearArm: { origin: [121, 117], art: arm(1, 'url(#avSh)', 'url(#avS)') },
+        // Pigtails, one per side, tied with a pink band. Each bunch circle
+        // overlaps the head disc (cx100 cy68 r39), so — same rule as Khersi's
+        // ears — the pivot is the chord midpoint of that overlap. These reuse
+        // the earL/earR slots: ava has no ears drawn.
+        //   earChordMidpoint({cx:67,cy:95,r:12}, {cx:100,cy:68,r:39})
+        //     → [70.9, 91.8], rounded to [71, 92]
+        earL: { origin: [71, 92], art: tail(-1) },
+        earR: { origin: [129, 92], art: tail(1) },
         head: {
-          // Where the head meets the dress. Hair hides the neck, but the join is
-          // a real line between two forms, so this pivot is measured.
-          origin: [100, 140],
-          art: `<circle cx="100" cy="90" r="45" fill="url(#avS)"/>
-      <path d="M55 92c0-30 20-50 45-50s45 20 45 50c0-10-7-17-12-19 2 6 2 11 0 15-4-13-14-22-33-22s-29 9-33 22c-2-4-2-9 0-15-5 2-12 9-12 19z" fill="url(#avHair)"/>
-      <circle cx="100" cy="90" r="45" fill="url(#avCo)"/>
-      <circle cx="72" cy="64" r="8" fill="#ffcf4d"/><circle cx="72" cy="64" r="3.5" fill="#fff2c4"/>
+          // Where the neck meets the head.
+          origin: [100, 108],
+          art: `<circle cx="100" cy="68" r="39" fill="url(#avS)"/>
+      <path d="M59.5 70c0-27 18-45 40.5-45s40.5 18 40.5 45c0-9-6-15-11-17 2 4 2 7 1 10-5-11-14-17-30.500-17s-25.500 6-30.500 17c-1-3-1-6 1-10-5 2-11 8-11 17z" fill="url(#avHair)"/>
+      <circle cx="100" cy="68" r="39" fill="url(#avCo)"/>
+      <circle cx="73" cy="44" r="7.5" fill="#ffcf4d"/><circle cx="73" cy="44" r="3.2" fill="#fff2c4"/>
       ${e}
       ${b}
-      <ellipse cx="76" cy="104" rx="7" ry="4.6" fill="#fb7aa8" opacity=".7"/><ellipse cx="124" cy="104" rx="7" ry="4.6" fill="#fb7aa8" opacity=".7"/>
-      <path d="M97 96 q3 4 6 0" stroke="#c98a6a" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+      <ellipse cx="76" cy="83" rx="6.5" ry="4.3" fill="#fb7aa8" opacity=".65"/><ellipse cx="124" cy="83" rx="6.5" ry="4.3" fill="#fb7aa8" opacity=".65"/>
+      <path d="M97 78 q3 4 6 0" stroke="#c98a6a" stroke-width="1.5" stroke-linecap="round" fill="none"/>
       <g id="mouthG"></g>`,
         },
-      },
-      mouth: { cx: 100, cy: 112, color: '#b03a4a' },
-    }
-  },
-}
-
-/**
- * Pashmak — a two-lobe fluffball: a head sphere sitting on a body sphere, with ear
- * tufts and a curl of tail. What it breaks:
- *
- * - **No arms and no legs.** The side strokes are whiskers, not limbs, and the
- *   body meets the ground directly. So *neither* gait can be phase-driven and
- *   pashmak is the first character on the CSS fallback path for both walk and
- *   fly — ava only exercised the walk half of that branch.
- * - **The head/body line is a silhouette notch, not an edge.** The two lobes
- *   overlap and their gradients are near neighbours, so nothing is *drawn* at
- *   the joint. It is still measured, not invented: the lobe boundaries cross at
- *   y≈113.5, which is where the outline visibly pinches. See the authoring rule.
- * - **Ears and tail both exist**, so unlike boomi and ava the shared posture
- *   preset reaches every channel it has except `arms`.
- */
-export const pashmak: CharacterSpec = {
-  slug: 'pashmak', name: 'Pashmak', role: 'Stories',
-  eyes: { x: [80, 116], y: 76, r: 11 }, lidColor: '#c9d5e4', browColor: '#5a6b80',
-  // Neither legs nor wings: nothing to phase-drive, both gaits fall back to the
-  // CSS body animation. Declared empty rather than omitted, so it reads as a
-  // decision and not an oversight.
-  gaits: [],
-  // A ball of fluff has no spine to speak of, so the shared preset's lean reads
-  // as the whole character toppling. Ears and tail carry it instead.
-  posture: {
-    sad: { spine: 4, sink: 4, ears: 34, tail: 18 },
-    sleepy: { spine: 2, sink: 7, ears: 20 },
-    excited: { spine: -2, ears: -24, tail: -32 },
-    surprised: { spine: -3, ears: -22, headDrop: -2 },
-    proud: { spine: -4, sink: -3, headDrop: -2 },
-  },
-  // Read off the layers below. The head is a 43-radius ball at (98, 80): the
-  // eyes at (−18/+18, −4) sit at z≈34 and the brows 16 higher at z≈29; the
-  // mouth is on the muzzle's front, z≈37.
-  body3d: {
-    layers: {
-      tail: {
-        pivot: [146, 154, -14],
-        parts: [{ shape: 'sphere', at: [164, 132, -16], size: [12, 27, 12], rot: [0, 0, 40], color: '#c1cddc' }],
-      },
-      torso: {
-        pivot: [98, 176, 0],
-        parts: [
-          { shape: 'sphere', at: [98, 142, 0], size: [45, 36, 34], color: '#c1cddc' },
-          { shape: 'sphere', at: [98, 152, 18], size: [28, 20, 15], color: '#f6f9fc' },
-        ],
-      },
-      earL: {
-        pivot: [77, 45, -2],
-        parts: [
-          { shape: 'cone', at: [69, 33, -4], size: [15, 40, 8], rot: [0, 0, -22], color: '#c9d5e4' },
-          { shape: 'cone', at: [71, 36, 2], size: [8, 26, 3], rot: [0, 0, -22], color: '#f37cb9', noOutline: true },
-        ],
-      },
-      earR: {
-        pivot: [119, 45, -2],
-        parts: [
-          { shape: 'cone', at: [127, 33, -4], size: [15, 40, 8], rot: [0, 0, 22], color: '#c9d5e4' },
-          { shape: 'cone', at: [125, 36, 2], size: [8, 26, 3], rot: [0, 0, 22], color: '#f37cb9', noOutline: true },
-        ],
-      },
-      head: {
-        pivot: [98, 114, 0],
-        parts: [
-          { shape: 'sphere', at: [98, 80, 0], size: [43, 41, 38], color: '#c9d5e4' },
-          // cheek tufts, out and down like the drawing's
-          { shape: 'cone', at: [56, 88, 6], size: [9, 22, 8], rot: [0, 0, -120], color: '#c9d5e4' },
-          { shape: 'cone', at: [140, 88, 6], size: [9, 22, 8], rot: [0, 0, 120], color: '#c9d5e4' },
-          { shape: 'sphere', at: [98, 94, 26], size: [22, 15, 13], color: '#f6f9fc' },
-          { shape: 'sphere', at: [99, 92, 38], size: [6, 4, 3], color: '#ff6f9d' },
-          { shape: 'sphere', at: [74, 90, 30], size: [6.5, 4.2, 1.2], rot: [0, -38, 0], color: '#fb6f92', flat: true, opacity: 0.4, noOutline: true },
-          { shape: 'sphere', at: [122, 90, 30], size: [6.5, 4.2, 1.2], rot: [0, 38, 0], color: '#fb6f92', flat: true, opacity: 0.4, noOutline: true },
-        ],
-      },
-    },
-    face: {
-      layer: 'head',
-      center: [98, 80, 0],
-      eyes: { z: 34, iris: '#3f8f78' },
-      brows: { y: 60, z: 29 },
-      mouth: { x: 99, y: 104, z: 37, color: '#3a4a5e' },
-    },
-    shadow: 50,
-  },
-  render({ emotion, intensity }) {
-    const e = eyes(80, 116, 76, 11, 'pkIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
-    const b = brows(80, 116, 60, emotion.brow, '#5a6b80')
-    return {
-      grads: `
-      <radialGradient id="pkH" cx="40%" cy="26%" r="80%"><stop offset="0" stop-color="#fbfdff"/><stop offset=".55" stop-color="#c9d5e4"/><stop offset="1" stop-color="#8ea0b6"/></radialGradient>
-      <radialGradient id="pkB" cx="42%" cy="28%" r="82%"><stop offset="0" stop-color="#e6edf5"/><stop offset=".6" stop-color="#c1cddc"/><stop offset="1" stop-color="#8b9db3"/></radialGradient>
-      <linearGradient id="pkC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#eaf0f7"/></linearGradient>
-      <radialGradient id="pkEar" cx="50%" cy="24%" r="82%"><stop offset="0" stop-color="#ffb0da"/><stop offset="1" stop-color="#e94f9e"/></radialGradient>
-      <radialGradient id="pkIris" cx="36%" cy="26%" r="80%"><stop offset="0" stop-color="#8fd6c0"/><stop offset=".55" stop-color="#3f8f78"/><stop offset="1" stop-color="#1e4a3c"/></radialGradient>
-      <radialGradient id="pkCo" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a4a5e" stop-opacity=".18"/></radialGradient>`,
-      art: '',
-      layers: {
-        shadow: { art: `<ellipse cx="98" cy="188" rx="50" ry="8" fill="#000" opacity=".10"/>` },
-        // The curl of tail, pivoting where it leaves the body's right edge.
-        tail: {
-          origin: [146, 154],
-          art: `<path d="M150 156c30-2 44-28 33-50-10 20-24 27-44 30z" fill="url(#pkB)"/>`,
-        },
-        torso: {
-          origin: [98, 176],
-          art: `<ellipse cx="98" cy="142" rx="45" ry="36" fill="url(#pkB)"/><ellipse cx="98" cy="152" rx="28" ry="20" fill="url(#pkC)"/><ellipse cx="98" cy="142" rx="45" ry="36" fill="url(#pkCo)"/>`,
-        },
-        // Each tuft pivots at the midpoint of its own base, so an ear droop
-        // hinges where the tuft meets the skull rather than sweeping the point
-        // through it.
-        earL: {
-          origin: [77, 45],
-          art: `<path d="M62 52 L54 12 L92 38 Z" fill="url(#pkH)"/><path d="M66 46 L61 22 L84 40 Z" fill="url(#pkEar)"/>`,
-        },
-        earR: {
-          origin: [119, 45],
-          art: `<path d="M134 52 L142 12 L104 38 Z" fill="url(#pkH)"/><path d="M130 46 L135 22 L112 40 Z" fill="url(#pkEar)"/>`,
-        },
-        // y=113.5 is where the head lobe and the body lobe cross — the pinch in
-        // the outline. Rounded to 114; the whiskers ride the head because they
-        // grow out of the muzzle.
-        head: {
-          origin: [98, 114],
-          art: `<circle cx="98" cy="80" r="43" fill="url(#pkH)"/>
-      <path d="M58 80 q-11 4 -10 15 q9 -8 17 -9z" fill="url(#pkH)"/><path d="M138 80 q11 4 10 15 q-9 -8 -17 -9z" fill="url(#pkH)"/>
-      <path d="M60 92 q-11 2 -12 12 q9 -6 17 -7z" fill="url(#pkH)"/><path d="M136 92 q11 2 12 12 q-9 -6 -17 -7z" fill="url(#pkH)"/>
-      <circle cx="98" cy="80" r="43" fill="url(#pkCo)"/>
-      <ellipse cx="98" cy="94" rx="22" ry="15" fill="url(#pkC)"/>
-      <ellipse cx="74" cy="90" rx="6.5" ry="4.2" fill="#fb6f92" opacity=".32"/><ellipse cx="122" cy="90" rx="6.5" ry="4.2" fill="#fb6f92" opacity=".32"/>
-      ${e}
-      ${b}
-      <path d="M93 90 L105 90 L99 96 Z" fill="#ff6f9d"/><ellipse cx="97" cy="91.5" rx="1.4" ry="1" fill="#fff" opacity=".6"/>
-      <path d="M99 96 v5" stroke="#5a6b80" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
-      <g id="mouthG"></g>
-      <path d="M56 90 L30 85 M56 96 L31 98" stroke="#e6edf5" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M140 90 L166 85 M140 96 L165 98" stroke="#e6edf5" stroke-width="1.8" stroke-linecap="round"/>`,
+        // The skirt's hem, in front of the leg tops so a step never shows a gap.
+        torsoFront: {
+          origin: [100, 182],
+          art:
+            `<path d="M74.5 146L125.5 146L128 151Q100 160 72 151Z" fill="url(#avSh)"/>` +
+            `<path d="M73 151.5Q100 160.5 127 151.5" stroke="#fff" stroke-opacity=".75" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+            `<g fill="#fff" opacity=".85"><circle cx="85" cy="150.5" r="3"/><circle cx="100" cy="151.5" r="3"/><circle cx="115" cy="150.5" r="3.2"/></g>`,
         },
       },
-      mouth: { cx: 99, cy: 104, color: '#3a4a5e' },
+      mouth: { cx: 100, cy: 91, color: '#b03a4a' },
     }
   },
 }
@@ -540,7 +638,7 @@ export const pashmak: CharacterSpec = {
  */
 export const laki: CharacterSpec = {
   slug: 'laki', name: 'Laki', role: 'Review',
-  eyes: { x: [90, 110], y: 48, r: 9 }, lidColor: '#84e6a0', browColor: '#188a3e',
+  eyes: { x: [87, 113], y: 32, r: 10 }, lidColor: '#84e6a0', browColor: '#188a3e',
   // Walk only. The back flippers occupy the arm slots — which is right, they
   // are what the walk swings — so `canDrive('fly')` is structurally true. A
   // tortoise does not fly, so `fly` is simply not declared.
@@ -548,13 +646,8 @@ export const laki: CharacterSpec = {
   // The shell does not bend, so spine lean has to stay small or the whole
   // character tips over. Sadness is carried by the head withdrawing into it.
   posture: {
-    // headDrop is boxed in from *both* sides here, which is unique on the roster
-    // and is the price of the head tucking behind the shell:
-    //   +  drops the mouth under the rim mid-sentence (the widest open viseme
-    //      already reaches cy+9, and only ~3 units of clearance remain)
-    //   -  lifts the head clear of the rim and detaches it from the body
-    // The measured window is about [-3, 0]. Withdrawal is expressed with `sink`,
-    // which lowers the whole turtle instead. Both walls have tests.
+    // headDrop stays small: the head stands on a short neck, and most of a
+    // mood is carried by `sink`, which lowers the whole turtle.
     sad: { spine: 3, sink: 6, headDrop: 0 },
     sleepy: { spine: 2, sink: 7, headDrop: 0, headTilt: 10 },
     excited: { spine: -2, sink: -3, headDrop: -2 },
@@ -567,19 +660,10 @@ export const laki: CharacterSpec = {
     proud: { headDrop: -3, sink: -5 },
     shy: { headDrop: 2, sink: 3 },
   },
-  // A nod travels 6.5 units down, and the window above allows 2.8 — Laki would
-  // nod its mouth in under the shell rim. It nods with its whole body instead,
-  // which the shell moves with. Measured, not assumed; there is a test.
-  //
-  // `nuzzle` joins it for the same reason and was caught the same way: the
-  // suite measured -0.10 clearance at t=0.421, so a nuzzling Laki presses its
-  // mouth into the rim. Leaning the whole shell into the hand is also the
-  // better read for a tortoise — it is what a tortoise would actually do.
-  //
-  // `sneeze` is the same wall (-1.03 at t=0.512). `cheer`, `highfive` and
-  // `stretch` are the other kind: a flipper is short and sits behind the shell,
-  // so raising it hides it. The whole turtle rises instead.
-  gestureFallback: ['nod', 'nuzzle', 'sneeze', 'cheer', 'highfive', 'stretch', 'peek'],
+  // A back foot is short and sits behind the shell, so raising it hides it:
+  // for `cheer`, `highfive` and `stretch` the whole turtle rises instead. The
+  // head gestures play on the head, which stands clear of the shell.
+  gestureFallback: ['cheer', 'highfive', 'stretch'],
   // Read off the layers below. The head pokes out ahead of the shell, so it is
   // centred 14 forward: a 30-radius ball at (100, 52, 14) puts the eyes at
   // z≈38, the brows at z≈34 and the mouth at z≈38. The back flippers (the arm
@@ -587,17 +671,41 @@ export const laki: CharacterSpec = {
   // The torso carrier draws nothing in 2D, so it has no parts here either.
   body3d: {
     layers: {
-      farArm: { pivot: [60, 150, -16], parts: [{ shape: 'sphere', at: [52, 156, -16], size: [13, 10, 10], color: '#6ad98c' }] },
-      farLeg: { pivot: [82, 160, 12], parts: [{ shape: 'sphere', at: [74, 166, 12], size: [13, 10, 10], color: '#6ad98c' }] },
+      farArm: {
+        pivot: [60, 154, -16],
+        parts: [
+          { shape: 'capsule', at: [56, 159, -16], size: [10, 22, 10], rot: [0, 0, 12], color: '#4ec877' },
+          { shape: 'sphere', at: [52, 170, -14], size: [13, 8, 12], color: '#4ec877' },
+        ],
+      },
+      farLeg: {
+        pivot: [80, 146, 14],
+        parts: [
+          { shape: 'capsule', at: [78, 160, 16], size: [12, 36, 12], color: '#6ad98c' },
+          { shape: 'sphere', at: [76, 174, 20], size: [15, 8, 15], color: '#6ad98c' },
+        ],
+      },
       torso: { pivot: [100, 142, 0], parts: [] },
-      nearLeg: { pivot: [118, 160, 12], parts: [{ shape: 'sphere', at: [126, 166, 12], size: [13, 10, 10], color: '#84e6a0' }] },
-      nearArm: { pivot: [140, 150, -16], parts: [{ shape: 'sphere', at: [148, 156, -16], size: [13, 10, 10], color: '#84e6a0' }] },
+      nearLeg: {
+        pivot: [120, 146, 14],
+        parts: [
+          { shape: 'capsule', at: [122, 160, 16], size: [12, 36, 12], color: '#84e6a0' },
+          { shape: 'sphere', at: [124, 174, 20], size: [15, 8, 15], color: '#84e6a0' },
+        ],
+      },
+      nearArm: {
+        pivot: [140, 154, -16],
+        parts: [
+          { shape: 'capsule', at: [144, 159, -16], size: [10, 22, 10], rot: [0, 0, -12], color: '#5fd884' },
+          { shape: 'sphere', at: [148, 170, -14], size: [13, 8, 12], color: '#5fd884' },
+        ],
+      },
       head: {
         pivot: [100, 78, 10],
         parts: [
-          { shape: 'sphere', at: [100, 52, 14], size: [30, 30, 26], color: '#84e6a0' },
-          { shape: 'sphere', at: [82, 58, 35], size: [5, 3.4, 1.2], rot: [0, -34, 0], color: '#fb6f92', flat: true, opacity: 0.55, noOutline: true },
-          { shape: 'sphere', at: [118, 58, 35], size: [5, 3.4, 1.2], rot: [0, 34, 0], color: '#fb6f92', flat: true, opacity: 0.55, noOutline: true },
+          { shape: 'sphere', at: [100, 37, 14], size: [30, 30, 27], color: '#84e6a0' },
+          // the neck, running back under the shell
+          { shape: 'capsule', at: [100, 76, 6], size: [15, 46, 13], color: '#6ad98c' },
         ],
       },
       torsoFront: {
@@ -612,16 +720,21 @@ export const laki: CharacterSpec = {
     },
     face: {
       layer: 'head',
-      center: [100, 52, 14],
-      eyes: { z: 38, iris: '#0e3a1f' },
-      brows: { y: 36, z: 34 },
-      mouth: { x: 100, y: 63, z: 38, color: '#0f5a29' },
+      center: [100, 36, 14],
+      eyes: { z: 40, iris: '#0e3a1f' },
+      brows: { y: 18, z: 35 },
+      mouth: { x: 100, y: 50, z: 38, color: '#0f5a29' },
     },
     shadow: 70,
   },
   render({ emotion, intensity }) {
-    const e = eyes(90, 110, 48, 9, 'lkIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
-    const b = brows(90, 110, 36, emotion.brow, '#188a3e')
+    const e = eyes(87, 113, 32, 10, 'lkIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
+    const b = brows(87, 113, 18, emotion.brow, '#188a3e')
+    /** A thick leg from inside the shell to the ground, with three toe claws. */
+    const leg = (top: number, x0: number, x1: number, w: number, fill: string): string =>
+      `<path d="M${top} 140L${x0} 170" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" fill="none"/>` +
+      `<ellipse cx="${x1}" cy="173" rx="${w * 0.62}" ry="8" fill="${fill}"/>` +
+      [-1, 0, 1].map((k) => `<ellipse cx="${x1 + k * w * 0.3}" cy="${177.5 - Math.abs(k) * 1.2}" rx="2.4" ry="2" fill="#f4f7d8"/>`).join('')
     return {
       grads: `
       <radialGradient id="lkSh" cx="42%" cy="22%" r="84%"><stop offset="0" stop-color="#7ff0a3"/><stop offset=".55" stop-color="#1fa94f"/><stop offset="1" stop-color="#137a37"/></radialGradient>
@@ -631,512 +744,46 @@ export const laki: CharacterSpec = {
       <radialGradient id="lkCo" cx="50%" cy="34%" r="64%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0e5a2c" stop-opacity=".2"/></radialGradient>`,
       art: '',
       layers: {
-        shadow: { art: `<ellipse cx="100" cy="182" rx="70" ry="8" fill="#000" opacity=".11"/>` },
-        // Back flippers. They swing opposite the front flipper on the same side,
+        shadow: { art: `<ellipse cx="100" cy="181" rx="70" ry="8" fill="#000" opacity=".11"/>` },
+        // Back legs, behind. They swing opposite the front leg on the same side,
         // which is the diagonal a quadruped actually trots on.
-        farArm: { origin: [60, 150], art: `<ellipse cx="52" cy="156" rx="13" ry="10" fill="url(#lkH)"/>` },
-        nearArm: { origin: [140, 150], art: `<ellipse cx="148" cy="156" rx="13" ry="10" fill="url(#lkH)"/>` },
-        // Front flippers, pivoting where each meets the shell rather than at its
-        // own centre, so a step hinges at the shoulder.
-        farLeg: { origin: [82, 160], art: `<ellipse cx="74" cy="166" rx="13" ry="10" fill="url(#lkH)"/>` },
-        nearLeg: { origin: [118, 160], art: `<ellipse cx="126" cy="166" rx="13" ry="10" fill="url(#lkH)"/>` },
+        farArm: { origin: [60, 154], art: leg(60, 53, 52, 20, '#3fb869') },
+        nearArm: { origin: [140, 154], art: leg(140, 147, 148, 20, '#4ec877') },
+        // Front legs, pivoting inside the shell, so a step hinges at the shoulder.
+        farLeg: { origin: [80, 146], art: leg(80, 77, 76, 24, '#63d589') },
+        nearLeg: { origin: [120, 146], art: leg(120, 123, 124, 24, '#78e09b') },
         // The torso carrier holds the spine pivot but draws nothing: all of the
         // shell art is in `torsoFront` so it paints over the head.
         torso: { origin: [100, 142], art: '' },
         head: {
           origin: [100, 78],
-          art: `<circle cx="100" cy="52" r="30" fill="url(#lkH)"/><circle cx="100" cy="52" r="30" fill="url(#lkCo)"/>
+          // A short neck shows between the chin and the shell, and runs on under
+          // the shell, so the head is always joined on.
+          art: `<path d="M86 54C87 68 84 86 76 104H124C116 86 113 68 114 54Z" fill="#4cc274"/>
+      <path d="M87.5 69Q100 73 112.5 69M86 74.5Q100 78.5 114 74.5" stroke="#2f9c56" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M100 7C118 7 129 20 129 36C129 42 132 46 131 52C129 61 117 66 100 66S71 61 69 52C68 46 71 42 71 36C71 20 82 7 100 7Z" fill="url(#lkH)"/><path d="M100 7C118 7 129 20 129 36C129 42 132 46 131 52C129 61 117 66 100 66S71 61 69 52C68 46 71 42 71 36C71 20 82 7 100 7Z" fill="url(#lkCo)"/>
       ${e}
       ${b}
-      <ellipse cx="82" cy="58" rx="5" ry="3.4" fill="#fb6f92" opacity=".55"/><ellipse cx="118" cy="58" rx="5" ry="3.4" fill="#fb6f92" opacity=".55"/>
+      <ellipse cx="78" cy="46" rx="5.5" ry="3.6" fill="#fb6f92" opacity=".55"/><ellipse cx="122" cy="46" rx="5.5" ry="3.6" fill="#fb6f92" opacity=".55"/>
+      <g fill="#2f9c56"><circle cx="96.5" cy="43" r="1.2"/><circle cx="103.5" cy="43" r="1.2"/></g>
       <g id="mouthG"></g>`,
         },
         // The shell, painted last inside the torso so the neck disappears under
         // the rim at every head angle instead of riding across the shell face.
+        // Big plates over the dome, and a band of rim plates round the foot.
         torsoFront: {
           origin: [100, 142],
           art: `<path d="M38 142c0-40 28-66 62-66s62 26 62 66z" fill="url(#lkSh)"/>
-      <path d="M52 142c0-30 20-52 48-52s48 22 48 52z" fill="url(#lkShIn)"/>
-      <path d="M100 90v52 M68 104l18 38 M132 104l-18 38 M62 124h76" stroke="#0f6b30" stroke-width="4" stroke-linecap="round"/>
-      <path d="M60 104c14-10 66-10 80 0" stroke="#fff" stroke-opacity=".28" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+      <path d="M84 94H116L126 114L116 134H84L74 114Z" fill="url(#lkShIn)" stroke="#0f6b30" stroke-width="3.4" stroke-linejoin="round"/>
+      <path d="M68 96L56 112L52 134H74L84 134L74 114L84 94Z" fill="url(#lkShIn)" stroke="#0f6b30" stroke-width="3.4" stroke-linejoin="round"/>
+      <path d="M132 96L144 112L148 134H126L116 134L126 114L116 94Z" fill="url(#lkShIn)" stroke="#0f6b30" stroke-width="3.4" stroke-linejoin="round"/>
+      <path d="M84 94L88 79M116 94L112 79" stroke="#0f6b30" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M38 138Q100 130 162 138Q164 150 154 151Q100 160 46 151Q36 150 38 138Z" fill="#a9d65a" stroke="#0f6b30" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M58 137V152M79 135V154M100 134V155M121 135V154M142 137V152" stroke="#0f6b30" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M62 101c14-12 62-12 76 0" stroke="#fff" stroke-opacity=".28" stroke-width="4" stroke-linecap="round" fill="none"/>`,
         },
       },
-      mouth: { cx: 100, cy: 63, color: '#0f5a29' },
-    }
-  },
-}
-
-/**
- * Tondpa — the fifth character on the articulated rig. What it adds to the
- * roster:
- *
- * - **A determinate seam with no visible line.** The head circle crosses the
- *   body ellipse at y≈121.1 (±21.1 wide, an 11-unit-deep overlap lens), so the
- *   pivot is measured, not argued. But both forms carry the *same* `tpB` fill,
- *   so the seam is invisible at rest and an ordering or range error would not
- *   show up by eye — only as a gap opening at a posture extreme. Hence the
- *   swept guard below rather than a rest-pose check.
- * - **Feet, not legs.** The two pads at (80,178) and (120,178) are the only
- *   leg art: flat ovals half-tucked under the body with no drawn leg and no
- *   hip anywhere to measure. A pivot at the pad's own attachment gives a
- *   3-unit wobble, not a stride; a pivot deep inside the body mass would be
- *   invented, which is exactly what the authoring rule forbids. So there is no
- *   `farLeg`/`nearLeg`, and `walk` falls back — permanently, like Ava's legs
- *   under her dress. The name is an irony the drawing does not support.
- * - **Nothing arm-shaped at all**, so unlike Laki there is no `fly` leak to
- *   withhold; `canDrive('fly')` is already structurally false.
- * - **Ears that are most of the silhouette.** They get the largest droop on the
- *   roster, and they pivot at their base *inside* the head disc, so the base
- *   stays hidden however far the tip swings.
- */
-export const tondpa: CharacterSpec = {
-  // Long ears set close together: less swing, or a landing throws one across the other.
-  motion: { secondary: { layers: { earL: { limit: 9 }, earR: { limit: 9 } } } },
-  slug: 'tondpa', name: 'Tondpa', role: 'Games',
-  eyes: { x: [84, 116], y: 82, r: 11 }, lidColor: '#e4eaf1', browColor: '#8a93a8',
-  // Neither gait is phase-driven, and not by default: the feet are pads with no
-  // joint (see above) and there is no arm art of any kind. Both take the CSS
-  // fallback and always will.
-  gaits: [],
-  // A rabbit is ears. They carry nearly all of the silhouette, so they get the
-  // widest travel on the roster while the spine — a round crouched barrel —
-  // gets very little. `headDrop` is bounded above by the seam: see the swept
-  // measurement in the port report.
-  posture: {
-    sad: { spine: 4, sink: 5, ears: 44, headDrop: 2 },
-    sleepy: { spine: 3, sink: 6, ears: 28, headTilt: 12, headDrop: 2 },
-    excited: { spine: -3, sink: -2, ears: -4, headDrop: -2 },
-    surprised: { spine: -4, ears: -10, headDrop: -3 },
-    thinking: { spine: 1, ears: 14, headTilt: 10 },
-    // proud's shared -5 headDrop pulls Tondpa's head clear of its body: the
-    // measured seam overlap falls to 95 against a floor of 120. Halved, and the
-    // chin-up read is carried by `sink` and the ears instead.
-    proud: { headDrop: -2, sink: -5, ears: -8 },
-    // The shared perk tips the ears inward, and these two sit close enough to cross.
-    happy: { spine: -2, headDrop: -1, ears: -3, tail: -14, arms: -4 },
-    encouraging: { spine: -3, headDrop: -2, ears: -3, tail: -18, arms: -8 },
-  },
-  // Read off the layers below. The head is a 41-radius ball at (100, 86): the
-  // eyes at (±16, −4) sit at z≈34, the brows 16 higher at z≈29 and the mouth
-  // 24 lower at z≈30. The ears rise from inside the head, a little behind it.
-  body3d: {
-    layers: {
-      torso: {
-        pivot: [100, 176, 0],
-        parts: [
-          { shape: 'sphere', at: [100, 150, 0], size: [40, 34, 32], color: '#e4eaf1' },
-          { shape: 'sphere', at: [100, 158, 16], size: [24, 20, 14], color: '#fdfdff' },
-          { shape: 'sphere', at: [80, 178, 10], size: [13, 8, 12], color: '#e4eaf1' },
-          { shape: 'sphere', at: [120, 178, 10], size: [13, 8, 12], color: '#e4eaf1' },
-        ],
-      },
-      earL: {
-        pivot: [84, 58, -4],
-        parts: [
-          { shape: 'capsule', at: [84, 34, -4], size: [7, 36, 5], rot: [0, 0, -4], color: '#e4eaf1' },
-          { shape: 'capsule', at: [84, 37, 0], size: [3.5, 28, 1.5], rot: [0, 0, -4], color: '#f78cbf', noOutline: true },
-        ],
-      },
-      earR: {
-        pivot: [116, 58, -4],
-        parts: [
-          { shape: 'capsule', at: [116, 34, -4], size: [7, 36, 5], rot: [0, 0, 4], color: '#e4eaf1' },
-          { shape: 'capsule', at: [116, 37, 0], size: [3.5, 28, 1.5], rot: [0, 0, 4], color: '#f78cbf', noOutline: true },
-        ],
-      },
-      head: {
-        pivot: [100, 121, 0],
-        parts: [
-          { shape: 'sphere', at: [100, 86, 0], size: [41, 41, 37], color: '#e4eaf1' },
-          { shape: 'sphere', at: [66, 96, 6], size: [13, 13, 11], color: '#e4eaf1' },
-          { shape: 'sphere', at: [134, 96, 6], size: [13, 13, 11], color: '#e4eaf1' },
-          { shape: 'sphere', at: [100, 98, 32], size: [6, 3.5, 3], color: '#ff6f9d' },
-          { shape: 'sphere', at: [74, 98, 30], size: [6.5, 4.2, 1.2], rot: [0, -36, 0], color: '#fb6f92', flat: true, opacity: 0.6, noOutline: true },
-          { shape: 'sphere', at: [126, 98, 30], size: [6.5, 4.2, 1.2], rot: [0, 36, 0], color: '#fb6f92', flat: true, opacity: 0.6, noOutline: true },
-        ],
-      },
-    },
-    face: {
-      layer: 'head',
-      center: [100, 86, 0],
-      eyes: { z: 34, iris: '#3f4a68' },
-      brows: { y: 66, z: 29 },
-      mouth: { x: 100, y: 110, z: 30, color: '#a01a52' },
-    },
-    shadow: 48,
-  },
-  render({ emotion, intensity }) {
-    const e = eyes(84, 116, 82, 11, 'tpIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
-    const b = brows(84, 116, 66, emotion.brow, '#8a93a8')
-    return {
-      grads: `
-      <radialGradient id="tpB" cx="42%" cy="26%" r="82%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e4eaf1"/><stop offset="1" stop-color="#c2cddb"/></radialGradient>
-      <radialGradient id="tpEar" cx="50%" cy="22%" r="82%"><stop offset="0" stop-color="#ffd0e6"/><stop offset="1" stop-color="#f78cbf"/></radialGradient>
-      <radialGradient id="tpIris" cx="36%" cy="26%" r="80%"><stop offset="0" stop-color="#7a86a8"/><stop offset=".55" stop-color="#3f4a68"/><stop offset="1" stop-color="#1c2338"/></radialGradient>
-      <radialGradient id="tpCo" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a4560" stop-opacity=".15"/></radialGradient>`,
-      art: '',
-      layers: {
-        shadow: { art: `<ellipse cx="100" cy="188" rx="48" ry="8" fill="#000" opacity=".10"/>` },
-        // The foot pads live here, not in leg layers — they are body, not joint.
-        torso: {
-          origin: [100, 176],
-          art:
-            `<ellipse cx="100" cy="150" rx="40" ry="34" fill="url(#tpB)"/>` +
-            `<ellipse cx="100" cy="158" rx="24" ry="20" fill="#fdfdff"/>` +
-            `<ellipse cx="100" cy="150" rx="40" ry="34" fill="url(#tpCo)"/>` +
-            `<ellipse cx="80" cy="178" rx="13" ry="8" fill="url(#tpB)"/>` +
-            `<ellipse cx="120" cy="178" rx="13" ry="8" fill="url(#tpB)"/>`,
-        },
-        // Each ear pivots at its base (y≈58), which sits *inside* the head disc
-        // — the disc reaches y≈48 at that x — so the base is occluded at every
-        // droop angle and only the tip travels. The two ears are now grouped
-        // per side rather than outer-pair-then-inner-pair as in the flat art;
-        // they do not overlap each other (x 70..92 vs 108..130), so the paint
-        // order between them cannot matter.
-        earL: {
-          origin: [84, 58],
-          art:
-            `<path d="M78 60 C70 20 78 8 84 8 C92 8 92 30 90 58 Z" fill="url(#tpB)"/>` +
-            `<path d="M80 56 C74 26 80 16 84 16 C89 16 89 34 87 55 Z" fill="url(#tpEar)"/>`,
-        },
-        earR: {
-          origin: [116, 58],
-          art:
-            `<path d="M122 60 C130 20 122 8 116 8 C108 8 108 30 110 58 Z" fill="url(#tpB)"/>` +
-            `<path d="M120 56 C126 26 120 16 116 16 C111 16 111 34 113 55 Z" fill="url(#tpEar)"/>`,
-        },
-        // Pivot at the measured head/body crossing, y≈121.1 — not at the disc
-        // centre, which would swing the whole head off the shoulders. The cheek
-        // puffs ride the head: they are drawn past the disc edge on purpose and
-        // are part of the head silhouette, so they must rotate with it.
-        head: {
-          origin: [100, 121],
-          art:
-            `<circle cx="100" cy="86" r="41" fill="url(#tpB)"/>` +
-            `<circle cx="66" cy="96" r="13" fill="url(#tpB)"/>` +
-            `<circle cx="134" cy="96" r="13" fill="url(#tpB)"/>` +
-            `<circle cx="100" cy="86" r="41" fill="url(#tpCo)"/>` +
-            e + b +
-            `<ellipse cx="74" cy="98" rx="6.5" ry="4.2" fill="#fb6f92" opacity=".6"/>` +
-            `<ellipse cx="126" cy="98" rx="6.5" ry="4.2" fill="#fb6f92" opacity=".6"/>` +
-            `<path d="M94 96 L106 96 L100 102 Z" fill="#ff6f9d"/>` +
-            `<ellipse cx="98" cy="97.5" rx="1.4" ry="1" fill="#fff" opacity=".6"/>` +
-            `<path d="M100 102 v5" stroke="#c04a72" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>` +
-            `<g id="mouthG"></g>`,
-        },
-      },
-      mouth: { cx: 100, cy: 110, color: '#a01a52' },
-    }
-  },
-}
-
-/**
- * Boomi — the second character on the articulated rig, chosen because it breaks
- * roozi's assumptions rather than confirming them:
- *
- * - **No head/torso split, and so no `head` layer at all.** An owl's head *is*
- *   its body: one barrel from talons to tufts, with no line anywhere that the
- *   head could be said to pivot about. The facial mass (discs, eyes, brows,
- *   beak) is drawn straight onto `lyr-torso`, and posture's `headDrop`/
- *   `headTilt` land on nothing — the same dead end as `tail` droop here. The
- *   nod boomi does have is a whole-body lean, which is what an owl does.
- * - **No tail.** The `tail` layer is simply absent, and the shared posture
- *   preset's tail channel lands on nothing.
- * - **Wings, not arms.** They map onto `farArm`/`nearArm` because that is what
- *   the rig drives. The legacy `.wingL`/`.wingR` wrappers are *dropped* here:
- *   nesting them inside a layer made both `.loco-fly .wingL` and
- *   `.loco-fly .lyr-farArm` match, flapping the wing twice about two different
- *   pivots. Converting a character migrates it to the layer classes; an
- *   unconverted flier would keep the old hooks and the old rules (none remain
- *   in the roster as of v1.3.0 — Simorgh, the last one, converted then too;
- *   see its own docstring below).
- * - **Eyes are r=15, the roster's largest**, with facial discs behind them that
- *   deliberately do *not* scale with the widen transform (see below).
- */
-export const boomi: CharacterSpec = {
-  slug: 'boomi', name: 'Boomi', role: 'Letters',
-  eyes: { x: [80, 120], y: 84, r: 15 }, lidColor: '#d4ddff', browColor: '#4a4bb0',
-  // Both, and both really driven: the talons are drawn legs at [84,176]/[116,176],
-  // not an arm-shaped slot that happens to satisfy the walk's structural check.
-  // An owl on the ground walks; withholding it here would have cost a working,
-  // conformance-tested gait for no anatomical reason.
-  gaits: ['fly', 'walk'],
-  // An owl is a stiff round barrel: very little spine travel, no tail, and all
-  // the silhouette expression carried by the ear tufts and the head swivel.
-  posture: {
-    // No head channels here: boomi has no head layer, so headDrop/headTilt have
-    // nothing to land on. The shared presets still compute them; they simply go
-    // nowhere, the same way tail droop does. Tuning them would be a lie.
-    sad: { spine: 4, sink: 2, ears: 30 },
-    sleepy: { spine: 2, sink: 5, ears: 18 },
-    excited: { ears: -24 },
-    happy: { ears: -12 },
-    thinking: { headTilt: 10, ears: 6 },
-  },
-  // Read off the layers below. There is no head: the face rides the torso, a
-  // 50×58 egg at (100, 118), 42 deep. The eye discs stand on it at z≈30 and
-  // the beak at z≈41; the brows sit at the egg's top edge, where it has
-  // almost no depth left. Wings fold at the sides, the far one behind. The
-  // drawn wing is a thin crescent, which inflates to a wire once it is raised,
-  // so 3D inflates a broad one of its own (`art`), feather tips and all.
-  body3d: {
-    layers: {
-      farArm: {
-        pivot: [56, 108, -8],
-        depth: 10,
-        art:
-          `<path d="M60 102 C42 100 28 118 30 137 C31 145 34 151 38 156 Q40 150 45 151 Q46 159 53 160 Q53 153 59 153 C63 143 67 126 66 114 C66 107 64 103 60 102z" fill="#3a30b0"/>` +
-          `<path d="M54 112 Q40 122 37 142 M59 122 Q50 133 49 147" fill="none" stroke="#6a70e0" stroke-width="3" stroke-linecap="round"/>`,
-        // A capsule, so that its far end, the hand a gesture aims, is the drawn tip.
-        parts: [{ shape: 'capsule', at: [50, 130, -8], size: [13, 44, 10], rot: [0, 0, 15], color: '#3a30b0' }],
-      },
-      farLeg: {
-        pivot: [84, 176, 4],
-        parts: [{ shape: 'capsule', at: [84, 182, 4], size: [2, 8, 2], color: '#e08a00' }],
-      },
-      torso: {
-        pivot: [100, 172, 0],
-        parts: [
-          { shape: 'sphere', at: [100, 118, 0], size: [50, 58, 42], color: '#5f68e6' },
-          { shape: 'sphere', at: [100, 130, 18], size: [31, 40, 26], color: '#d4dbf8' },
-          { shape: 'sphere', at: [80, 84, 26], size: [26, 26, 8], color: '#eef1ff' },
-          { shape: 'sphere', at: [120, 84, 26], size: [26, 26, 8], color: '#eef1ff' },
-        ],
-      },
-      nearLeg: {
-        pivot: [116, 176, 6],
-        parts: [{ shape: 'capsule', at: [116, 182, 6], size: [2, 8, 2], color: '#e08a00' }],
-      },
-      nearArm: {
-        pivot: [144, 108, 14],
-        depth: 10,
-        art:
-          `<path d="M140 102 C158 100 172 118 170 137 C169 145 166 151 162 156 Q160 150 155 151 Q154 159 147 160 Q147 153 141 153 C137 143 133 126 134 114 C134 107 136 103 140 102z" fill="#3a30b0"/>` +
-          `<path d="M146 112 Q160 122 163 142 M141 122 Q150 133 151 147" fill="none" stroke="#6a70e0" stroke-width="3" stroke-linecap="round"/>`,
-        parts: [{ shape: 'capsule', at: [150, 130, 14], size: [13, 44, 10], rot: [0, 0, -15], color: '#3a30b0' }],
-      },
-      earL: {
-        pivot: [66, 58, -4],
-        parts: [{ shape: 'cone', at: [62, 50, -4], size: [12, 37, 8], rot: [0, 0, -34], color: '#5f68e6' }],
-      },
-      earR: {
-        pivot: [134, 58, -4],
-        parts: [{ shape: 'cone', at: [138, 50, -4], size: [12, 37, 8], rot: [0, 0, 34], color: '#5f68e6' }],
-      },
-    },
-    face: {
-      layer: 'torso',
-      center: [100, 118, 0],
-      eyes: { z: 34, iris: '#8a4e14' },
-      brows: { y: 58, z: 12 },
-      mouth: { x: 100, y: 104, z: 41, color: '#f19100' },
-    },
-    shadow: 50,
-  },
-  render({ emotion, intensity }) {
-    const e = eyes(80, 120, 84, 15, 'bmIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
-    const b = brows(80, 120, 58, emotion.brow, '#4a4bb0')
-    const talon = (x: number): string =>
-      `<path d="M${x} 176 l-7 10 M${x} 176 v12 M${x} 176 l7 10" stroke="#e08a00" stroke-width="4" stroke-linecap="round"/>`
-    return {
-      grads: `
-      <radialGradient id="bmB" cx="42%" cy="24%" r="84%"><stop offset="0" stop-color="#9aa4fb"/><stop offset=".55" stop-color="#5f68e6"/><stop offset="1" stop-color="#3a30b0"/></radialGradient>
-      <linearGradient id="bmBe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8ecff"/><stop offset="1" stop-color="#c3ccf8"/></linearGradient>
-      <radialGradient id="bmD" cx="42%" cy="30%" r="74%"><stop offset="0" stop-color="#fbfcff"/><stop offset="1" stop-color="#d4ddff"/></radialGradient>
-      <radialGradient id="bmIris" cx="38%" cy="28%" r="74%"><stop offset="0" stop-color="#c9822e"/><stop offset=".5" stop-color="#8a4e14"/><stop offset="1" stop-color="#2a1a0a"/></radialGradient>
-      <linearGradient id="bmBk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd15a"/><stop offset="1" stop-color="#f19100"/></linearGradient>
-      <radialGradient id="bmCo" cx="50%" cy="32%" r="66%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#241a80" stop-opacity=".2"/></radialGradient>`,
-      art: '',
-      layers: {
-        shadow: {
-          art: `<ellipse cx="100" cy="186" rx="50" ry="8" fill="#000" opacity=".11"/>`,
-        },
-        // The pivot now comes from `origin` rather than the hardcoded 50px/150px
-        // in RIG_CSS's `.wingL`/`.wingR` rules, so it is finally per-character.
-        farArm: {
-          origin: [56, 108],
-          art: `<path d="M50 104 q-12 30 8 52 q-16 -8 -20 -30 q-2 -16 12 -22z" fill="#3a30b0"/>`,
-        },
-        farLeg: { origin: [84, 176], art: talon(84) },
-        // No head layer: an owl is one barrel from talons to tufts, with no neck
-        // to pivot about, so the face is drawn straight onto the torso and rides
-        // it. See the authoring rule in CharacterSpec — a head layer with an
-        // invented pivot would turn every character's `headDrop` into a
-        // different gesture.
-        torso: {
-          origin: [100, 172],
-          art:
-            `<ellipse cx="100" cy="118" rx="50" ry="58" fill="url(#bmB)"/>` +
-            `<ellipse cx="100" cy="130" rx="31" ry="40" fill="url(#bmBe)"/>` +
-            `<ellipse cx="100" cy="118" rx="50" ry="58" fill="url(#bmCo)"/>` +
-            // The facial discs are feathering, not eyelids: they stay put while
-            // the eye widens inside them. Wrapping them in `.eyeG` would scale
-            // them too — the hook is generic enough to do that, and it is the
-            // wrong call here.
-            `<circle cx="80" cy="84" r="26" fill="url(#bmD)"/><circle cx="120" cy="84" r="26" fill="url(#bmD)"/>` +
-            `<circle cx="80" cy="84" r="26" fill="none" stroke="#b9c4f5" stroke-width="1.5"/>` +
-            `<circle cx="120" cy="84" r="26" fill="none" stroke="#b9c4f5" stroke-width="1.5"/>` +
-            e + b +
-            `<g id="mouthG"></g>`,
-        },
-        nearLeg: { origin: [116, 176], art: talon(116) },
-        nearArm: {
-          origin: [144, 108],
-          art: `<path d="M150 104 q12 30 -8 52 q16 -8 20 -30 q2 -16 -12 -22z" fill="#3a30b0"/>`,
-        },
-        earL: { origin: [66, 58], art: `<path d="M58 66 L48 30 L80 56 Z" fill="url(#bmB)"/>` },
-        earR: { origin: [134, 58], art: `<path d="M142 66 L152 30 L120 56 Z" fill="url(#bmB)"/>` },
-      },
-      mouth: { cx: 100, cy: 104, color: '#f19100', beak: true },
-    }
-  },
-}
-
-/**
- * Khersi — the last character onto the articulated rig, and the first whose seam
- * is genuinely *visible*:
- *
- * - **A seam you can see.** The head is `khHh` and the body is `khB` — two
- *   different gradients, unlike Tondpa and Pashmak where head and body share one
- *   fill and only the silhouette carries the join. The crossing is at y≈120.65
- *   (±25.5 wide, a 15-unit-deep lens), so an ordering error or an over-wide
- *   `headDrop` would show as a visible tonal edge in the wrong place rather
- *   than as nothing at all. That makes Khersi the roster's canary for the head
- *   layer: it is the one character where the eye is a real check.
- * - **Ear pivots measured off two-circle geometry.** Each ear disc is centred
- *   *outside* the head (49.52 from the head centre, r 43), so there is no
- *   "attach at the ear's base" point to read off. The pivot is the midpoint of
- *   the head/ear intersection chord — [72.43, 56.81] and [127.57, 56.81] — which
- *   is measured, not chosen, and is where the ear visually emerges from the
- *   skull.
- * - **Feet, not legs; and no arms at all.** The pads at (78,178) and (122,178)
- *   are the same case as Tondpa's: flat ovals in the body's own `khB`, no drawn
- *   leg, no hip to measure. There is no arm art anywhere. So neither gait is
- *   drivable and neither is declared.
- */
-export const khersi: CharacterSpec = {
-  slug: 'khersi', name: 'Khersi', role: 'Math',
-  eyes: { x: [84, 116], y: 80, r: 10.5 }, lidColor: '#c79f63', browColor: '#6a4526',
-  // No legs beyond the pads and no arms of any kind, so `canDrive` is false for
-  // both gaits before the declaration is even consulted. Declared empty anyway,
-  // so the decision is on the page rather than implied by an omission.
-  gaits: [],
-  // The character whose role *is* the emotions, so the silhouette does more work
-  // here than anywhere else: the widest spine travel on the roster, because a
-  // soft round bear can genuinely slump, paired with the *narrowest* ear travel
-  // of any eared character — small round ears set flat against the skull cannot
-  // swing like Tondpa's without leaving the head.
-  posture: {
-    sad: { spine: 10, sink: 5, ears: 22, headDrop: 4 },
-    sleepy: { spine: 5, sink: 7, ears: 14, headTilt: 13, headDrop: 3 },
-    excited: { spine: -5, sink: -3, ears: -16, headDrop: -3 },
-    surprised: { spine: -8, sink: -3, ears: -20, headDrop: -4 },
-    thinking: { spine: 3, headTilt: 14, ears: 6 },
-    love: { spine: -1, headTilt: 10, ears: -8 },
-  },
-  // Read off the layers below. The head is a 43-radius ball at (100, 86): the
-  // eyes at (±16, −6) sit at z≈35 and the brows 16 higher at z≈29; the mouth
-  // is on the muzzle's front, z≈36. The round ears sit at the head's rim.
-  body3d: {
-    layers: {
-      torso: {
-        pivot: [100, 176, 0],
-        parts: [
-          { shape: 'sphere', at: [100, 150, 0], size: [44, 36, 34], color: '#b08863' },
-          { shape: 'sphere', at: [100, 158, 18], size: [25, 22, 14], color: '#dcc7a0' },
-          { shape: 'sphere', at: [78, 178, 10], size: [13, 8, 12], color: '#b08863' },
-          { shape: 'sphere', at: [122, 178, 10], size: [13, 8, 12], color: '#b08863' },
-        ],
-      },
-      earL: {
-        pivot: [72, 57, -6],
-        parts: [
-          { shape: 'sphere', at: [66, 50, -6], size: [18, 18, 8], color: '#a6741c' },
-          { shape: 'sphere', at: [66, 50, -1], size: [10, 10, 3], color: '#d9ac74', noOutline: true },
-        ],
-      },
-      earR: {
-        pivot: [128, 57, -6],
-        parts: [
-          { shape: 'sphere', at: [134, 50, -6], size: [18, 18, 8], color: '#a6741c' },
-          { shape: 'sphere', at: [134, 50, -1], size: [10, 10, 3], color: '#d9ac74', noOutline: true },
-        ],
-      },
-      head: {
-        pivot: [100, 121, 0],
-        parts: [
-          { shape: 'sphere', at: [100, 86, 0], size: [43, 43, 38], color: '#c79f63' },
-          { shape: 'sphere', at: [100, 104, 26], size: [25, 18, 14], color: '#efe0c4' },
-          { shape: 'sphere', at: [100, 98, 38], size: [7.5, 5.4, 4], color: '#3b2314' },
-          { shape: 'sphere', at: [74, 98, 31], size: [7, 4.6, 1.2], rot: [0, -36, 0], color: '#f0a0a0', flat: true, opacity: 0.6, noOutline: true },
-          { shape: 'sphere', at: [126, 98, 31], size: [7, 4.6, 1.2], rot: [0, 36, 0], color: '#f0a0a0', flat: true, opacity: 0.6, noOutline: true },
-        ],
-      },
-    },
-    face: {
-      layer: 'head',
-      center: [100, 86, 0],
-      eyes: { z: 35, iris: '#4a2e18' },
-      brows: { y: 64, z: 29 },
-      mouth: { x: 100, y: 116, z: 36, color: '#5a3a1e' },
-    },
-    shadow: 50,
-  },
-  render({ emotion, intensity }) {
-    const e = eyes(84, 116, 80, 10.5, 'khIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
-    const b = brows(84, 116, 64, emotion.brow, '#6a4526')
-    return {
-      grads: `
-      <radialGradient id="khHh" cx="40%" cy="26%" r="80%"><stop offset="0" stop-color="#e6cea2"/><stop offset=".55" stop-color="#c79f63"/><stop offset="1" stop-color="#a07c46"/></radialGradient>
-      <radialGradient id="khB" cx="42%" cy="28%" r="82%"><stop offset="0" stop-color="#c99f6f"/><stop offset=".6" stop-color="#b08863"/><stop offset="1" stop-color="#8a6644"/></radialGradient>
-      <radialGradient id="khM" cx="42%" cy="28%" r="78%"><stop offset="0" stop-color="#f7ead2"/><stop offset="1" stop-color="#e6d0af"/></radialGradient>
-      <radialGradient id="khEar" cx="50%" cy="28%" r="82%"><stop offset="0" stop-color="#b98322"/><stop offset="1" stop-color="#8a5f14"/></radialGradient>
-      <radialGradient id="khIris" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#7a4e2c"/><stop offset=".6" stop-color="#4a2e18"/><stop offset="1" stop-color="#241207"/></radialGradient>
-      <radialGradient id="khCo" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5a3a1e" stop-opacity=".18"/></radialGradient>`,
-      art: '',
-      layers: {
-        shadow: { art: `<ellipse cx="100" cy="188" rx="50" ry="8" fill="#000" opacity=".11"/>` },
-        torso: {
-          origin: [100, 176],
-          art:
-            `<ellipse cx="100" cy="150" rx="44" ry="36" fill="url(#khB)"/>` +
-            `<ellipse cx="100" cy="158" rx="25" ry="22" fill="#dcc7a0"/>` +
-            `<ellipse cx="100" cy="150" rx="44" ry="36" fill="url(#khCo)"/>` +
-            `<ellipse cx="78" cy="178" rx="13" ry="8" fill="url(#khB)"/>` +
-            `<ellipse cx="122" cy="178" rx="13" ry="8" fill="url(#khB)"/>`,
-        },
-        // Pivot at the head/ear chord midpoint (see the note above). The ears
-        // now paint after the body art instead of before it, because the rig
-        // nests them under the head — harmless here, since they end at y≈68 and
-        // the body starts at y≈114, so the two never overlap.
-        earL: {
-          origin: [72, 57],
-          art:
-            `<circle cx="66" cy="50" r="18" fill="url(#khEar)"/>` +
-            `<circle cx="66" cy="50" r="10" fill="#d9ac74"/>`,
-        },
-        earR: {
-          origin: [128, 57],
-          art:
-            `<circle cx="134" cy="50" r="18" fill="url(#khEar)"/>` +
-            `<circle cx="134" cy="50" r="10" fill="#d9ac74"/>`,
-        },
-        head: {
-          origin: [100, 121],
-          art:
-            `<circle cx="100" cy="86" r="43" fill="url(#khHh)"/>` +
-            `<circle cx="100" cy="86" r="43" fill="url(#khCo)"/>` +
-            `<ellipse cx="100" cy="104" rx="25" ry="18" fill="url(#khM)"/>` +
-            e + b +
-            `<ellipse cx="74" cy="98" rx="7" ry="4.6" fill="#f0a0a0" opacity=".6"/>` +
-            `<ellipse cx="126" cy="98" rx="7" ry="4.6" fill="#f0a0a0" opacity=".6"/>` +
-            `<ellipse cx="100" cy="98" rx="7.5" ry="5.4" fill="#3b2314"/>` +
-            `<ellipse cx="97.4" cy="96" rx="1.9" ry="1.4" fill="#fff" opacity=".5"/>` +
-            `<path d="M100 104 v6" stroke="#6a4526" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>` +
-            `<g id="mouthG"></g>`,
-        },
-      },
-      mouth: { cx: 100, cy: 116, color: '#5a3a1e' },
+      mouth: { cx: 100, cy: 50, color: '#0f5a29' },
     }
   },
 }
@@ -1671,8 +1318,12 @@ export const robo: CharacterSpec = {
  */
 /** The built-in roster, keyed by slug. */
 export const CHARACTERS: Record<string, CharacterSpec> = {
-  roozi, ava, pashmak, laki, tondpa, boomi, khersi, simorgh, charkhi, robo,
+  roozi, ava, pashmak, laki, tondpa, boomi, khersi, simorgh, charkhi, robo, kian, nova,
+  dino, [PENGUIN.slug]: penguin, [ELEPHANT.slug]: elephant,
 }
+
+export { dino, penguin, elephant, pashmak, khersi, boomi, tondpa }
+export { DINO_FIRE_ANCHOR } from './dino.js'
 
 /** `CHARACTERS`' own keys, so the roster list can never drift from the registry it lists. */
 export const CHARACTER_SLUGS = /* @__PURE__ */ Object.keys(CHARACTERS)

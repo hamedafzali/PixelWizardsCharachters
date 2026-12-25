@@ -863,6 +863,31 @@ What is different in 3D:
 Reduced motion behaves as it does in SVG. Everything lands at once, and there is
 no breathing, mood motion, gesture or blink.
 
+### Turning sideways and walking across
+
+```ts
+import { CHARACTERS } from 'pixel-wizards-charachters'
+import { ThreeActor, walkGroundSpeed } from 'pixel-wizards-charachters/three'
+
+const actor = new ThreeActor(CHARACTERS.roozi!, { size: 300 })
+  .mount(document.getElementById('actor')!)
+actor.turnTo('right')                 // 'left' | 'right' | 'front', as seen on screen
+actor.apply({ locomotion: 'walk' })
+const pixelsPerSecond = walkGroundSpeed(300, 1)   // (actor size, frame speed)
+```
+
+`turnTo` eases the body 45 degrees round in 0.4 s, or at once under reduced
+motion or while paused, and it stays there until the next call. `heading` says
+where it points. `yaw`, gaze, gestures and speech carry on from the turned
+pose. It is not `ActorFrame.facing`, which mirrors the picture and leaves it
+front on. There is no side drawing, so on `ActorRig` (and the SVG fallback)
+`turnTo` changes nothing on screen.
+
+Moving the actor across the page is your app's job. For a character with a
+weighted walk (today Roozi), move it `walkGroundSpeed(size, speed)` CSS pixels
+a second and its planted foot stays put. The walk takes about a quarter of a
+second to reach full stride.
+
 To see both renderers side by side, driven by one frame:
 
 ```bash

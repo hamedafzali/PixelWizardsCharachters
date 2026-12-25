@@ -8,7 +8,7 @@
  */
 
 import * as THREE from 'three'
-import type { ActorFrame, CharacterSpec, EmotionSpec, EyeStyle } from '../types.js'
+import type { MouthName, ActorFrame, CharacterSpec, EmotionSpec, EyeStyle } from '../types.js'
 import { faceMark } from '../draw.js'
 import { drawMouth, mouthSize } from '../render.js'
 import { VISEMES } from '../visemes.js'
@@ -29,6 +29,8 @@ interface Shape {
   opacity: number
   /** stroke width; 0 fills */
   width: number
+  /** thins the stroke toward its ends */
+  taper?: boolean
 }
 
 /** The subset of path data the face art uses: M L Q C Z, and relative q t. */
@@ -100,10 +102,14 @@ function fill(points: P[]): P[] {
 }
 
 /** Triangles for a round-capped, round-joined stroke. */
-function stroke(points: P[], width: number): P[] {
+function stroke(points: P[], width: number, taper = false): P[] {
   const out: P[] = []
-  const r = width / 2
+  const half = width / 2
+  // Tapered: full in the middle, thinning to the ends, by distance along the line.
+  const along = points.map((_, i) => points.slice(1, i + 1).reduce((sum, p, j) => sum + Math.hypot(p[0] - points[j]![0], p[1] - points[j]![1]), 0))
+  const radius = (i: number): number => (taper ? half * (0.4 + 0.6 * Math.sin((Math.PI * along[i]!) / (along[along.length - 1]! || 1))) : half)
   points.forEach((p, i) => {
+    const r = radius(i)
     for (let k = 0; k < 10; k++) {
       const a = (k / 10) * Math.PI * 2
       const b = ((k + 1) / 10) * Math.PI * 2
@@ -113,9 +119,10 @@ function stroke(points: P[], width: number): P[] {
     if (!q) return
     const len = Math.hypot(q[0] - p[0], q[1] - p[1])
     if (len < 1e-6) return
-    const x = (-(q[1] - p[1]) / len) * r
-    const y = ((q[0] - p[0]) / len) * r
-    const [a, b, c, d]: P[] = [[p[0] + x, p[1] + y], [p[0] - x, p[1] - y], [q[0] - x, q[1] - y], [q[0] + x, q[1] + y]]
+    const x = -(q[1] - p[1]) / len
+    const y = (q[0] - p[0]) / len
+    const s = radius(i + 1)
+    const [a, b, c, d]: P[] = [[p[0] + x * r, p[1] + y * r], [p[0] - x * r, p[1] - y * r], [q[0] - x * s, q[1] - y * s], [q[0] + x * s, q[1] + y * s]]
     out.push(a!, b!, c!, a!, c!, d!)
   })
   return out
@@ -147,17 +154,20 @@ class Decal {
     parent.add(this.group)
   }
 
+  /** draw in the blended pass, after a soft shadow that would otherwise lie over it */
+  over = false
+
   set(key: string, shapes: () => Shape[], place: Place, onTop = false): void {
     if (key === this.key) return
     this.key = key
     this.clear()
     if (!key) return
     shapes().forEach((s, order) => {
-      const tris = subdivide(s.width ? stroke(s.points, s.width) : fill(s.points))
+      const tris = subdivide(s.width ? stroke(s.points, s.width, s.taper) : fill(s.points))
       const geo = new THREE.BufferGeometry()
       geo.setAttribute('position', new THREE.Float32BufferAttribute(tris.flatMap((p) => place(p[0], p[1], order)), 3))
       const mat = new THREE.MeshBasicMaterial({
-        color: s.color, side: THREE.DoubleSide, transparent: s.opacity < 1 || onTop, opacity: s.opacity,
+        color: s.color, side: THREE.DoubleSide, transparent: s.opacity < 1 || onTop || this.over, opacity: s.opacity,
         depthTest: !onTop, depthWrite: !onTop && s.opacity >= 1,
       })
       const mesh = new THREE.Mesh(geo, mat)
@@ -182,11 +192,22 @@ class Decal {
   }
 }
 
+/** Where a point of the mouth goes on a sculpted head: art (x, y), and a depth it may not sink behind. */
+export interface MouthMap {
+  map(x: number, y: number, mouth: MouthName): [number, number, number]
+  /** the lowest art y the mouth now reaches, or null when there is none to open for */
+  open(lowest: number | null): void
+}
+
 export class Expression3D {
   /** art-space depth of the head's surface at (x, y); set when the model is skinned */
   private surface: ((x: number, y: number) => number) | null = null
   /** applied to every new mesh: the skin's depth bias */
   dress: ((mesh: THREE.Mesh) => void) | null = null
+  /** depth of a sculpted eye's surface, in the eye's own frame */
+  private eyeZ: ((i: number, x: number, y: number) => number) | null = null
+  /** moves a point of the mouth in art space before it is laid on the head */
+  private mouthMap: MouthMap | null = null
   private mouth: Decal
   private mark: Decal
   private eyes: Decal[]
@@ -206,7 +227,14 @@ export class Expression3D {
   }
 
   /** Follow the skinned head instead of the plane the mouth sits on. */
-  drape(surface: (x: number, y: number) => number, dress: (mesh: THREE.Mesh) => void): void {
+  drape(
+    surface: (x: number, y: number) => number,
+    dress: (mesh: THREE.Mesh) => void,
+    eyeZ: ((i: number, x: number, y: number) => number) | null = null,
+    mouthMap: MouthMap | null = null,
+  ): void {
+    this.mouthMap = mouthMap
+    this.eyeZ = eyeZ
     this.surface = surface
     this.dress = dress
     for (const d of [this.mouth, this.mark, ...this.eyes]) d.reset()
@@ -240,17 +268,36 @@ export class Expression3D {
     const m = this.built.face!.mouth
     // The model's own mouth is only for a neutral face at rest. Talking, it
     // would be a round hole where the SVG rig draws a smiling mouth.
-    const own = e.mouth !== 'soft' || speaking || (posed && (frame.mouthOpen > 0 || frame.viseme !== 'rest'))
+    const own = this.spec.mouths === 'full' || e.mouth !== 'soft' || speaking || (posed && (frame.mouthOpen > 0 || (VISEMES[frame.viseme].as ?? frame.viseme) !== 'rest'))
     if (m.beak) m.beak.upper.visible = m.beak.lower.visible = !own
-    if (!own) return this.mouth.set('', () => [], () => [0, 0, 0])
+    if (!own) {
+      this.mouthMap?.open(null)
+      return this.mouth.set('', () => [], () => [0, 0, 0])
+    }
     m.open.visible = m.smile.visible = m.press.visible = false
     if (m.beak) m.beak.tongue.visible = false
     const art = this.art
     const size = mouthSize(this.spec)
-    const svg = drawMouth(art, VISEMES[frame.viseme], frame.mouthOpen, { mouth: e.mouth, intensity: k, speaking, size })
+    const svg = drawMouth(art, VISEMES[frame.viseme], frame.mouthOpen, { mouth: e.mouth, intensity: k, speaking, size, full: this.spec.mouths === 'full', lip: this.spec.lipColor })
     // A beak stands out of the face: a dome, highest in the middle.
     const bulge = (x: number): number => (art.beak ? 9 * Math.max(0, 1 - ((x - art.cx) / (15 * size)) ** 2) : 0)
-    this.mouth.set(svg, () => shapesOf(svg), (x, y, order) => this.onHead(x, y, 1 + bulge(x) + order * 0.2))
+    this.mouth.set(svg, () => {
+      const shapes = shapesOf(svg)
+      // filled shapes are an opening; a lone stroke is a closed mouth
+      const ys = shapes.filter((s) => !s.width).flatMap((s) => s.points.map((p) => this.mouthMap?.map(p[0], p[1], e.mouth)[1] ?? p[1]))
+      this.mouthMap?.open(ys.length ? Math.max(...ys) : null)
+      // A sculpted muzzle stands nearer the camera than the drawing's, so a shut
+      // mouth is drawn finer there, or it reads as a moustache.
+      return this.mouthMap && !ys.length ? shapes.map((s) => ({ ...s, width: s.width * 0.72, taper: true })) : shapes
+    }, (x, y, order) => {
+      if (!this.mouthMap) return this.onHead(x, y, 1 + bulge(x) + order * 0.2)
+      const [px, py, floor] = this.mouthMap.map(x, y, e.mouth)
+      const lift = 1 + order * 0.4
+      const p = this.onHead(px, py, lift)
+      const pivot = this.spec.body3d!.layers[this.spec.body3d!.face.layer]!.pivot
+      p[2] = Math.max(p[2], floor + lift - pivot[2])
+      return p
+    })
   }
 
   private updateEyes(style: EyeStyle, squint: number, blinking: boolean): void {
@@ -282,14 +329,18 @@ export class Expression3D {
       const iris = look === 'wide' ? 0.6 / 0.82 : look === 'star' ? 0.98 / 0.82 : 1
       eye.iris.scale.set(iris, iris, 1)
       const drawn = replaced || look === 'star' || look === 'heavy' || look === 'sad' || look === 'low' || look === 'side'
+      // A sculpted eye has a soft shadow in the blended pass; the lid goes over it.
+      fx.over = !!this.eyeZ
       // Eye space: origin at the eye's centre, y down as in the art.
       fx.set(
         lidded ? 'blink' : drawn ? look : '',
         () => lidded
           ? [...shapesOf(`<ellipse cx="0" cy="0" rx="${r * 1.3}" ry="${r * 1.5}" fill="${this.spec.lidColor}"/>`),
             ...eyeShapes('content', i, r, Math.abs(x2 - x1), this.spec.lidColor)]
-          : eyeShapes(look, i, r, Math.abs(x2 - x1), this.spec.lidColor),
-        (x, y, order) => [x, -y, r * (replaced ? 0.45 : look === 'star' ? 0.66 : 0.58) + order * 0.15],
+          : eyeShapes(look, i, r, Math.abs(x2 - x1), this.spec.lidColor, this.spec.lid),
+        (x, y, order) => [x, -y, this.eyeZ
+          ? this.eyeZ(i, x, -y) + 0.5 + order * 0.15
+          : r * (replaced ? 0.45 : look === 'star' ? 0.66 : 0.58) + order * 0.15],
       )
     })
   }
@@ -313,7 +364,7 @@ export class Expression3D {
 }
 
 /** The closed, heart and lidded eyes of `eyes()`, about the eye's own centre. */
-function eyeShapes(look: EyeStyle, i: number, r: number, gap: number, lidColor: string): Shape[] {
+function eyeShapes(look: EyeStyle, i: number, r: number, gap: number, lidColor: string, soft?: CharacterSpec['lid']): Shape[] {
   if (look === 'joy' || look === 'content') {
     const d = look === 'joy' ? -1 : 1
     return shapesOf(`<path d="M${-r * 1.05} ${-d * r * 0.25} Q 0 ${d * r * 1.25} ${r * 1.05} ${-d * r * 0.25}" stroke="${INK}" stroke-width="${r * 0.36}"/>`)
@@ -328,7 +379,7 @@ function eyeShapes(look: EyeStyle, i: number, r: number, gap: number, lidColor: 
     return shapesOf(`<path d="M${r * 0.3} ${-r * 0.02} L${r * 0.42} ${r * 0.28} L${r * 0.72} ${r * 0.4} L${r * 0.42} ${r * 0.52} L${r * 0.3} ${r * 0.82} L${r * 0.18} ${r * 0.52} L${-r * 0.12} ${r * 0.4} L${r * 0.18} ${r * 0.28} Z" fill="#ffffff"/>`)
   }
   const [down, slant] = look === 'heavy' ? [0.56, 0] : look === 'sad' ? [0.3, 0.22] : look === 'low' ? [0.24, 0.06] : [0.2, -0.06]
-  const edge = -r * 1.28 + down! * r * 2.56
+  const edge = -r * 1.28 + down! * (soft?.cover ?? 1) * r * 2.56
   const tilt = slant! * r * 2.2 * (i === 0 ? 1 : -1)
   // The 2D lid is a curve clipped to the eye; here the clip is done by hand.
   const lid: P[] = []
@@ -350,6 +401,6 @@ function eyeShapes(look: EyeStyle, i: number, r: number, gap: number, lidColor: 
   }
   return [
     { points: lid, color: lidColor, opacity: 1, width: 0 },
-    { points: line, color: INK, opacity: 1, width: r * 0.24 },
+    { points: line, color: INK, opacity: 1, width: r * (soft?.line ?? 0.24) },
   ]
 }

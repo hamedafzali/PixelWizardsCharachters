@@ -41,7 +41,7 @@ export function armRig(spec, layer) {
     }
     const front = new THREE.Vector3(0, 0, 1);
     const chest = Math.max(0, ...[layers.torso, layers.torsoFront].flatMap((l) => l?.parts ?? []).map((p) => p.at[2] + support(p, front)));
-    return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined };
+    return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, reach: layer === 'nearArm' ? spec.armReach : undefined };
 }
 const alongX = (rig) => Math.abs(rig.rho) > 45;
 function stretched(rig, q) {
@@ -56,13 +56,34 @@ function scaleFor(rig, len) {
     return Math.sqrt(Math.max(0, len * len - keep) / grow);
 }
 const withStretch = (rig, pose, q) => q === 1 ? pose : alongX(rig) ? { ...pose, sx: q } : { ...pose, sy: q };
-export function armPose(rig, key, crossing = false) {
+export function boundArm(rig, pose) {
+    const { reach } = rig;
+    if (reach === undefined)
+        return pose;
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const out = { ...pose };
+    if (out.rot !== undefined)
+        out.rot = Math.max(-reach, out.rot);
+    if (out.rotX !== undefined)
+        out.rotX = clamp(out.rotX, -reach, reach);
+    if (out.rotY !== undefined)
+        out.rotY = clamp(out.rotY, -reach, reach);
+    if (out.sx !== undefined)
+        out.sx = Math.min(out.sx, 1.05);
+    if (out.sy !== undefined)
+        out.sy = Math.min(out.sy, 1.05);
+    return out;
+}
+export function armPose(rig, key) {
+    return aim(rig, key);
+}
+function aim(rig, key, crossing = false) {
     if (key === 'rest')
         return {};
     if (key.stubby && rig.length < 0.5 * rig.chest)
-        return armPose(rig, key.stubby);
+        return aim(rig, key.stubby);
     if (key.broad && rig.broad)
-        return armPose(rig, key.broad, true);
+        return aim(rig, key.broad, true);
     const { side } = rig;
     const longest = rig.broad ? 1.15 : 1.5;
     const lift = key.lift ?? 0;

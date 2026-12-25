@@ -98,7 +98,7 @@ function oneOf(values: readonly string[], name: unknown): boolean {
 /** One channel of one frame that named something the library does not have. */
 export interface FrameIssue {
   channel:
-    | 'emotion' | 'viseme' | 'gesture' | 'locomotion' | 'facing' | 'character'
+    | 'emotion' | 'viseme' | 'gesture' | 'locomotion' | 'facing' | 'character' | 'heading'
     | 'intensity' | 'mouthOpen' | 'browRaise' | 'speed' | 'yaw' | 'gaze'
     /** from a `Performer` */
     | 'state' | 'reaction' | 'size'

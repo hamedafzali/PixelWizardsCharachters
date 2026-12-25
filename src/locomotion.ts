@@ -34,6 +34,11 @@ export interface PhaseKey {
   pose: Pose
 }
 
+/** Layers a gait may trail behind the stride. They never block a gesture. */
+export type FollowTarget = 'head' | 'earL' | 'earR' | 'tail'
+
+export const FOLLOW_TARGETS: readonly FollowTarget[] = ['head', 'earL', 'earR', 'tail']
+
 /** One gait's phase tables: which layers it needs, and the keyed pose per layer it drives. */
 export interface Gait {
   /** cycles per second at `speed: 1` */
@@ -45,6 +50,12 @@ export interface Gait {
    */
   requires: readonly LocoTarget[]
   tracks: Partial<Record<LocoTarget, readonly PhaseKey[]>>
+  /** follow-through on layers the gait does not own */
+  follow?: Partial<Record<FollowTarget, readonly PhaseKey[]>>
+  /** seconds to ease into the cycle and, after it, back to rest; 0 or absent switches at once */
+  blend?: number
+  /** keys close enough to need no easing between them; easing would pulse the speed at each one */
+  linear?: boolean
 }
 
 const IDENTITY: Pose = { x: 0, y: 0, rot: 0, sx: 1, sy: 1 }
@@ -242,6 +253,106 @@ export const GAITS: Record<GaitName, Gait> = {
   },
 }
 
+const TAU = Math.PI * 2
+const dense = (f: (p: number) => Pose): PhaseKey[] =>
+  Array.from({ length: 32 }, (_, i) => ({ at: i / 32, pose: f(i / 32) }))
+
+// The weighted walk, seen from the front. The near foot is down for the first
+// half of the cycle and the far foot for the second.
+const sway = (p: number): Pose => ({
+  x: 3.6 * Math.sin(TAU * p),
+  y: -0.2 + 2.4 * Math.cos(2 * TAU * (p - 0.09)),
+  rot: 1.6 * Math.sin(TAU * p),
+})
+const twist = (p: number): number => -2.4 * Math.sin(TAU * p)
+
+/** How far in front of and behind the hip a foot comes down, in 3D. */
+export const WALK_REACH = 13
+
+/** `side` is +1 for the near leg; its hip is 18 units from the middle. */
+const leg = (side: 1 | -1) => (p: number): Pose => {
+  const q = wrapPhase(side === 1 ? p : p + 0.5)
+  const u = Math.max(0, q - 0.5) * 2
+  const lift = Math.sin(Math.PI * u)
+  const body = sway(p)
+  const lean = (body.rot ?? 0) + twist(p)
+  return {
+    // Whatever the body does, a planted foot takes back out.
+    x: -(body.x ?? 0),
+    y: -10 * lift - (body.y ?? 0) - side * 18 * Math.sin((lean * Math.PI) / 180),
+    rot: side * 5 * lift - lean,
+    // 3D only: the planted foot travels back at one speed, the free one returns.
+    z: WALK_REACH * (q < 0.5 ? 1 - 4 * q : -1 + 2 * u * u * (3 - 2 * u)),
+    rotX: 14 * Math.sin(2 * Math.PI * u),
+  }
+}
+
+/** An arm comes forward, up and in, with the opposite leg. */
+const arm = (side: 1 | -1) => (p: number): Pose => {
+  const f = -side * Math.cos(TAU * p)
+  const fore = Math.max(0, f)
+  return { y: -2.5 * fore, rot: side * (3 + 11 * f), sy: 1 - 0.07 * fore, rotX: -26 * f }
+}
+
+/**
+ * `walk` for a character with `walkStyle: 'weighted'`: feet that lift and stay
+ * put when planted, weight over the standing foot, shoulders turning against
+ * the hips, and a head, ears and tail that arrive late.
+ */
+export const WEIGHTED_WALK: Gait = {
+  rate: 1.35,
+  blend: 0.24,
+  linear: true,
+  requires: ['farLeg', 'nearLeg'],
+  tracks: {
+    root: dense(sway),
+    torso: dense((p) => ({ rot: twist(p) })),
+    nearLeg: dense(leg(1)),
+    farLeg: dense(leg(-1)),
+    nearArm: dense(arm(1)),
+    farArm: dense(arm(-1)),
+  },
+  follow: {
+    head: dense((p) => ({ y: 1.2 * Math.cos(2 * TAU * (p - 0.18)), rot: 1.8 * Math.sin(TAU * p - 0.6) })),
+    earL: dense((p) => ({ rot: -4 * Math.cos(2 * TAU * (p - 0.23)) })),
+    earR: dense((p) => ({ rot: 4 * Math.cos(2 * TAU * (p - 0.23)) })),
+    tail: dense((p) => ({ rot: 9 * Math.sin(TAU * p - 1.3) })),
+  },
+}
+
+/** The slowest a gait is played, whatever `ActorFrame.speed` asks for. */
+const MIN_SPEED = 0.3
+
+/**
+ * How fast a weighted walk covers ground at `speed: 1`, in actor sizes per
+ * second: a planted foot travels back `2 × WALK_REACH` of the 200 art units in
+ * each half cycle.
+ */
+export const WALK_GROUND_SPEED = (4 * WALK_REACH * WEIGHTED_WALK.rate) / 200
+
+/**
+ * How many CSS pixels a second to move an actor of `size` pixels, walking at
+ * `ActorFrame.speed`, so that its planted foot stays put on your ground. For
+ * characters with `walkStyle: 'weighted'`; other walks plant no foot.
+ */
+export function walkGroundSpeed(size: number, speed = 1): number {
+  return WALK_GROUND_SPEED * size * Math.max(MIN_SPEED, speed)
+}
+
+/** `pose` at a fraction `k` of itself. */
+function scalePose(pose: Pose, k: number): Pose {
+  if (k >= 1) return pose
+  return {
+    x: (pose.x ?? 0) * k,
+    y: (pose.y ?? 0) * k,
+    rot: (pose.rot ?? 0) * k,
+    sx: 1 + ((pose.sx ?? 1) - 1) * k,
+    sy: 1 + ((pose.sy ?? 1) - 1) * k,
+    z: (pose.z ?? 0) * k,
+    rotX: (pose.rotX ?? 0) * k,
+  }
+}
+
 /** Smoothstep — the ease-in-out the old `@keyframes` had, kept so gaits read the same. */
 const smooth = (t: number): number => t * t * (3 - 2 * t)
 
@@ -255,7 +366,7 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
  * key 0, so a two-key table at 0 and 0.5 is a smooth triangle, not a sawtooth
  * that snaps at 1.0.
  */
-export function samplePhase(keys: readonly PhaseKey[], phase: number): Pose {
+export function samplePhase(keys: readonly PhaseKey[], phase: number, linear = false): Pose {
   const first = keys[0]
   if (!first) return { ...IDENTITY }
   if (keys.length === 1) return { ...IDENTITY, ...first.pose }
@@ -271,15 +382,20 @@ export function samplePhase(keys: readonly PhaseKey[], phase: number): Pose {
   const a = keys[i] ?? first
   const b = keys[next] ?? first
   const span = (next === 0 ? b.at + 1 : b.at) - a.at
-  const t = span <= 0 ? 0 : smooth((p - a.at) / span)
+  const u = span <= 0 ? 0 : (p - a.at) / span
+  const t = linear ? u : smooth(u)
 
-  return {
+  const out: Pose = {
     x: lerp(a.pose.x ?? 0, b.pose.x ?? 0, t),
     y: lerp(a.pose.y ?? 0, b.pose.y ?? 0, t),
     rot: lerp(a.pose.rot ?? 0, b.pose.rot ?? 0, t),
     sx: lerp(a.pose.sx ?? 1, b.pose.sx ?? 1, t),
     sy: lerp(a.pose.sy ?? 1, b.pose.sy ?? 1, t),
   }
+  // 3D only, and left off where no key asks for them.
+  if (a.pose.z !== undefined || b.pose.z !== undefined) out.z = lerp(a.pose.z ?? 0, b.pose.z ?? 0, t)
+  if (a.pose.rotX !== undefined || b.pose.rotX !== undefined) out.rotX = lerp(a.pose.rotX ?? 0, b.pose.rotX ?? 0, t)
+  return out
 }
 
 /**
@@ -332,34 +448,57 @@ export function drivesGait(
  * Stateful on purpose: the phase must survive speed changes (a character
  * speeding up mid-stride keeps its footing rather than snapping to the top of
  * the cycle) but reset on a *gait* change, so a wingbeat always starts at the
- * top of the stroke.
+ * top of the stroke. A table with a `blend` also eases in and out.
  */
 export class LocomotionDriver {
   phase = 0
   gait: GaitName | null = null
+  private table: Gait | null = null
+  /** how much of the table's pose shows, 0..1 */
+  private amount = 1
 
   /**
    * Advance the cycle. `dt` is seconds; `gait` null means idle, which parks the
-   * phase at 0 so the next departure starts cleanly.
+   * phase at 0 so the next departure starts cleanly. `table` replaces the
+   * built-in one for `gait`.
    */
-  advance(dt: number, gait: GaitName | null, speed: number): void {
+  advance(dt: number, gait: GaitName | null, speed: number, table?: Gait): void {
+    const step = Number.isFinite(dt) && dt > 0 ? dt : 0
+    // Stopping: keep the cycle going while it fades, so a foot in the air lands.
+    const blend = this.table?.blend
+    if (gait === null && this.gait !== null && blend) {
+      this.amount -= step / blend
+      if (this.amount > 0) {
+        this.phase = wrapPhase(this.phase + step * this.table!.rate * Math.max(0, speed))
+        return
+      }
+    }
+    const next = gait === null ? null : table ?? GAITS[gait]
     if (gait !== this.gait) {
+      // Caught while fading out, the same gait carries on from where it is.
       this.gait = gait
+      this.table = next
       this.phase = 0
+      this.amount = next?.blend ? 0 : 1
       return
     }
     if (gait === null) return
-    if (!Number.isFinite(dt) || dt <= 0) return
-    const rate = GAITS[gait].rate * Math.max(0, speed)
-    this.phase = wrapPhase(this.phase + dt * rate)
+    this.table = next
+    if (next!.blend) this.amount = Math.min(1, this.amount + step / next!.blend)
+    this.phase = wrapPhase(this.phase + step * next!.rate * Math.max(0, speed))
+  }
+
+  /** Jump to `phase` at full strength, for a held review frame. */
+  pin(phase: number): void {
+    this.phase = phase
+    this.amount = 1
   }
 
   /** The pose this target should contribute right now — identity when idle. */
-  pose(target: LocoTarget): Pose {
-    if (this.gait === null) return { ...IDENTITY }
-    const keys = GAITS[this.gait].tracks[target]
-    if (!keys) return { ...IDENTITY }
-    return samplePhase(keys, this.phase)
+  pose(target: LocoTarget | FollowTarget): Pose {
+    const keys = this.table?.tracks[target as LocoTarget] ?? this.table?.follow?.[target as FollowTarget]
+    if (this.gait === null || !keys) return { ...IDENTITY }
+    return scalePose(samplePhase(keys, this.phase, this.table!.linear), this.amount)
   }
 }
 

@@ -1,4 +1,4 @@
-import { LOCOMOTIONS, type Gesture, type Locomotion } from './types.js'
+import { LOCOMOTIONS, type Gesture, type Locomotion, type CharacterSpec } from './types.js'
 import type { TimedAction } from './timing.js'
 import { GAITS, type GaitName, type LocoTarget } from './locomotion.js'
 
@@ -625,6 +625,7 @@ export function planGesture(
   drivenGait: GaitName | null,
   hasLayer: (layer: string) => boolean,
   optOut?: readonly Gesture[],
+  arms?: Pick<CharacterSpec, 'armReach' | 'gestureArms'>,
 ): GesturePlan {
   const def = GESTURES[g]
   if (!def.during.includes(locomotion)) return { mode: 'blocked', reason: 'semantic' }
@@ -645,5 +646,24 @@ export function planGesture(
     const reason = missing ? 'missing-layer' : busy ? 'gait-owns-layer' : 'character-opt-out'
     return { mode: 'fallback', parts: [def.fallback], reason }
   }
-  return { mode: 'parts', parts }
+  const own = arms?.gestureArms?.[g]
+  const reach = arms?.armReach
+  if (!own && reach === undefined) return { mode: 'parts', parts }
+  return {
+    mode: 'parts',
+    parts: parts.map((p) => {
+      const poses = own?.[p.layer as 'lyr-nearArm' | 'lyr-farArm']
+      if (poses) return { layer: p.layer, action: { ...p.action, poses: [...poses] } }
+      return reach === undefined ? p : bound(p, reach)
+    }),
+  }
+}
+
+/** The near arm's upward swing (negative rotation), scaled to fit within `reach` degrees. */
+function bound(part: GesturePart, reach: number): GesturePart {
+  if (part.layer !== 'lyr-nearArm') return part
+  const peak = Math.max(...part.action.poses.map((p) => -(p.rot ?? 0)))
+  if (peak <= reach) return part
+  const poses = part.action.poses.map((p) => ((p.rot ?? 0) < 0 ? { ...p, rot: (p.rot! * reach) / peak } : p))
+  return { layer: part.layer, action: { ...part.action, poses } }
 }

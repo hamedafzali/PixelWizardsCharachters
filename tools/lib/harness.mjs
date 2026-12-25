@@ -93,7 +93,7 @@ export function gesturePlanFor(slug, gesture, locomotion = 'idle') {
   const layers = spec.render({ emotion: { squint: 0, wide: 0, mouth: 'soft', brow: 'idle' }, intensity: 1 }).layers
   const hasLayer = (l) =>
     l === 'rig-body' || l === 'rig-root' || Boolean(layers?.[l.replace(/^lyr-/, '')])
-  return planGesture(gesture, locomotion, gait, hasLayer, spec.gestureFallback)
+  return planGesture(gesture, locomotion, gait, hasLayer, spec.gestureFallback, spec)
 }
 
 /**

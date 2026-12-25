@@ -1,4 +1,4 @@
-import { armPose, armRig } from './arms.js';
+import { armPose, armRig, boundArm } from './arms.js';
 export const QUIET = 0.001;
 const quiet = { anticipation: QUIET, settle: QUIET };
 const flipUp = { out: 135, lift: 16, slide: 32, stretch: 1.5 };
@@ -359,7 +359,7 @@ export function resolveGesture3D(g, plan, spec, has, gaitLayers) {
             let poses;
             if ('keys' in m) {
                 const rig = armRig(spec, target);
-                poses = m.keys.map((k) => armPose(rig, k));
+                poses = m.keys.map((k) => boundArm(rig, armPose(rig, k)));
             }
             else
                 poses = m.poses;

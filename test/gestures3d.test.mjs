@@ -86,7 +86,9 @@ test('`out` is a direction, whatever angle the arm is drawn at', () => {
 })
 
 test('the solver mirrors one key across both arms', () => {
-  for (const spec of ARMED) {
+  // An arm with a `reach` is not the mirror of the other one: the elephant's near arm
+  // is the trunk, which is longer and roots on the face.
+  for (const spec of ARMED.filter((c) => c.armReach === undefined)) {
     const far = armRig(spec, 'farArm')
     const near = armRig(spec, 'nearArm')
     for (const key of [{ out: 80 }, { out: 30, fwd: 70, across: 20 }, { reach: [8, -5, 12] }]) {

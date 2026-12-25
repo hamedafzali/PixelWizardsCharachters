@@ -130,11 +130,15 @@ function compile(channel, keys, ctx) {
         if (!ctx.has(channel))
             return [];
         const sign = channel === 'farArm' ? 1 : -1;
+        const reach = !three && channel === 'nearArm' ? ctx.spec.armReach : undefined;
+        const share = reach === undefined ? 1 : Math.min(1, reach / Math.max(reach, ...keys.map((key) => key.up ?? 0)));
         return [[channel, keys.map((key) => ({
                     at: key.at,
                     ...(three
                         ? ctx.solveArm(channel, key.arm ?? (key.up ? { out: Math.max(0, key.up) } : 'rest'))
-                        : { rot: sign * (key.up ?? 0), sx: (key.grow ?? 1) * (key.wide ?? 1), sy: key.grow ?? 1, x: sign * (key.tuck ?? 0), y: key.y ?? 0 }),
+                        : reach !== undefined
+                            ? { rot: sign * ((key.up ?? 0) > 0 ? key.up * share : (key.up ?? 0)), sx: 1, sy: 1, x: 0, y: key.y ?? 0 }
+                            : { rot: sign * (key.up ?? 0), sx: (key.grow ?? 1) * (key.wide ?? 1), sy: key.grow ?? 1, x: sign * (key.tuck ?? 0), y: key.y ?? 0 }),
                 }))]];
     }
     if (channel === 'ears') {
@@ -652,12 +656,12 @@ export class Performer {
                 add(out, target, scale(sampleTrack(keys, u, l.loop, ease === 'snap'), k, angle ? 1 : energy));
             }
         }
-        this.raise(wantFront, out, gestureOn);
+        this.raise(wantFront, out, gestureOn, ctx);
         return out;
     }
-    raise(want, out, gestureOn) {
+    raise(want, out, gestureOn, ctx) {
         this.raised.clear();
-        if (gestureOn)
+        if (gestureOn || ctx.spec.armReach !== undefined)
             return;
         for (const arm of want) {
             if (Math.abs(out[arm]?.rot ?? 0) > 32)
@@ -869,7 +873,7 @@ export class Performer {
                 continue;
             add(out, target, p);
         }
-        this.raise(wantFront, out, false);
+        this.raise(wantFront, out, false, ctx);
         return out;
     }
     holdStill() {

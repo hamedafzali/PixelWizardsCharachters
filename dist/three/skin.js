@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { resolveEmotion } from '../emotions.js';
 import { LAYER_ORDER } from '../types.js';
 import { eyeLidRy } from '../draw.js';
+import { sculptModel } from './sculpt.js';
 import { artToWorld } from './build.js';
 export const SKIN_CELL = 2;
 const CELL = SKIN_CELL;
@@ -463,6 +464,11 @@ function biasMaterial(m, d) {
 }
 export async function skinModel(built, spec, opts = {}, isCurrent = () => true) {
     const b = spec.body3d;
+    if (b?.sculpt) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await sculptModel(built, spec, isCurrent);
+        return;
+    }
     if (!b || typeof document === 'undefined')
         return;
     const px = opts.resolution ?? 5;

@@ -14,6 +14,7 @@
 
 import type { Pose } from './timing.js'
 import type { ArmKey } from './three/arms.js'
+import { PENGUIN, ELEPHANT } from './characters/provisional.js'
 
 export interface Key extends Pose {
   at: number
@@ -66,7 +67,7 @@ export interface Personality {
   ease?: 'snap'
 }
 
-/** The ten built-in characters. Anything else gets {@link DEFAULT_PERSONALITY}. */
+/** The built-in characters. Anything else gets {@link DEFAULT_PERSONALITY}. */
 export const PERSONALITIES: Record<string, Personality> = {
   roozi: { tempo: 1, energy: 1, correct: 'hop', tryAgain: 'tilt' },
   ava: { tempo: 1.05, energy: 0.85, correct: 'clap', tryAgain: 'tilt' },
@@ -78,6 +79,11 @@ export const PERSONALITIES: Record<string, Personality> = {
   simorgh: { tempo: 1.3, energy: 0.8, correct: 'unfold', tryAgain: 'tilt' },
   charkhi: { tempo: 0.9, energy: 1, correct: 'roll', tryAgain: 'roll' },
   robo: { tempo: 0.9, energy: 1, correct: 'snap', tryAgain: 'reboot', ease: 'snap' },
+  kian: { tempo: 1, energy: 1.1, correct: 'hop', tryAgain: 'tilt' },
+  nova: { tempo: 1.05, energy: 0.95, correct: 'clap', tryAgain: 'tilt' },
+  dino: { tempo: 1, energy: 1.1, correct: 'boing', tryAgain: 'rock' },
+  [PENGUIN.slug]: { tempo: 0.95, energy: 1, correct: 'flap', tryAgain: 'rock' },
+  [ELEPHANT.slug]: { tempo: 1.2, energy: 0.85, correct: 'sway', tryAgain: 'tilt' },
 }
 
 export const DEFAULT_PERSONALITY: Personality = { tempo: 1, energy: 1, correct: 'hop', tryAgain: 'tilt' }
@@ -746,9 +752,20 @@ const rearm = (clip: Clip, shape: (key: Key) => Partial<Key>): Clip => {
   return { ...clip, ch }
 }
 
-// Ava's arm is short: it has to be in front and drawn larger to reach her cheek.
+// Ava has a neck and a real shoulder. The shared clap slides the arms out from
+// the body and draws them half as big again, which parts a sleeve from its
+// shoulder; and the shared chin pose stops at the chest.
+const seated = (clip: Clip): Clip => rearm(clip, (key) => ({ tuck: 0, grow: Math.min(key.grow ?? 1, 1.12), ...((key.up ?? 0) < -20 && { up: -47, y: -10 }), ...(key.up === 52 && { up: 30 }) }))
 const AVA: Signature = {
-  thinking: { ...rearm(STATES.thinking.loop, () => ({ up: -140, grow: 1.65 })), front: ['nearArm'] },
+  thinking: { ...rearm(STATES.thinking.loop, () => ({ up: -138, grow: 1.12 })), front: ['nearArm'] },
+  medium: seated(mediumCorrect),
+  big: seated(BIG.clap),
+}
+
+// Laki's arm slots are his back legs. Raised to talk with, one lies across his
+// shell like a log, so they stay under him.
+const LAKI: Signature = {
+  speaking: { ...rearm(STATES.speaking.loop, (key) => ({ up: (key.up ?? 0) * 0.2, grow: 1 })), front: [] },
 }
 
 // Simorgh's wings are wide: raised like an arm they cover the beak, so they
@@ -769,7 +786,18 @@ BOOMI.big = rearm(BIG.flap, (key) => {
   return { up, wide: up > 0 ? 2.3 : 1.2, grow: up > 0 ? 1.25 : 1.1, tuck: up * 0.09 }
 })
 
-export const SIGNATURES: Record<string, Signature> = { ava: AVA, roozi: ROOZI, robo: ROBO, simorgh: SIMORGH, boomi: BOOMI }
+// A child with a neck and a real shoulder. The shared clap slides the arms out
+// from the body and draws them half as big again, which parts a sleeve from its
+// shoulder, and lifts them over the mouth; and the shared chin pose stops at
+// the chest.
+const chinHand = (up: number, grow: number): Clip => ({
+  ...rearm(STATES.thinking.loop, () => ({ up, grow })),
+  front: ['nearArm'],
+})
+const KIAN: Signature = { thinking: chinHand(-138, 1.12) }
+const NOVA: Signature = { thinking: chinHand(-142, 1), medium: seated(mediumCorrect), big: seated(BIG.clap) }
+
+export const SIGNATURES: Record<string, Signature> = { kian: KIAN, nova: NOVA, ava: AVA, laki: LAKI, roozi: ROOZI, robo: ROBO, simorgh: SIMORGH, boomi: BOOMI }
 
 export function reactionClip(name: ReactionName, size: ReactionSize, p: Personality, slug = ''): Clip {
   const own = SIGNATURES[slug]?.[name === 'tryAgain' ? name : size]

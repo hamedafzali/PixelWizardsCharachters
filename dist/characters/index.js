@@ -1,13 +1,91 @@
 import { eyes, brows } from '../draw.js';
+import { kian } from './kian.js';
+import { nova } from './nova.js';
+export { kian, nova };
+import { dino } from './dino.js';
+import { pashmak } from './pashmak.js';
+import { khersi } from './khersi.js';
+import { boomi } from './boomi.js';
+import { tondpa } from './tondpa.js';
+import { penguin } from './penguin.js';
+import { elephant } from './elephant.js';
+import { PENGUIN, ELEPHANT } from './provisional.js';
+const ROOZI_LID = { cover: 0.74, line: 0.15 };
+function both(s) {
+    const m = (p) => [200 - p[0], p[1], p[2]];
+    return 'from' in s
+        ? [s, { ...s, from: m(s.from), to: m(s.to) }]
+        : [s, { ...s, at: m(s.at), rot: -(s.rot ?? 0) }];
+}
+function ear(side) {
+    const x = (v) => 100 + (v - 100) * side;
+    return {
+        name: side === 1 ? 'earL' : 'earR', color: '#f7902f', cell: 1.1,
+        shapes: [
+            { from: [x(76), 52, -5], to: [x(67), 36, -4], r: [20, 14.5], flat: 0.56 },
+            { from: [x(67), 36, -4], to: [x(55.5), 15, -7], r: [14.5, 2.4], flat: 0.56, k: 5 },
+            { from: [x(70), 47, 9], to: [x(65), 37, 7], r: [10.5, 8], flat: 0.75, cut: true, k: 2.5 },
+            { from: [x(65), 37, 7], to: [x(60), 27, 1], r: [8, 1.2], flat: 0.75, cut: true, k: 2.5 },
+        ],
+        paint: [
+            { at: [x(68), 38, 8], r: [11.5, 19, 12], rot: -28 * side, color: '#ffd9b8' },
+            { at: [x(68), 34, -14], r: [13, 26, 9], rot: -28 * side, color: '#d9650f', soft: 1.5 },
+            { at: [x(55), 12, -8], r: [15, 14, 18], color: '#7c3413' },
+        ],
+    };
+}
+function leg(side) {
+    const x = (v) => 100 + (v - 100) * side;
+    const far = side === -1;
+    return {
+        name: far ? 'farLeg' : 'nearLeg', color: far ? '#e8791c' : '#f7902f', cell: 1.5,
+        join: { to: 'torso', at: [x(118), 156, 6], r: 24 },
+        shapes: [
+            { at: [x(122), 161, 4], r: [16, 15, 19] },
+            { at: [x(122), 178, 14], r: [12.5, 8.5, 16], k: 5 },
+            { at: [x(114), 180, 27], r: [4.4, 4.6, 5], k: 2.4 },
+            { at: [x(122), 180, 30], r: [4.6, 4.8, 5], k: 2.4 },
+            { at: [x(130), 180, 27], r: [4.4, 4.6, 5], k: 2.4 },
+        ],
+        paint: [
+            { at: [x(122), 183, 18], r: [20, 11, 27], color: far ? '#5a240c' : '#7c3413' },
+            { at: [x(122), 188, 17], r: [8, 4, 10], color: '#ffd9b8' },
+        ],
+    };
+}
+function arm(side) {
+    const x = (v) => 100 + (v - 100) * side;
+    const far = side === -1;
+    const d = far ? -8 : 0;
+    return {
+        name: far ? 'farArm' : 'nearArm', color: far ? '#e8791c' : '#f7902f', cell: 1.4,
+        join: { to: 'torso', at: [x(133), 124, 8 + d], r: 22 },
+        shapes: [
+            { from: [x(131), 123, 6 + d], to: [x(143), 139, 14 + d], r: [12.5, 6.6] },
+            { from: [x(143), 139, 14 + d], to: [x(150), 153, 19 + d], r: [6.4, 8.6], k: 3 },
+            { at: [x(150.5), 157, 20 + d], r: [9.4, 8.8, 8.6], k: 4 },
+            { at: [x(145.5), 163.5, 23 + d], r: [3.3, 4, 3.6], k: 2 },
+            { at: [x(151), 165.5, 24 + d], r: [3.5, 4.2, 3.6], k: 2 },
+            { at: [x(156.5), 163, 23 + d], r: [3.3, 4, 3.6], k: 2 },
+            { at: [x(142.5), 154, 24 + d], r: [3.2, 3.8, 3.2], k: 1.6 },
+        ],
+        paint: [{ at: [x(153), 161, 20 + d], r: [16, 17, 18], color: far ? '#5a240c' : '#7c3413' }],
+    };
+}
 export const roozi = {
     slug: 'roozi', name: 'Roozi', role: 'Words',
-    eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#f7902f', browColor: '#8a3a12',
+    eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#fca750', browColor: '#8a3a12',
+    mouths: 'full',
+    lipColor: '#f6cfae',
+    lid: ROOZI_LID,
     gaits: ['walk'],
+    walkStyle: 'weighted',
+    motion: { body: { lean: { walk: 0 } } },
     posture: {
-        sad: { ears: 34, tail: 10 },
+        sad: { ears: 34, tail: 5 },
         sleepy: { ears: 20, tail: 10 },
-        surprised: { spine: -5, headDrop: -2 },
-        proud: { spine: -4, sink: -3, headDrop: -3 },
+        surprised: { spine: -4, headDrop: -1 },
+        proud: { spine: -4, sink: -3, headDrop: -2 },
         excited: { ears: -22, tail: -34 },
         happy: { ears: -12, tail: -22 },
     },
@@ -85,9 +163,97 @@ export const roozi = {
             mouth: { x: 100, y: 104, z: 40.5, color: '#4a1608' },
         },
         shadow: 52,
+        sculpt: {
+            head: {
+                meshes: [
+                    {
+                        name: 'head', color: '#f7902f', cell: 1.6,
+                        shapes: [
+                            { at: [100, 77, 0], r: [43.5, 37.5, 37] },
+                            ...both({ from: [72, 92, 4], to: [53.5, 100.5, 3], r: [15, 3], flat: 0.85, k: 16 }),
+                            { from: [100, 98, -14], to: [100, 110, -30], r: [14, 5], flat: 0.8, k: 10 },
+                            { from: [100, 96, 24], to: [100, 96, 39], r: [16, 11], k: 7 },
+                            ...both({ at: [92.5, 98.5, 40], r: [11, 8, 10.5], k: 5 }),
+                            { from: [99, 41, 12], to: [106, 30, 16], r: [7.5, 1], flat: 0.6, k: 5 },
+                        ],
+                        paint: [
+                            { at: [100, 107, 42], r: [27, 20, 36], color: '#fff3e0' },
+                            ...both({ at: [67, 103, 8], r: [29, 12.5, 36], rot: 14, color: '#fff3e0' }),
+                            { at: [100, 111, 14], r: [30, 15, 34], color: '#fff3e0' },
+                            ...both({ at: [72, 90, 31], r: [8, 5, 14], color: '#fb6f92', opacity: 0.42, soft: 2.5 }),
+                            { at: [100, 58, -34], r: [9, 30, 26], color: '#e06c16', soft: 3 },
+                            { at: [106, 30, 16], r: [6, 8, 8], color: '#ffb25e', soft: 1.5 },
+                        ],
+                    },
+                    {
+                        name: 'nose', color: '#3a1206', gloss: 0.5, outline: 0, cell: 0.9,
+                        shapes: [{ at: [100, 92, 51.5], r: [6.6, 4.4, 4.8] }, { at: [100, 94.6, 51], r: [3.4, 3.4, 3.6], k: 3 }],
+                    },
+                ],
+                lines: [{
+                        name: 'whisker', color: '#c98a5e', r: 0.5,
+                        points: [
+                            [[83, 97, 48], [70, 96, 45], [54, 92, 35]],
+                            [[83, 101, 47], [70, 103, 42], [56, 105, 32]],
+                            [[117, 97, 48], [130, 96, 45], [146, 92, 35]],
+                            [[117, 101, 47], [130, 103, 42], [144, 105, 32]],
+                        ],
+                    }],
+                jaw: {
+                    hinge: [100, 101, 18],
+                    meshes: [{
+                            name: 'jaw', color: '#fff3e0', cell: 1.2, join: { to: 'head', at: [100, 106, 20], r: 20 },
+                            shapes: [
+                                { at: [100, 106, 35], r: [13.5, 7.5, 13.5] },
+                                { from: [100, 104, 20], to: [100, 106.5, 34], r: [12, 7.5], k: 6 },
+                            ],
+                        }],
+                    inside: [
+                        { name: 'throat', color: '#4a1608', outline: 0, cell: 1.5, shapes: [{ at: [100, 105, 31], r: [10.5, 6, 13] }] },
+                    ],
+                    tongue: [
+                        { name: 'tongue', color: '#ff7a95', outline: 0, cell: 1.1, shapes: [{ at: [100, 101.5, 38], r: [6.5, 2.6, 8] }] },
+                    ],
+                },
+            },
+            earL: { meshes: [ear(1)] },
+            earR: { meshes: [ear(-1)] },
+            torso: {
+                meshes: [{
+                        name: 'torso', color: '#f7902f',
+                        shapes: [
+                            { at: [100, 147, 0], r: [40, 30, 32] },
+                            { at: [100, 124, 0], r: [29, 24, 26], k: 16 },
+                        ],
+                        paint: [
+                            { at: [100, 138, 34], r: [28, 33, 30], color: '#fff3e0', zig: 0.2 },
+                            { at: [100, 130, -32], r: [11, 40, 20], color: '#e06c16', soft: 3.5 },
+                        ],
+                    }],
+            },
+            nearLeg: { meshes: [leg(1)] },
+            farLeg: { meshes: [leg(-1)] },
+            nearArm: { meshes: [arm(1)] },
+            farArm: { meshes: [arm(-1)] },
+            tail: {
+                meshes: [{
+                        name: 'tail', color: '#f7902f',
+                        shapes: [
+                            { from: [128, 156, -22], to: [154, 158, -36], r: [9, 17] },
+                            { from: [154, 158, -36], to: [173, 139, -44], r: [17, 22], k: 9 },
+                            { from: [173, 139, -44], to: [179, 114, -42], r: [22, 17], k: 9 },
+                            { from: [179, 114, -42], to: [170, 89, -36], r: [17, 1.8], k: 7 },
+                        ],
+                        paint: [
+                            { at: [175, 92, -38], r: [30, 25, 34], color: '#fff3e0' },
+                        ],
+                    }],
+            },
+        },
     },
     render({ emotion, intensity }) {
-        const e = eyes(83, 117, 74, 11, 'fxIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
+        const e = eyes(83, 117, 74, 11, 'fxIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes, ROOZI_LID)
+            .replace(/(class="lidLo"[^>]*? cy=")[^"]*"/g, `$1${74 + 11 * 1.55}"`);
         const b = brows(83, 117, 58, emotion.brow, '#8a3a12');
         return {
             grads: `
@@ -105,305 +271,247 @@ export const roozi = {
                 },
                 tail: {
                     origin: [146, 146],
-                    art: `<path d="M150 150c30-4 40-32 32-54-16 18-26 22-46 32z" fill="url(#fxT)"/>` +
-                        `<path d="M172 108c-6 14-16 22-30 25l9 15c16-6 24-22 21-40z" fill="url(#fxC)" opacity=".92"/>`,
+                    art: `<path d="M136 154C170 164 193 146 190 117C189 104 184 96 175 89C175 102 170 112 160 120C152 128 142 134 132 138Z" fill="url(#fxT)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+                        `<path d="M175 89C184 96 189 104 190 117C190 122 189 126 188 129L182 120L177 127L174 115L165 118C172 110 175 101 175 89Z" fill="url(#fxC)"/>`,
                 },
                 farArm: {
                     origin: [62, 126],
-                    art: `<path d="M62 126 q-10 14 -12 28" stroke="#cf5f0e" stroke-width="13" stroke-linecap="round" fill="none"/>` +
-                        `<ellipse cx="50" cy="156" rx="7.5" ry="6" fill="#e9b27a"/>`,
+                    art: `<g transform="translate(-6 0)"><path d="M70 122C60 118 52 128 48 142L43 154C42 162 48 166 54 164C59 162 60 156 58 152L62 142C66 136 72 130 70 122Z" fill="#d9650f" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+                        `<path d="M57 143L46 141C43 150 40 160 48 164C54 167 60 163 59 157Z" fill="#5a240c"/>` +
+                        `<path d="M46 159v5M52 160v5" stroke="#d9650f" stroke-width="1" stroke-linecap="round"/></g>`,
                 },
                 farLeg: {
                     origin: [84, 160],
-                    art: `<ellipse cx="80" cy="172" rx="12" ry="8" fill="#cf5f0e"/>`,
+                    art: `<path d="M66 162L89 162L89 178L66 178Z" fill="#d9650f"/>` +
+                        `<ellipse cx="77" cy="178" rx="14.5" ry="9" fill="#5a240c"/><path d="M71 181v5M78 182v5" stroke="#d9650f" stroke-width="1" stroke-linecap="round"/>`,
                 },
                 torso: {
                     origin: [100, 168],
-                    art: `<ellipse cx="100" cy="138" rx="44" ry="38" fill="url(#fxB)"/>` +
-                        `<ellipse cx="100" cy="150" rx="27" ry="22" fill="url(#fxC)"/>` +
-                        `<ellipse cx="100" cy="138" rx="44" ry="38" fill="url(#coS)"/>`,
+                    art: `<path d="M100 102C126 102 141 122 144 142C147 164 130 176 100 176C70 176 53 164 56 142C59 122 74 102 100 102Z" fill="url(#fxB)" stroke="#8f3d10" stroke-width="1.6"/>` +
+                        `<path d="M100 112C116 112 128 128 128 146C128 158 124 164 118 166L114 162L108 171L100 165L92 171L86 162L82 166C76 162 72 156 72 146C72 128 84 112 100 112Z" fill="url(#fxC)"/>` +
+                        `<path d="M100 102C126 102 141 122 144 142C147 164 130 176 100 176C70 176 53 164 56 142C59 122 74 102 100 102Z" fill="url(#coS)"/>`,
                 },
                 nearLeg: {
                     origin: [116, 160],
-                    art: `<ellipse cx="120" cy="172" rx="12" ry="8" fill="url(#fxB)"/>`,
+                    art: `<path d="M111 166L134 166L134 178L111 178Z" fill="#ee8226"/>` +
+                        `<ellipse cx="123" cy="178" rx="14.5" ry="9" fill="#7c3413"/><path d="M122 182v5M129 181v5" stroke="#f7902f" stroke-width="1" stroke-linecap="round"/>`,
                 },
                 nearArm: {
                     origin: [138, 126],
-                    art: `<path d="M138 126 q10 14 12 28" stroke="url(#fxB)" stroke-width="13" stroke-linecap="round" fill="none"/>` +
-                        `<ellipse cx="150" cy="156" rx="7.5" ry="6" fill="url(#fxC)"/>`,
+                    art: `<path d="M130 122C140 118 148 128 152 142L157 154C158 162 152 166 146 164C141 162 140 156 142 152L138 142C134 136 128 130 130 122Z" fill="url(#fxB)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+                        `<path d="M143 143L154 141C157 150 160 160 152 164C146 167 140 163 141 157Z" fill="#7c3413"/>` +
+                        `<path d="M148 160v5M154 159v5" stroke="#f7902f" stroke-width="1" stroke-linecap="round"/>`,
                 },
                 earL: {
                     origin: [76, 50],
-                    art: `<path d="M62 56 L54 14 L92 40 Z" fill="url(#fxE)"/>` +
-                        `<path d="M66 48 L62 24 L86 42 Z" fill="#9a3a10"/>`,
+                    art: `<path d="M60 62C52 44 50 24 55 12C69 16 85 28 95 40Z" fill="url(#fxB)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+                        `<path d="M55 12C60 14 67 18 72 22L53 29C53 22 53 17 55 12Z" fill="#7c3413"/>` +
+                        `<path d="M65 50C61 38 60 31 61 24C70 28 79 35 86 43C78 44 70 46 65 50Z" fill="#ffd9b8"/>`,
                 },
                 earR: {
                     origin: [124, 50],
-                    art: `<path d="M138 56 L146 14 L108 40 Z" fill="url(#fxE)"/>` +
-                        `<path d="M134 48 L138 24 L114 42 Z" fill="#9a3a10"/>`,
+                    art: `<path d="M140 62C148 44 150 24 145 12C131 16 115 28 105 40Z" fill="url(#fxB)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>` +
+                        `<path d="M145 12C140 14 133 18 128 22L147 29C147 22 147 17 145 12Z" fill="#7c3413"/>` +
+                        `<path d="M135 50C139 38 140 31 139 24C130 28 121 35 114 43C122 44 130 46 135 50Z" fill="#ffd9b8"/>`,
                 },
                 head: {
                     origin: [100, 112],
-                    art: `<circle cx="100" cy="78" r="42" fill="url(#fxH)"/>
-      <path d="M60 76 q-10 6 -8 18 q8 -10 16 -12z" fill="url(#fxH)"/><path d="M140 76 q10 6 8 18 q-8 -10 -16 -12z" fill="url(#fxH)"/>
-      <path d="M64 66 q-8 3 -9 13 q7 -7 13 -8z" fill="url(#fxC)"/><path d="M136 66 q8 3 9 13 q-7 -7 -13 -8z" fill="url(#fxC)"/>
-      <circle cx="100" cy="78" r="42" fill="url(#coS)"/>
-      <ellipse cx="100" cy="94" rx="24" ry="17" fill="url(#fxC)"/>
-      <ellipse cx="74" cy="90" rx="7.5" ry="5" fill="#fb6f92" opacity=".4"/><ellipse cx="126" cy="90" rx="7.5" ry="5" fill="#fb6f92" opacity=".4"/>
+                    art: `<path d="M100 37C127 37 141 55 142 74C143 82 150 88 157 95C150 96 146 97 143 100C146 101 147 103 148 105C138 106 132 108 126 111C118 118 110 119 100 119C90 119 82 118 74 111C68 108 62 106 52 105C53 103 54 101 57 100C54 97 50 96 43 95C50 88 57 82 58 74C59 55 73 37 100 37Z" fill="url(#fxH)" stroke="#8f3d10" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M93 41C97 33 101 29 108 26C107 31 108 35 111 39C105 38 99 39 93 41Z" fill="url(#fxH)" stroke="#8f3d10" stroke-width="1.4" stroke-linejoin="round"/><path d="M95 41C99 39 104 38 109 39L108 43L95 44Z" fill="#fb9a3e"/>
+      <path d="M43 95C58 92 70 87 80 90C88 91 92 83 100 83C108 83 112 91 120 90C130 87 142 92 157 95C150 96 146 97 143 100C146 101 147 103 148 105C138 106 132 108 126 111C118 118 110 119 100 119C90 119 82 118 74 111C68 108 62 106 52 105C53 103 54 101 57 100C54 97 50 96 43 95Z" fill="url(#fxC)"/>
+      <ellipse cx="100" cy="101" rx="20" ry="15" fill="#fff9ee"/>
+      <ellipse cx="73" cy="91" rx="8" ry="5" fill="#fb6f92" opacity=".42"/><ellipse cx="127" cy="91" rx="8" ry="5" fill="#fb6f92" opacity=".42"/>
       ${e}
       ${b}
-      <ellipse cx="100" cy="92" rx="6" ry="4.8" fill="#3a1206"/><ellipse cx="97.6" cy="90" rx="1.8" ry="1.3" fill="#fff" opacity=".55"/>
-      <path d="M100 97 v6" stroke="#5a2a10" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
+      <path d="M93 91Q100 86.5 107 91Q106 96 100 98.5Q94 96 93 91Z" fill="#3a1206"/><ellipse cx="97.4" cy="90.6" rx="1.9" ry="1.2" fill="#fff" opacity=".55"/>
+      <path d="M100 98v4" stroke="#5a2a10" stroke-width="1.5" stroke-linecap="round" opacity=".5"/>
       <g id="mouthG"></g>
-      <path d="M58 92 h-16 M60 98 l-16 3" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M142 92 h16 M140 98 l16 3" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>`,
+      <path d="M83 98Q68 96 52 92M83 102Q68 103 54 105" stroke="#c98a5e" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+      <path d="M117 98Q132 96 148 92M117 102Q132 103 146 105" stroke="#c98a5e" stroke-width="1.1" stroke-linecap="round" fill="none"/>`,
                 },
             },
             mouth: { cx: 100, cy: 104, color: '#4a1608' },
         };
     },
 };
+const bothArms = (far, near = far) => ({
+    'lyr-farArm': far,
+    'lyr-nearArm': near.map((p) => ({ ...p, rot: -(p.rot ?? 0), x: -(p.x ?? 0) })),
+});
+const GESTURE_ARMS = {
+    clap: bothArms([{ rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 }, { rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 }, { rot: 0 }]),
+    hug: bothArms([{ rot: 56 }, { rot: 52 }, { rot: -78, y: 1 }, { rot: -82, y: 1 }, { rot: -80, y: 1 }, { rot: -82, y: 1 }, { rot: 0 }], [{ rot: 56 }, { rot: 52 }, { rot: -78, y: -6 }, { rot: -82, y: -6 }, { rot: -80, y: -6 }, { rot: -82, y: -6 }, { rot: 0 }]),
+    cheer: bothArms([{ rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 82, x: -4, sx: 1.18, sy: 1.18 }, { rot: 102, x: -4, sx: 1.18, sy: 1.18 }, { rot: 84, x: -4, sx: 1.18, sy: 1.18 }, { rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 0 }]),
+    stretch: bothArms([{ rot: 56, x: -3, sx: 1.08, sy: 1.08 }, { rot: 96, x: -4, sx: 1.18, sy: 1.18 }, { rot: 101, x: -4, sx: 1.18, sy: 1.18 }, { rot: 99, x: -4, sx: 1.18, sy: 1.18 }, { rot: 50 }, { rot: 0 }]),
+    highfive: {
+        'lyr-nearArm': [-90, -94, -92, -102, -88, 0].map((rot) => (rot ? { rot, x: 4, sx: 1.18, sy: 1.18 } : { rot })),
+    },
+};
 export const ava = {
     slug: 'ava', name: 'Ava', role: 'Conversation',
-    eyes: { x: [86, 114], y: 90, r: 10 }, lidColor: '#f4c39c', browColor: '#5b3826',
-    gaits: ['fly'],
+    eyes: { x: [86, 114], y: 70, r: 10 }, lidColor: '#f4c39c', browColor: '#5b3826',
+    gaits: ['walk', 'fly'],
+    stacking: { front: ['farArm', 'nearArm'] },
+    gestureArms: GESTURE_ARMS,
     posture: {
-        sad: { spine: 6, sink: 3, headDrop: 6, arms: 16 },
-        sleepy: { spine: 3, sink: 5, headTilt: 14, arms: 10 },
-        excited: { arms: -18 },
-        happy: { arms: -8 },
+        sad: { spine: 6, sink: 2, headDrop: 6, arms: 14 },
+        sleepy: { spine: 3, sink: 2, headTilt: 13, arms: 8 },
+        excited: { sink: -3, arms: -20 },
+        happy: { arms: -9 },
     },
     body3d: {
         layers: {
             farArm: {
-                pivot: [88, 150, -10],
+                pivot: [79, 117, -8],
                 parts: [
-                    { shape: 'capsule', at: [80, 164, -10], size: [5.5, 22, 5.5], rot: [0, 0, 30], color: '#d13f83' },
-                    { shape: 'sphere', at: [72, 180, -10], size: [6.5, 5.5, 6], color: '#e0b089' },
+                    { shape: 'sphere', at: [78, 119, -8], size: [9, 9, 8], color: '#e0468f' },
+                    { shape: 'capsule', at: [70, 134, -8], size: [4.8, 30, 4.8], rot: [0, 0, 28], color: '#e0b089' },
+                    { shape: 'sphere', at: [61.5, 151, -8], size: [6.8, 7, 5.5], color: '#e0b089' },
+                ],
+            },
+            farLeg: {
+                pivot: [91, 153, -6],
+                parts: [
+                    { shape: 'capsule', at: [91, 166.5, -6], size: [4.6, 29, 4.6], color: '#e0b089' },
+                    { shape: 'sphere', at: [88.5, 183, -2], size: [9, 5.5, 11], color: '#c93a7e' },
                 ],
             },
             torso: {
-                pivot: [100, 176, 0],
-                parts: [{ shape: 'cone', at: [100, 166, 0], size: [36, 48, 28], color: '#f866ac' }],
+                pivot: [100, 182, 0],
+                depth: 17,
+                back: '<path d="M60 100H140V175H60Z" fill="url(#avSh)"/>',
+                parts: [{ shape: 'cone', at: [100, 131.5, 0], size: [31, 47, 20], color: '#f866ac' }],
+            },
+            nearLeg: {
+                pivot: [109, 153, 6],
+                parts: [
+                    { shape: 'capsule', at: [109, 166.5, 6], size: [4.6, 29, 4.6], color: '#f4c39c' },
+                    { shape: 'sphere', at: [111.5, 183, 10], size: [9, 5.5, 11], color: '#e0468f' },
+                ],
             },
             nearArm: {
-                pivot: [112, 150, 10],
+                pivot: [121, 117, 8],
                 parts: [
-                    { shape: 'capsule', at: [120, 164, 10], size: [5.5, 22, 5.5], rot: [0, 0, -30], color: '#ff86c2' },
-                    { shape: 'sphere', at: [128, 180, 10], size: [6.5, 5.5, 6], color: '#f4c39c' },
+                    { shape: 'sphere', at: [122, 119, 8], size: [9, 9, 8], color: '#ff86c2' },
+                    { shape: 'capsule', at: [130, 134, 8], size: [4.8, 30, 4.8], rot: [0, 0, -28], color: '#f4c39c' },
+                    { shape: 'sphere', at: [138.5, 151, 8], size: [6.8, 7, 5.5], color: '#f4c39c' },
                 ],
             },
             earL: {
-                pivot: [57, 89, -6],
+                pivot: [71, 92, -6],
                 parts: [
-                    { shape: 'sphere', at: [58, 89, -6], size: [13.5, 13.5, 12], color: '#52321f' },
-                    { shape: 'capsule', at: [48, 132, -8], size: [8, 70, 7], color: '#4a2c1c' },
+                    { shape: 'sphere', at: [67, 95, -6], size: [12, 12, 10], color: '#52321f' },
+                    { shape: 'capsule', at: [66, 114, -10], size: [7, 36, 7], color: '#4a2c1c' },
                 ],
             },
             earR: {
-                pivot: [143, 89, -6],
+                pivot: [129, 92, -6],
                 parts: [
-                    { shape: 'sphere', at: [142, 89, -6], size: [13.5, 13.5, 12], color: '#52321f' },
-                    { shape: 'capsule', at: [152, 132, -8], size: [8, 70, 7], color: '#4a2c1c' },
+                    { shape: 'sphere', at: [133, 95, -6], size: [12, 12, 10], color: '#52321f' },
+                    { shape: 'capsule', at: [134, 114, -10], size: [7, 36, 7], color: '#4a2c1c' },
                 ],
             },
             head: {
-                pivot: [100, 140, 0],
-                back: `<circle cx="100" cy="88" r="47" fill="url(#avHair)"/>`,
+                pivot: [100, 108, 0],
+                depth: 35,
+                back: '<circle cx="100" cy="67" r="43" fill="url(#avHair)"/>',
                 parts: [
-                    { shape: 'sphere', at: [100, 90, 0], size: [45, 45, 40], color: '#f9d6b8' },
-                    { shape: 'sphere', at: [100, 84, -6], size: [47, 44, 40], color: '#52321f' },
-                    { shape: 'sphere', at: [72, 64, 34], size: [8, 8, 3], color: '#ffcf4d' },
-                    { shape: 'sphere', at: [76, 104, 34], size: [7, 4.6, 1.2], rot: [0, -28, 0], color: '#fb7aa8', flat: true, opacity: 0.6, noOutline: true },
-                    { shape: 'sphere', at: [124, 104, 34], size: [7, 4.6, 1.2], rot: [0, 28, 0], color: '#fb7aa8', flat: true, opacity: 0.6, noOutline: true },
+                    { shape: 'sphere', at: [100, 68, 0], size: [39, 39, 35], color: '#f9d6b8' },
+                    { shape: 'sphere', at: [100, 63, -5], size: [41, 38, 35], color: '#52321f' },
                 ],
+            },
+            torsoFront: {
+                pivot: [100, 182, 3],
+                depth: 15,
+                parts: [{ shape: 'sphere', at: [100, 148, 0], size: [29, 7, 18], color: '#e0468f' }],
             },
         },
         face: {
             layer: 'head',
-            center: [100, 90, 0],
-            eyes: { z: 38, iris: '#4a2e18' },
-            brows: { y: 74, z: 35 },
-            mouth: { x: 100, y: 112, z: 35, color: '#b03a4a' },
+            center: [100, 68, 0],
+            eyes: { z: 33, iris: '#4a2e18' },
+            brows: { y: 56, z: 32 },
+            mouth: { x: 100, y: 91, z: 32, color: '#b03a4a' },
         },
-        shadow: 44,
+        shadow: 36,
     },
     render({ emotion, intensity }) {
-        const e = eyes(86, 114, 90, 10, 'avIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
-        const b = brows(86, 114, 74, emotion.brow, '#5b3826');
+        const e = eyes(86, 114, 70, 10, 'avIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
+        const b = brows(86, 114, 56, emotion.brow, '#5b3826');
+        const arm = (side, sleeve, skin) => {
+            const x = (dx) => 100 + side * dx;
+            return (`<path d="M${x(27)} 125Q${x(34)} 131 ${x(37.5)} 147" stroke="#c98a66" stroke-width="11" stroke-linecap="round" fill="none"/>` +
+                `<path d="M${x(22)} 121Q${x(34)} 130 ${x(37.5)} 147" stroke="${skin}" stroke-width="9.5" stroke-linecap="round" fill="none"/>` +
+                `<circle cx="${x(38.5)}" cy="151" r="6.8" fill="${skin}"/>` +
+                `<ellipse cx="${x(34.5)}" cy="146.5" rx="2.8" ry="4" transform="rotate(${side * 35} ${x(34.5)} 146.5)" fill="${skin}"/>` +
+                `<circle cx="${x(21)}" cy="119" r="8.8" fill="${sleeve}"/>` +
+                `<path d="M${x(19)} 127Q${x(25)} 130 ${x(29.5)} 124" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>`);
+        };
+        const leg = (side, skin, shoe) => {
+            const x = (dx) => 100 + side * dx;
+            return (`<path d="M${x(9)} 153V176" stroke="${skin}" stroke-width="9.5" stroke-linecap="round" fill="none"/>` +
+                `<path d="M${x(9)} 173V182" stroke="#fdfaf6" stroke-width="10.5" fill="none"/>` +
+                `<path d="M${x(2.5)} 186C${x(2)} 179 ${x(7)} 178 ${x(11)} 178.5C${x(18)} 179.5 ${x(22)} 182 ${x(21)} 186Q${x(12)} 189.5 ${x(2.5)} 186Z" fill="${shoe}"/>` +
+                `<path d="M${x(5)} 180.5Q${x(10)} 183.5 ${x(14.5)} 180" stroke="${shoe}" stroke-width="2" stroke-linecap="round" fill="none"/>`);
+        };
+        const tail = (side) => {
+            const x = (dx) => 100 + side * dx;
+            return (`<circle cx="${x(33)}" cy="95" r="12" fill="url(#avHair)"/>` +
+                `<path d="M${x(31)} 89C${x(43)} 94 ${x(43)} 105 ${x(38)} 112C${x(44)} 119 ${x(41)} 129 ${x(30)} 134C${x(32)} 128 ${x(31)} 126 ${x(27)} 123C${x(22)} 117 ${x(22)} 111 ${x(27)} 106C${x(22)} 101 ${x(23)} 93 ${x(31)} 89Z" fill="url(#avHair)"/>` +
+                `<path d="M${x(31)} 104Q${x(38)} 102 ${x(42)} 99" stroke="#ff5aa5" stroke-width="4" stroke-linecap="round" fill="none"/>`);
+        };
         return {
             grads: `
       <radialGradient id="avS" cx="42%" cy="30%" r="76%"><stop offset="0" stop-color="#ffeede"/><stop offset="1" stop-color="#f4c39c"/></radialGradient>
       <linearGradient id="avHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a4230"/><stop offset="1" stop-color="#3a2213"/></linearGradient>
-      <linearGradient id="avSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff86c2"/><stop offset="1" stop-color="#e0468f"/></linearGradient>
+      <linearGradient id="avSh" gradientUnits="userSpaceOnUse" x1="0" y1="108" x2="0" y2="168"><stop offset="0" stop-color="#ff86c2"/><stop offset="1" stop-color="#e0468f"/></linearGradient>
       <radialGradient id="avIris" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#7a5636"/><stop offset=".6" stop-color="#4a2e18"/><stop offset="1" stop-color="#241407"/></radialGradient>
       <radialGradient id="avCo" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#7a3a2a" stop-opacity=".15"/></radialGradient>`,
             art: '',
             layers: {
                 shadow: {
-                    art: `<ellipse cx="100" cy="188" rx="44" ry="7" fill="#000" opacity=".10"/>`,
+                    art: `<ellipse cx="100" cy="189" rx="36" ry="6" fill="#000" opacity=".11"/>`,
                 },
-                farArm: {
-                    origin: [88, 150],
-                    art: `<path d="M88 150 q-14 14 -16 28" stroke="#d13f83" stroke-width="11" stroke-linecap="round" fill="none"/>` +
-                        `<ellipse cx="72" cy="180" rx="6.5" ry="5.5" fill="#e0b089"/>`,
-                },
+                farArm: { origin: [79, 117], art: arm(-1, '#ea59a0', '#e9bb95') },
+                farLeg: { origin: [91, 153], art: leg(-1, '#e9bb95', '#c93a7e') },
                 torso: {
-                    origin: [100, 176],
-                    art: `<path d="M64 190c0-28 14-46 36-46s36 18 36 46z" fill="url(#avSh)"/>` +
-                        `<path d="M64 190c0-28 14-46 36-46 -12 6 -18 24 -18 46z" fill="#000" opacity=".08"/>` +
-                        `<circle cx="78" cy="166" r="4.5" fill="#fff" opacity=".8"/>` +
-                        `<circle cx="100" cy="176" r="4.5" fill="#fff" opacity=".8"/>` +
-                        `<circle cx="122" cy="166" r="4.5" fill="#fff" opacity=".8"/>`,
+                    origin: [100, 182],
+                    art: `<path d="M92 98H108V114Q100 120 92 114Z" fill="#e8b48e"/>` +
+                        `<path d="M80 118C81 111 89 108 100 108S119 111 120 118L120 136L128 151Q100 160 72 151L80 136Z" fill="url(#avSh)"/>` +
+                        `<path d="M80 136Q100 141 120 136" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
+                        `<path d="M89 108Q90 118 100 114Q110 118 111 108Q100 113 89 108Z" fill="#fff"/>` +
+                        `<g fill="#fff" opacity=".85"><circle cx="90" cy="127" r="2.8"/><circle cx="110" cy="130" r="2.8"/><circle cx="88" cy="141" r="3"/><circle cx="112" cy="141" r="3.2"/></g>`,
                 },
-                nearArm: {
-                    origin: [112, 150],
-                    art: `<path d="M112 150 q14 14 16 28" stroke="url(#avSh)" stroke-width="11" stroke-linecap="round" fill="none"/>` +
-                        `<ellipse cx="128" cy="180" rx="6.5" ry="5.5" fill="url(#avS)"/>`,
-                },
-                earL: {
-                    origin: [57, 89],
-                    art: `<circle cx="58" cy="89" r="13.5" fill="url(#avHair)"/>` +
-                        `<path d="M50 82 C 34 92, 32 112, 42 130 C 34 142, 36 158, 48 170 C 44 176, 48 182, 56 182 C 62 176, 58 168, 62 160 C 52 148, 52 132, 62 118 C 54 106, 56 92, 66 84 C 60 80, 54 80, 50 82 Z" fill="url(#avHair)"/>` +
-                        `<ellipse cx="55" cy="85" rx="5" ry="3.5" fill="#fff" opacity=".18"/>`,
-                },
-                earR: {
-                    origin: [143, 89],
-                    art: `<circle cx="142" cy="89" r="13.5" fill="url(#avHair)"/>` +
-                        `<path d="M150 82 C 166 92, 168 112, 158 130 C 166 142, 164 158, 152 170 C 156 176, 152 182, 144 182 C 138 176, 142 168, 138 160 C 148 148, 148 132, 138 118 C 146 106, 144 92, 134 84 C 140 80, 146 80, 150 82 Z" fill="url(#avHair)"/>` +
-                        `<ellipse cx="145" cy="85" rx="5" ry="3.5" fill="#fff" opacity=".18"/>`,
-                },
+                nearLeg: { origin: [109, 153], art: leg(1, '#f4c39c', '#e0468f') },
+                nearArm: { origin: [121, 117], art: arm(1, 'url(#avSh)', 'url(#avS)') },
+                earL: { origin: [71, 92], art: tail(-1) },
+                earR: { origin: [129, 92], art: tail(1) },
                 head: {
-                    origin: [100, 140],
-                    art: `<circle cx="100" cy="90" r="45" fill="url(#avS)"/>
-      <path d="M55 92c0-30 20-50 45-50s45 20 45 50c0-10-7-17-12-19 2 6 2 11 0 15-4-13-14-22-33-22s-29 9-33 22c-2-4-2-9 0-15-5 2-12 9-12 19z" fill="url(#avHair)"/>
-      <circle cx="100" cy="90" r="45" fill="url(#avCo)"/>
-      <circle cx="72" cy="64" r="8" fill="#ffcf4d"/><circle cx="72" cy="64" r="3.5" fill="#fff2c4"/>
+                    origin: [100, 108],
+                    art: `<circle cx="100" cy="68" r="39" fill="url(#avS)"/>
+      <path d="M59.5 70c0-27 18-45 40.5-45s40.5 18 40.5 45c0-9-6-15-11-17 2 4 2 7 1 10-5-11-14-17-30.500-17s-25.500 6-30.500 17c-1-3-1-6 1-10-5 2-11 8-11 17z" fill="url(#avHair)"/>
+      <circle cx="100" cy="68" r="39" fill="url(#avCo)"/>
+      <circle cx="73" cy="44" r="7.5" fill="#ffcf4d"/><circle cx="73" cy="44" r="3.2" fill="#fff2c4"/>
       ${e}
       ${b}
-      <ellipse cx="76" cy="104" rx="7" ry="4.6" fill="#fb7aa8" opacity=".7"/><ellipse cx="124" cy="104" rx="7" ry="4.6" fill="#fb7aa8" opacity=".7"/>
-      <path d="M97 96 q3 4 6 0" stroke="#c98a6a" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+      <ellipse cx="76" cy="83" rx="6.5" ry="4.3" fill="#fb7aa8" opacity=".65"/><ellipse cx="124" cy="83" rx="6.5" ry="4.3" fill="#fb7aa8" opacity=".65"/>
+      <path d="M97 78 q3 4 6 0" stroke="#c98a6a" stroke-width="1.5" stroke-linecap="round" fill="none"/>
       <g id="mouthG"></g>`,
                 },
-            },
-            mouth: { cx: 100, cy: 112, color: '#b03a4a' },
-        };
-    },
-};
-export const pashmak = {
-    slug: 'pashmak', name: 'Pashmak', role: 'Stories',
-    eyes: { x: [80, 116], y: 76, r: 11 }, lidColor: '#c9d5e4', browColor: '#5a6b80',
-    gaits: [],
-    posture: {
-        sad: { spine: 4, sink: 4, ears: 34, tail: 18 },
-        sleepy: { spine: 2, sink: 7, ears: 20 },
-        excited: { spine: -2, ears: -24, tail: -32 },
-        surprised: { spine: -3, ears: -22, headDrop: -2 },
-        proud: { spine: -4, sink: -3, headDrop: -2 },
-    },
-    body3d: {
-        layers: {
-            tail: {
-                pivot: [146, 154, -14],
-                parts: [{ shape: 'sphere', at: [164, 132, -16], size: [12, 27, 12], rot: [0, 0, 40], color: '#c1cddc' }],
-            },
-            torso: {
-                pivot: [98, 176, 0],
-                parts: [
-                    { shape: 'sphere', at: [98, 142, 0], size: [45, 36, 34], color: '#c1cddc' },
-                    { shape: 'sphere', at: [98, 152, 18], size: [28, 20, 15], color: '#f6f9fc' },
-                ],
-            },
-            earL: {
-                pivot: [77, 45, -2],
-                parts: [
-                    { shape: 'cone', at: [69, 33, -4], size: [15, 40, 8], rot: [0, 0, -22], color: '#c9d5e4' },
-                    { shape: 'cone', at: [71, 36, 2], size: [8, 26, 3], rot: [0, 0, -22], color: '#f37cb9', noOutline: true },
-                ],
-            },
-            earR: {
-                pivot: [119, 45, -2],
-                parts: [
-                    { shape: 'cone', at: [127, 33, -4], size: [15, 40, 8], rot: [0, 0, 22], color: '#c9d5e4' },
-                    { shape: 'cone', at: [125, 36, 2], size: [8, 26, 3], rot: [0, 0, 22], color: '#f37cb9', noOutline: true },
-                ],
-            },
-            head: {
-                pivot: [98, 114, 0],
-                parts: [
-                    { shape: 'sphere', at: [98, 80, 0], size: [43, 41, 38], color: '#c9d5e4' },
-                    { shape: 'cone', at: [56, 88, 6], size: [9, 22, 8], rot: [0, 0, -120], color: '#c9d5e4' },
-                    { shape: 'cone', at: [140, 88, 6], size: [9, 22, 8], rot: [0, 0, 120], color: '#c9d5e4' },
-                    { shape: 'sphere', at: [98, 94, 26], size: [22, 15, 13], color: '#f6f9fc' },
-                    { shape: 'sphere', at: [99, 92, 38], size: [6, 4, 3], color: '#ff6f9d' },
-                    { shape: 'sphere', at: [74, 90, 30], size: [6.5, 4.2, 1.2], rot: [0, -38, 0], color: '#fb6f92', flat: true, opacity: 0.4, noOutline: true },
-                    { shape: 'sphere', at: [122, 90, 30], size: [6.5, 4.2, 1.2], rot: [0, 38, 0], color: '#fb6f92', flat: true, opacity: 0.4, noOutline: true },
-                ],
-            },
-        },
-        face: {
-            layer: 'head',
-            center: [98, 80, 0],
-            eyes: { z: 34, iris: '#3f8f78' },
-            brows: { y: 60, z: 29 },
-            mouth: { x: 99, y: 104, z: 37, color: '#3a4a5e' },
-        },
-        shadow: 50,
-    },
-    render({ emotion, intensity }) {
-        const e = eyes(80, 116, 76, 11, 'pkIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
-        const b = brows(80, 116, 60, emotion.brow, '#5a6b80');
-        return {
-            grads: `
-      <radialGradient id="pkH" cx="40%" cy="26%" r="80%"><stop offset="0" stop-color="#fbfdff"/><stop offset=".55" stop-color="#c9d5e4"/><stop offset="1" stop-color="#8ea0b6"/></radialGradient>
-      <radialGradient id="pkB" cx="42%" cy="28%" r="82%"><stop offset="0" stop-color="#e6edf5"/><stop offset=".6" stop-color="#c1cddc"/><stop offset="1" stop-color="#8b9db3"/></radialGradient>
-      <linearGradient id="pkC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#eaf0f7"/></linearGradient>
-      <radialGradient id="pkEar" cx="50%" cy="24%" r="82%"><stop offset="0" stop-color="#ffb0da"/><stop offset="1" stop-color="#e94f9e"/></radialGradient>
-      <radialGradient id="pkIris" cx="36%" cy="26%" r="80%"><stop offset="0" stop-color="#8fd6c0"/><stop offset=".55" stop-color="#3f8f78"/><stop offset="1" stop-color="#1e4a3c"/></radialGradient>
-      <radialGradient id="pkCo" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a4a5e" stop-opacity=".18"/></radialGradient>`,
-            art: '',
-            layers: {
-                shadow: { art: `<ellipse cx="98" cy="188" rx="50" ry="8" fill="#000" opacity=".10"/>` },
-                tail: {
-                    origin: [146, 154],
-                    art: `<path d="M150 156c30-2 44-28 33-50-10 20-24 27-44 30z" fill="url(#pkB)"/>`,
-                },
-                torso: {
-                    origin: [98, 176],
-                    art: `<ellipse cx="98" cy="142" rx="45" ry="36" fill="url(#pkB)"/><ellipse cx="98" cy="152" rx="28" ry="20" fill="url(#pkC)"/><ellipse cx="98" cy="142" rx="45" ry="36" fill="url(#pkCo)"/>`,
-                },
-                earL: {
-                    origin: [77, 45],
-                    art: `<path d="M62 52 L54 12 L92 38 Z" fill="url(#pkH)"/><path d="M66 46 L61 22 L84 40 Z" fill="url(#pkEar)"/>`,
-                },
-                earR: {
-                    origin: [119, 45],
-                    art: `<path d="M134 52 L142 12 L104 38 Z" fill="url(#pkH)"/><path d="M130 46 L135 22 L112 40 Z" fill="url(#pkEar)"/>`,
-                },
-                head: {
-                    origin: [98, 114],
-                    art: `<circle cx="98" cy="80" r="43" fill="url(#pkH)"/>
-      <path d="M58 80 q-11 4 -10 15 q9 -8 17 -9z" fill="url(#pkH)"/><path d="M138 80 q11 4 10 15 q-9 -8 -17 -9z" fill="url(#pkH)"/>
-      <path d="M60 92 q-11 2 -12 12 q9 -6 17 -7z" fill="url(#pkH)"/><path d="M136 92 q11 2 12 12 q-9 -6 -17 -7z" fill="url(#pkH)"/>
-      <circle cx="98" cy="80" r="43" fill="url(#pkCo)"/>
-      <ellipse cx="98" cy="94" rx="22" ry="15" fill="url(#pkC)"/>
-      <ellipse cx="74" cy="90" rx="6.5" ry="4.2" fill="#fb6f92" opacity=".32"/><ellipse cx="122" cy="90" rx="6.5" ry="4.2" fill="#fb6f92" opacity=".32"/>
-      ${e}
-      ${b}
-      <path d="M93 90 L105 90 L99 96 Z" fill="#ff6f9d"/><ellipse cx="97" cy="91.5" rx="1.4" ry="1" fill="#fff" opacity=".6"/>
-      <path d="M99 96 v5" stroke="#5a6b80" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
-      <g id="mouthG"></g>
-      <path d="M56 90 L30 85 M56 96 L31 98" stroke="#e6edf5" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M140 90 L166 85 M140 96 L165 98" stroke="#e6edf5" stroke-width="1.8" stroke-linecap="round"/>`,
+                torsoFront: {
+                    origin: [100, 182],
+                    art: `<path d="M74.5 146L125.5 146L128 151Q100 160 72 151Z" fill="url(#avSh)"/>` +
+                        `<path d="M73 151.5Q100 160.5 127 151.5" stroke="#fff" stroke-opacity=".75" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+                        `<g fill="#fff" opacity=".85"><circle cx="85" cy="150.5" r="3"/><circle cx="100" cy="151.5" r="3"/><circle cx="115" cy="150.5" r="3.2"/></g>`,
                 },
             },
-            mouth: { cx: 99, cy: 104, color: '#3a4a5e' },
+            mouth: { cx: 100, cy: 91, color: '#b03a4a' },
         };
     },
 };
 export const laki = {
     slug: 'laki', name: 'Laki', role: 'Review',
-    eyes: { x: [90, 110], y: 48, r: 9 }, lidColor: '#84e6a0', browColor: '#188a3e',
+    eyes: { x: [87, 113], y: 32, r: 10 }, lidColor: '#84e6a0', browColor: '#188a3e',
     gaits: ['walk'],
     posture: {
         sad: { spine: 3, sink: 6, headDrop: 0 },
@@ -414,20 +522,43 @@ export const laki = {
         proud: { headDrop: -3, sink: -5 },
         shy: { headDrop: 2, sink: 3 },
     },
-    gestureFallback: ['nod', 'nuzzle', 'sneeze', 'cheer', 'highfive', 'stretch', 'peek'],
+    gestureFallback: ['cheer', 'highfive', 'stretch'],
     body3d: {
         layers: {
-            farArm: { pivot: [60, 150, -16], parts: [{ shape: 'sphere', at: [52, 156, -16], size: [13, 10, 10], color: '#6ad98c' }] },
-            farLeg: { pivot: [82, 160, 12], parts: [{ shape: 'sphere', at: [74, 166, 12], size: [13, 10, 10], color: '#6ad98c' }] },
+            farArm: {
+                pivot: [60, 154, -16],
+                parts: [
+                    { shape: 'capsule', at: [56, 159, -16], size: [10, 22, 10], rot: [0, 0, 12], color: '#4ec877' },
+                    { shape: 'sphere', at: [52, 170, -14], size: [13, 8, 12], color: '#4ec877' },
+                ],
+            },
+            farLeg: {
+                pivot: [80, 146, 14],
+                parts: [
+                    { shape: 'capsule', at: [78, 160, 16], size: [12, 36, 12], color: '#6ad98c' },
+                    { shape: 'sphere', at: [76, 174, 20], size: [15, 8, 15], color: '#6ad98c' },
+                ],
+            },
             torso: { pivot: [100, 142, 0], parts: [] },
-            nearLeg: { pivot: [118, 160, 12], parts: [{ shape: 'sphere', at: [126, 166, 12], size: [13, 10, 10], color: '#84e6a0' }] },
-            nearArm: { pivot: [140, 150, -16], parts: [{ shape: 'sphere', at: [148, 156, -16], size: [13, 10, 10], color: '#84e6a0' }] },
+            nearLeg: {
+                pivot: [120, 146, 14],
+                parts: [
+                    { shape: 'capsule', at: [122, 160, 16], size: [12, 36, 12], color: '#84e6a0' },
+                    { shape: 'sphere', at: [124, 174, 20], size: [15, 8, 15], color: '#84e6a0' },
+                ],
+            },
+            nearArm: {
+                pivot: [140, 154, -16],
+                parts: [
+                    { shape: 'capsule', at: [144, 159, -16], size: [10, 22, 10], rot: [0, 0, -12], color: '#5fd884' },
+                    { shape: 'sphere', at: [148, 170, -14], size: [13, 8, 12], color: '#5fd884' },
+                ],
+            },
             head: {
                 pivot: [100, 78, 10],
                 parts: [
-                    { shape: 'sphere', at: [100, 52, 14], size: [30, 30, 26], color: '#84e6a0' },
-                    { shape: 'sphere', at: [82, 58, 35], size: [5, 3.4, 1.2], rot: [0, -34, 0], color: '#fb6f92', flat: true, opacity: 0.55, noOutline: true },
-                    { shape: 'sphere', at: [118, 58, 35], size: [5, 3.4, 1.2], rot: [0, 34, 0], color: '#fb6f92', flat: true, opacity: 0.55, noOutline: true },
+                    { shape: 'sphere', at: [100, 37, 14], size: [30, 30, 27], color: '#84e6a0' },
+                    { shape: 'capsule', at: [100, 76, 6], size: [15, 46, 13], color: '#6ad98c' },
                 ],
             },
             torsoFront: {
@@ -441,16 +572,19 @@ export const laki = {
         },
         face: {
             layer: 'head',
-            center: [100, 52, 14],
-            eyes: { z: 38, iris: '#0e3a1f' },
-            brows: { y: 36, z: 34 },
-            mouth: { x: 100, y: 63, z: 38, color: '#0f5a29' },
+            center: [100, 36, 14],
+            eyes: { z: 40, iris: '#0e3a1f' },
+            brows: { y: 18, z: 35 },
+            mouth: { x: 100, y: 50, z: 38, color: '#0f5a29' },
         },
         shadow: 70,
     },
     render({ emotion, intensity }) {
-        const e = eyes(90, 110, 48, 9, 'lkIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
-        const b = brows(90, 110, 36, emotion.brow, '#188a3e');
+        const e = eyes(87, 113, 32, 10, 'lkIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
+        const b = brows(87, 113, 18, emotion.brow, '#188a3e');
+        const leg = (top, x0, x1, w, fill) => `<path d="M${top} 140L${x0} 170" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" fill="none"/>` +
+            `<ellipse cx="${x1}" cy="173" rx="${w * 0.62}" ry="8" fill="${fill}"/>` +
+            [-1, 0, 1].map((k) => `<ellipse cx="${x1 + k * w * 0.3}" cy="${177.5 - Math.abs(k) * 1.2}" rx="2.4" ry="2" fill="#f4f7d8"/>`).join('');
         return {
             grads: `
       <radialGradient id="lkSh" cx="42%" cy="22%" r="84%"><stop offset="0" stop-color="#7ff0a3"/><stop offset=".55" stop-color="#1fa94f"/><stop offset="1" stop-color="#137a37"/></radialGradient>
@@ -460,353 +594,36 @@ export const laki = {
       <radialGradient id="lkCo" cx="50%" cy="34%" r="64%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0e5a2c" stop-opacity=".2"/></radialGradient>`,
             art: '',
             layers: {
-                shadow: { art: `<ellipse cx="100" cy="182" rx="70" ry="8" fill="#000" opacity=".11"/>` },
-                farArm: { origin: [60, 150], art: `<ellipse cx="52" cy="156" rx="13" ry="10" fill="url(#lkH)"/>` },
-                nearArm: { origin: [140, 150], art: `<ellipse cx="148" cy="156" rx="13" ry="10" fill="url(#lkH)"/>` },
-                farLeg: { origin: [82, 160], art: `<ellipse cx="74" cy="166" rx="13" ry="10" fill="url(#lkH)"/>` },
-                nearLeg: { origin: [118, 160], art: `<ellipse cx="126" cy="166" rx="13" ry="10" fill="url(#lkH)"/>` },
+                shadow: { art: `<ellipse cx="100" cy="181" rx="70" ry="8" fill="#000" opacity=".11"/>` },
+                farArm: { origin: [60, 154], art: leg(60, 53, 52, 20, '#3fb869') },
+                nearArm: { origin: [140, 154], art: leg(140, 147, 148, 20, '#4ec877') },
+                farLeg: { origin: [80, 146], art: leg(80, 77, 76, 24, '#63d589') },
+                nearLeg: { origin: [120, 146], art: leg(120, 123, 124, 24, '#78e09b') },
                 torso: { origin: [100, 142], art: '' },
                 head: {
                     origin: [100, 78],
-                    art: `<circle cx="100" cy="52" r="30" fill="url(#lkH)"/><circle cx="100" cy="52" r="30" fill="url(#lkCo)"/>
+                    art: `<path d="M86 54C87 68 84 86 76 104H124C116 86 113 68 114 54Z" fill="#4cc274"/>
+      <path d="M87.5 69Q100 73 112.5 69M86 74.5Q100 78.5 114 74.5" stroke="#2f9c56" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M100 7C118 7 129 20 129 36C129 42 132 46 131 52C129 61 117 66 100 66S71 61 69 52C68 46 71 42 71 36C71 20 82 7 100 7Z" fill="url(#lkH)"/><path d="M100 7C118 7 129 20 129 36C129 42 132 46 131 52C129 61 117 66 100 66S71 61 69 52C68 46 71 42 71 36C71 20 82 7 100 7Z" fill="url(#lkCo)"/>
       ${e}
       ${b}
-      <ellipse cx="82" cy="58" rx="5" ry="3.4" fill="#fb6f92" opacity=".55"/><ellipse cx="118" cy="58" rx="5" ry="3.4" fill="#fb6f92" opacity=".55"/>
+      <ellipse cx="78" cy="46" rx="5.5" ry="3.6" fill="#fb6f92" opacity=".55"/><ellipse cx="122" cy="46" rx="5.5" ry="3.6" fill="#fb6f92" opacity=".55"/>
+      <g fill="#2f9c56"><circle cx="96.5" cy="43" r="1.2"/><circle cx="103.5" cy="43" r="1.2"/></g>
       <g id="mouthG"></g>`,
                 },
                 torsoFront: {
                     origin: [100, 142],
                     art: `<path d="M38 142c0-40 28-66 62-66s62 26 62 66z" fill="url(#lkSh)"/>
-      <path d="M52 142c0-30 20-52 48-52s48 22 48 52z" fill="url(#lkShIn)"/>
-      <path d="M100 90v52 M68 104l18 38 M132 104l-18 38 M62 124h76" stroke="#0f6b30" stroke-width="4" stroke-linecap="round"/>
-      <path d="M60 104c14-10 66-10 80 0" stroke="#fff" stroke-opacity=".28" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+      <path d="M84 94H116L126 114L116 134H84L74 114Z" fill="url(#lkShIn)" stroke="#0f6b30" stroke-width="3.4" stroke-linejoin="round"/>
+      <path d="M68 96L56 112L52 134H74L84 134L74 114L84 94Z" fill="url(#lkShIn)" stroke="#0f6b30" stroke-width="3.4" stroke-linejoin="round"/>
+      <path d="M132 96L144 112L148 134H126L116 134L126 114L116 94Z" fill="url(#lkShIn)" stroke="#0f6b30" stroke-width="3.4" stroke-linejoin="round"/>
+      <path d="M84 94L88 79M116 94L112 79" stroke="#0f6b30" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M38 138Q100 130 162 138Q164 150 154 151Q100 160 46 151Q36 150 38 138Z" fill="#a9d65a" stroke="#0f6b30" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M58 137V152M79 135V154M100 134V155M121 135V154M142 137V152" stroke="#0f6b30" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M62 101c14-12 62-12 76 0" stroke="#fff" stroke-opacity=".28" stroke-width="4" stroke-linecap="round" fill="none"/>`,
                 },
             },
-            mouth: { cx: 100, cy: 63, color: '#0f5a29' },
-        };
-    },
-};
-export const tondpa = {
-    motion: { secondary: { layers: { earL: { limit: 9 }, earR: { limit: 9 } } } },
-    slug: 'tondpa', name: 'Tondpa', role: 'Games',
-    eyes: { x: [84, 116], y: 82, r: 11 }, lidColor: '#e4eaf1', browColor: '#8a93a8',
-    gaits: [],
-    posture: {
-        sad: { spine: 4, sink: 5, ears: 44, headDrop: 2 },
-        sleepy: { spine: 3, sink: 6, ears: 28, headTilt: 12, headDrop: 2 },
-        excited: { spine: -3, sink: -2, ears: -4, headDrop: -2 },
-        surprised: { spine: -4, ears: -10, headDrop: -3 },
-        thinking: { spine: 1, ears: 14, headTilt: 10 },
-        proud: { headDrop: -2, sink: -5, ears: -8 },
-        happy: { spine: -2, headDrop: -1, ears: -3, tail: -14, arms: -4 },
-        encouraging: { spine: -3, headDrop: -2, ears: -3, tail: -18, arms: -8 },
-    },
-    body3d: {
-        layers: {
-            torso: {
-                pivot: [100, 176, 0],
-                parts: [
-                    { shape: 'sphere', at: [100, 150, 0], size: [40, 34, 32], color: '#e4eaf1' },
-                    { shape: 'sphere', at: [100, 158, 16], size: [24, 20, 14], color: '#fdfdff' },
-                    { shape: 'sphere', at: [80, 178, 10], size: [13, 8, 12], color: '#e4eaf1' },
-                    { shape: 'sphere', at: [120, 178, 10], size: [13, 8, 12], color: '#e4eaf1' },
-                ],
-            },
-            earL: {
-                pivot: [84, 58, -4],
-                parts: [
-                    { shape: 'capsule', at: [84, 34, -4], size: [7, 36, 5], rot: [0, 0, -4], color: '#e4eaf1' },
-                    { shape: 'capsule', at: [84, 37, 0], size: [3.5, 28, 1.5], rot: [0, 0, -4], color: '#f78cbf', noOutline: true },
-                ],
-            },
-            earR: {
-                pivot: [116, 58, -4],
-                parts: [
-                    { shape: 'capsule', at: [116, 34, -4], size: [7, 36, 5], rot: [0, 0, 4], color: '#e4eaf1' },
-                    { shape: 'capsule', at: [116, 37, 0], size: [3.5, 28, 1.5], rot: [0, 0, 4], color: '#f78cbf', noOutline: true },
-                ],
-            },
-            head: {
-                pivot: [100, 121, 0],
-                parts: [
-                    { shape: 'sphere', at: [100, 86, 0], size: [41, 41, 37], color: '#e4eaf1' },
-                    { shape: 'sphere', at: [66, 96, 6], size: [13, 13, 11], color: '#e4eaf1' },
-                    { shape: 'sphere', at: [134, 96, 6], size: [13, 13, 11], color: '#e4eaf1' },
-                    { shape: 'sphere', at: [100, 98, 32], size: [6, 3.5, 3], color: '#ff6f9d' },
-                    { shape: 'sphere', at: [74, 98, 30], size: [6.5, 4.2, 1.2], rot: [0, -36, 0], color: '#fb6f92', flat: true, opacity: 0.6, noOutline: true },
-                    { shape: 'sphere', at: [126, 98, 30], size: [6.5, 4.2, 1.2], rot: [0, 36, 0], color: '#fb6f92', flat: true, opacity: 0.6, noOutline: true },
-                ],
-            },
-        },
-        face: {
-            layer: 'head',
-            center: [100, 86, 0],
-            eyes: { z: 34, iris: '#3f4a68' },
-            brows: { y: 66, z: 29 },
-            mouth: { x: 100, y: 110, z: 30, color: '#a01a52' },
-        },
-        shadow: 48,
-    },
-    render({ emotion, intensity }) {
-        const e = eyes(84, 116, 82, 11, 'tpIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
-        const b = brows(84, 116, 66, emotion.brow, '#8a93a8');
-        return {
-            grads: `
-      <radialGradient id="tpB" cx="42%" cy="26%" r="82%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e4eaf1"/><stop offset="1" stop-color="#c2cddb"/></radialGradient>
-      <radialGradient id="tpEar" cx="50%" cy="22%" r="82%"><stop offset="0" stop-color="#ffd0e6"/><stop offset="1" stop-color="#f78cbf"/></radialGradient>
-      <radialGradient id="tpIris" cx="36%" cy="26%" r="80%"><stop offset="0" stop-color="#7a86a8"/><stop offset=".55" stop-color="#3f4a68"/><stop offset="1" stop-color="#1c2338"/></radialGradient>
-      <radialGradient id="tpCo" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a4560" stop-opacity=".15"/></radialGradient>`,
-            art: '',
-            layers: {
-                shadow: { art: `<ellipse cx="100" cy="188" rx="48" ry="8" fill="#000" opacity=".10"/>` },
-                torso: {
-                    origin: [100, 176],
-                    art: `<ellipse cx="100" cy="150" rx="40" ry="34" fill="url(#tpB)"/>` +
-                        `<ellipse cx="100" cy="158" rx="24" ry="20" fill="#fdfdff"/>` +
-                        `<ellipse cx="100" cy="150" rx="40" ry="34" fill="url(#tpCo)"/>` +
-                        `<ellipse cx="80" cy="178" rx="13" ry="8" fill="url(#tpB)"/>` +
-                        `<ellipse cx="120" cy="178" rx="13" ry="8" fill="url(#tpB)"/>`,
-                },
-                earL: {
-                    origin: [84, 58],
-                    art: `<path d="M78 60 C70 20 78 8 84 8 C92 8 92 30 90 58 Z" fill="url(#tpB)"/>` +
-                        `<path d="M80 56 C74 26 80 16 84 16 C89 16 89 34 87 55 Z" fill="url(#tpEar)"/>`,
-                },
-                earR: {
-                    origin: [116, 58],
-                    art: `<path d="M122 60 C130 20 122 8 116 8 C108 8 108 30 110 58 Z" fill="url(#tpB)"/>` +
-                        `<path d="M120 56 C126 26 120 16 116 16 C111 16 111 34 113 55 Z" fill="url(#tpEar)"/>`,
-                },
-                head: {
-                    origin: [100, 121],
-                    art: `<circle cx="100" cy="86" r="41" fill="url(#tpB)"/>` +
-                        `<circle cx="66" cy="96" r="13" fill="url(#tpB)"/>` +
-                        `<circle cx="134" cy="96" r="13" fill="url(#tpB)"/>` +
-                        `<circle cx="100" cy="86" r="41" fill="url(#tpCo)"/>` +
-                        e + b +
-                        `<ellipse cx="74" cy="98" rx="6.5" ry="4.2" fill="#fb6f92" opacity=".6"/>` +
-                        `<ellipse cx="126" cy="98" rx="6.5" ry="4.2" fill="#fb6f92" opacity=".6"/>` +
-                        `<path d="M94 96 L106 96 L100 102 Z" fill="#ff6f9d"/>` +
-                        `<ellipse cx="98" cy="97.5" rx="1.4" ry="1" fill="#fff" opacity=".6"/>` +
-                        `<path d="M100 102 v5" stroke="#c04a72" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>` +
-                        `<g id="mouthG"></g>`,
-                },
-            },
-            mouth: { cx: 100, cy: 110, color: '#a01a52' },
-        };
-    },
-};
-export const boomi = {
-    slug: 'boomi', name: 'Boomi', role: 'Letters',
-    eyes: { x: [80, 120], y: 84, r: 15 }, lidColor: '#d4ddff', browColor: '#4a4bb0',
-    gaits: ['fly', 'walk'],
-    posture: {
-        sad: { spine: 4, sink: 2, ears: 30 },
-        sleepy: { spine: 2, sink: 5, ears: 18 },
-        excited: { ears: -24 },
-        happy: { ears: -12 },
-        thinking: { headTilt: 10, ears: 6 },
-    },
-    body3d: {
-        layers: {
-            farArm: {
-                pivot: [56, 108, -8],
-                depth: 10,
-                art: `<path d="M60 102 C42 100 28 118 30 137 C31 145 34 151 38 156 Q40 150 45 151 Q46 159 53 160 Q53 153 59 153 C63 143 67 126 66 114 C66 107 64 103 60 102z" fill="#3a30b0"/>` +
-                    `<path d="M54 112 Q40 122 37 142 M59 122 Q50 133 49 147" fill="none" stroke="#6a70e0" stroke-width="3" stroke-linecap="round"/>`,
-                parts: [{ shape: 'capsule', at: [50, 130, -8], size: [13, 44, 10], rot: [0, 0, 15], color: '#3a30b0' }],
-            },
-            farLeg: {
-                pivot: [84, 176, 4],
-                parts: [{ shape: 'capsule', at: [84, 182, 4], size: [2, 8, 2], color: '#e08a00' }],
-            },
-            torso: {
-                pivot: [100, 172, 0],
-                parts: [
-                    { shape: 'sphere', at: [100, 118, 0], size: [50, 58, 42], color: '#5f68e6' },
-                    { shape: 'sphere', at: [100, 130, 18], size: [31, 40, 26], color: '#d4dbf8' },
-                    { shape: 'sphere', at: [80, 84, 26], size: [26, 26, 8], color: '#eef1ff' },
-                    { shape: 'sphere', at: [120, 84, 26], size: [26, 26, 8], color: '#eef1ff' },
-                ],
-            },
-            nearLeg: {
-                pivot: [116, 176, 6],
-                parts: [{ shape: 'capsule', at: [116, 182, 6], size: [2, 8, 2], color: '#e08a00' }],
-            },
-            nearArm: {
-                pivot: [144, 108, 14],
-                depth: 10,
-                art: `<path d="M140 102 C158 100 172 118 170 137 C169 145 166 151 162 156 Q160 150 155 151 Q154 159 147 160 Q147 153 141 153 C137 143 133 126 134 114 C134 107 136 103 140 102z" fill="#3a30b0"/>` +
-                    `<path d="M146 112 Q160 122 163 142 M141 122 Q150 133 151 147" fill="none" stroke="#6a70e0" stroke-width="3" stroke-linecap="round"/>`,
-                parts: [{ shape: 'capsule', at: [150, 130, 14], size: [13, 44, 10], rot: [0, 0, -15], color: '#3a30b0' }],
-            },
-            earL: {
-                pivot: [66, 58, -4],
-                parts: [{ shape: 'cone', at: [62, 50, -4], size: [12, 37, 8], rot: [0, 0, -34], color: '#5f68e6' }],
-            },
-            earR: {
-                pivot: [134, 58, -4],
-                parts: [{ shape: 'cone', at: [138, 50, -4], size: [12, 37, 8], rot: [0, 0, 34], color: '#5f68e6' }],
-            },
-        },
-        face: {
-            layer: 'torso',
-            center: [100, 118, 0],
-            eyes: { z: 34, iris: '#8a4e14' },
-            brows: { y: 58, z: 12 },
-            mouth: { x: 100, y: 104, z: 41, color: '#f19100' },
-        },
-        shadow: 50,
-    },
-    render({ emotion, intensity }) {
-        const e = eyes(80, 120, 84, 15, 'bmIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
-        const b = brows(80, 120, 58, emotion.brow, '#4a4bb0');
-        const talon = (x) => `<path d="M${x} 176 l-7 10 M${x} 176 v12 M${x} 176 l7 10" stroke="#e08a00" stroke-width="4" stroke-linecap="round"/>`;
-        return {
-            grads: `
-      <radialGradient id="bmB" cx="42%" cy="24%" r="84%"><stop offset="0" stop-color="#9aa4fb"/><stop offset=".55" stop-color="#5f68e6"/><stop offset="1" stop-color="#3a30b0"/></radialGradient>
-      <linearGradient id="bmBe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8ecff"/><stop offset="1" stop-color="#c3ccf8"/></linearGradient>
-      <radialGradient id="bmD" cx="42%" cy="30%" r="74%"><stop offset="0" stop-color="#fbfcff"/><stop offset="1" stop-color="#d4ddff"/></radialGradient>
-      <radialGradient id="bmIris" cx="38%" cy="28%" r="74%"><stop offset="0" stop-color="#c9822e"/><stop offset=".5" stop-color="#8a4e14"/><stop offset="1" stop-color="#2a1a0a"/></radialGradient>
-      <linearGradient id="bmBk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd15a"/><stop offset="1" stop-color="#f19100"/></linearGradient>
-      <radialGradient id="bmCo" cx="50%" cy="32%" r="66%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#241a80" stop-opacity=".2"/></radialGradient>`,
-            art: '',
-            layers: {
-                shadow: {
-                    art: `<ellipse cx="100" cy="186" rx="50" ry="8" fill="#000" opacity=".11"/>`,
-                },
-                farArm: {
-                    origin: [56, 108],
-                    art: `<path d="M50 104 q-12 30 8 52 q-16 -8 -20 -30 q-2 -16 12 -22z" fill="#3a30b0"/>`,
-                },
-                farLeg: { origin: [84, 176], art: talon(84) },
-                torso: {
-                    origin: [100, 172],
-                    art: `<ellipse cx="100" cy="118" rx="50" ry="58" fill="url(#bmB)"/>` +
-                        `<ellipse cx="100" cy="130" rx="31" ry="40" fill="url(#bmBe)"/>` +
-                        `<ellipse cx="100" cy="118" rx="50" ry="58" fill="url(#bmCo)"/>` +
-                        `<circle cx="80" cy="84" r="26" fill="url(#bmD)"/><circle cx="120" cy="84" r="26" fill="url(#bmD)"/>` +
-                        `<circle cx="80" cy="84" r="26" fill="none" stroke="#b9c4f5" stroke-width="1.5"/>` +
-                        `<circle cx="120" cy="84" r="26" fill="none" stroke="#b9c4f5" stroke-width="1.5"/>` +
-                        e + b +
-                        `<g id="mouthG"></g>`,
-                },
-                nearLeg: { origin: [116, 176], art: talon(116) },
-                nearArm: {
-                    origin: [144, 108],
-                    art: `<path d="M150 104 q12 30 -8 52 q16 -8 20 -30 q2 -16 -12 -22z" fill="#3a30b0"/>`,
-                },
-                earL: { origin: [66, 58], art: `<path d="M58 66 L48 30 L80 56 Z" fill="url(#bmB)"/>` },
-                earR: { origin: [134, 58], art: `<path d="M142 66 L152 30 L120 56 Z" fill="url(#bmB)"/>` },
-            },
-            mouth: { cx: 100, cy: 104, color: '#f19100', beak: true },
-        };
-    },
-};
-export const khersi = {
-    slug: 'khersi', name: 'Khersi', role: 'Math',
-    eyes: { x: [84, 116], y: 80, r: 10.5 }, lidColor: '#c79f63', browColor: '#6a4526',
-    gaits: [],
-    posture: {
-        sad: { spine: 10, sink: 5, ears: 22, headDrop: 4 },
-        sleepy: { spine: 5, sink: 7, ears: 14, headTilt: 13, headDrop: 3 },
-        excited: { spine: -5, sink: -3, ears: -16, headDrop: -3 },
-        surprised: { spine: -8, sink: -3, ears: -20, headDrop: -4 },
-        thinking: { spine: 3, headTilt: 14, ears: 6 },
-        love: { spine: -1, headTilt: 10, ears: -8 },
-    },
-    body3d: {
-        layers: {
-            torso: {
-                pivot: [100, 176, 0],
-                parts: [
-                    { shape: 'sphere', at: [100, 150, 0], size: [44, 36, 34], color: '#b08863' },
-                    { shape: 'sphere', at: [100, 158, 18], size: [25, 22, 14], color: '#dcc7a0' },
-                    { shape: 'sphere', at: [78, 178, 10], size: [13, 8, 12], color: '#b08863' },
-                    { shape: 'sphere', at: [122, 178, 10], size: [13, 8, 12], color: '#b08863' },
-                ],
-            },
-            earL: {
-                pivot: [72, 57, -6],
-                parts: [
-                    { shape: 'sphere', at: [66, 50, -6], size: [18, 18, 8], color: '#a6741c' },
-                    { shape: 'sphere', at: [66, 50, -1], size: [10, 10, 3], color: '#d9ac74', noOutline: true },
-                ],
-            },
-            earR: {
-                pivot: [128, 57, -6],
-                parts: [
-                    { shape: 'sphere', at: [134, 50, -6], size: [18, 18, 8], color: '#a6741c' },
-                    { shape: 'sphere', at: [134, 50, -1], size: [10, 10, 3], color: '#d9ac74', noOutline: true },
-                ],
-            },
-            head: {
-                pivot: [100, 121, 0],
-                parts: [
-                    { shape: 'sphere', at: [100, 86, 0], size: [43, 43, 38], color: '#c79f63' },
-                    { shape: 'sphere', at: [100, 104, 26], size: [25, 18, 14], color: '#efe0c4' },
-                    { shape: 'sphere', at: [100, 98, 38], size: [7.5, 5.4, 4], color: '#3b2314' },
-                    { shape: 'sphere', at: [74, 98, 31], size: [7, 4.6, 1.2], rot: [0, -36, 0], color: '#f0a0a0', flat: true, opacity: 0.6, noOutline: true },
-                    { shape: 'sphere', at: [126, 98, 31], size: [7, 4.6, 1.2], rot: [0, 36, 0], color: '#f0a0a0', flat: true, opacity: 0.6, noOutline: true },
-                ],
-            },
-        },
-        face: {
-            layer: 'head',
-            center: [100, 86, 0],
-            eyes: { z: 35, iris: '#4a2e18' },
-            brows: { y: 64, z: 29 },
-            mouth: { x: 100, y: 116, z: 36, color: '#5a3a1e' },
-        },
-        shadow: 50,
-    },
-    render({ emotion, intensity }) {
-        const e = eyes(84, 116, 80, 10.5, 'khIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
-        const b = brows(84, 116, 64, emotion.brow, '#6a4526');
-        return {
-            grads: `
-      <radialGradient id="khHh" cx="40%" cy="26%" r="80%"><stop offset="0" stop-color="#e6cea2"/><stop offset=".55" stop-color="#c79f63"/><stop offset="1" stop-color="#a07c46"/></radialGradient>
-      <radialGradient id="khB" cx="42%" cy="28%" r="82%"><stop offset="0" stop-color="#c99f6f"/><stop offset=".6" stop-color="#b08863"/><stop offset="1" stop-color="#8a6644"/></radialGradient>
-      <radialGradient id="khM" cx="42%" cy="28%" r="78%"><stop offset="0" stop-color="#f7ead2"/><stop offset="1" stop-color="#e6d0af"/></radialGradient>
-      <radialGradient id="khEar" cx="50%" cy="28%" r="82%"><stop offset="0" stop-color="#b98322"/><stop offset="1" stop-color="#8a5f14"/></radialGradient>
-      <radialGradient id="khIris" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#7a4e2c"/><stop offset=".6" stop-color="#4a2e18"/><stop offset="1" stop-color="#241207"/></radialGradient>
-      <radialGradient id="khCo" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5a3a1e" stop-opacity=".18"/></radialGradient>`,
-            art: '',
-            layers: {
-                shadow: { art: `<ellipse cx="100" cy="188" rx="50" ry="8" fill="#000" opacity=".11"/>` },
-                torso: {
-                    origin: [100, 176],
-                    art: `<ellipse cx="100" cy="150" rx="44" ry="36" fill="url(#khB)"/>` +
-                        `<ellipse cx="100" cy="158" rx="25" ry="22" fill="#dcc7a0"/>` +
-                        `<ellipse cx="100" cy="150" rx="44" ry="36" fill="url(#khCo)"/>` +
-                        `<ellipse cx="78" cy="178" rx="13" ry="8" fill="url(#khB)"/>` +
-                        `<ellipse cx="122" cy="178" rx="13" ry="8" fill="url(#khB)"/>`,
-                },
-                earL: {
-                    origin: [72, 57],
-                    art: `<circle cx="66" cy="50" r="18" fill="url(#khEar)"/>` +
-                        `<circle cx="66" cy="50" r="10" fill="#d9ac74"/>`,
-                },
-                earR: {
-                    origin: [128, 57],
-                    art: `<circle cx="134" cy="50" r="18" fill="url(#khEar)"/>` +
-                        `<circle cx="134" cy="50" r="10" fill="#d9ac74"/>`,
-                },
-                head: {
-                    origin: [100, 121],
-                    art: `<circle cx="100" cy="86" r="43" fill="url(#khHh)"/>` +
-                        `<circle cx="100" cy="86" r="43" fill="url(#khCo)"/>` +
-                        `<ellipse cx="100" cy="104" rx="25" ry="18" fill="url(#khM)"/>` +
-                        e + b +
-                        `<ellipse cx="74" cy="98" rx="7" ry="4.6" fill="#f0a0a0" opacity=".6"/>` +
-                        `<ellipse cx="126" cy="98" rx="7" ry="4.6" fill="#f0a0a0" opacity=".6"/>` +
-                        `<ellipse cx="100" cy="98" rx="7.5" ry="5.4" fill="#3b2314"/>` +
-                        `<ellipse cx="97.4" cy="96" rx="1.9" ry="1.4" fill="#fff" opacity=".5"/>` +
-                        `<path d="M100 104 v6" stroke="#6a4526" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>` +
-                        `<g id="mouthG"></g>`,
-                },
-            },
-            mouth: { cx: 100, cy: 116, color: '#5a3a1e' },
+            mouth: { cx: 100, cy: 50, color: '#0f5a29' },
         };
     },
 };
@@ -1151,6 +968,9 @@ export const robo = {
     },
 };
 export const CHARACTERS = {
-    roozi, ava, pashmak, laki, tondpa, boomi, khersi, simorgh, charkhi, robo,
+    roozi, ava, pashmak, laki, tondpa, boomi, khersi, simorgh, charkhi, robo, kian, nova,
+    dino, [PENGUIN.slug]: penguin, [ELEPHANT.slug]: elephant,
 };
+export { dino, penguin, elephant, pashmak, khersi, boomi, tondpa };
+export { DINO_FIRE_ANCHOR } from './dino.js';
 export const CHARACTER_SLUGS = /* @__PURE__ */ Object.keys(CHARACTERS);

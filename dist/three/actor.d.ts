@@ -9,7 +9,7 @@
  * makes the no-WebGL fallback possible: when no context can be created, the
  * same calls go to an `ActorRig` in the same host.
  */
-import type { ActorFrame, CharacterSpec, Gesture, PlayGestureOptions } from '../types.js';
+import { type ActorFrame, type CharacterSpec, type Gesture, type Heading, type PlayGestureOptions } from '../types.js';
 import type { MotionOverrides, MotionSettings } from '../motion.js';
 import { type VisemeCue, type SpeakOptions, type SpeechHandle } from '../speech.js';
 import { ActorModel, type ActorModelOptions } from './model.js';
@@ -79,6 +79,8 @@ export declare class ThreeActor {
     private generation;
     /** stops following the OS reduced-motion setting */
     private unwatchReduced;
+    /** what turnTo() was last given, for a model built after it */
+    private headingGoal;
     /** what setMotion() was last given, for a renderer built after it */
     private motionOverrides;
     /** bumped per animation loop, so a stopped one cannot re-arm itself */
@@ -168,6 +170,13 @@ export declare class ThreeActor {
      */
     speak(input: string | readonly VisemeCue[], options?: number | SpeakOptions): SpeechHandle;
     blink(): void;
+    /** Which way the character is turned, or turning: see {@link turnTo}. */
+    get heading(): Heading;
+    /**
+     * As {@link ActorModel.turnTo}. Kept across a change of character or
+     * renderer; the SVG fallback has no side drawing and stays front on.
+     */
+    turnTo(heading: Heading): void;
     setMotion(overrides?: MotionOverrides): void;
     setCharacter(spec: CharacterSpec): void;
     /** Skin the current model with its 2D art, unless that is switched off. */

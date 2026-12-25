@@ -210,8 +210,11 @@ test('the brows take the 2D brow lines', () => {
   m.dispose()
 })
 
+// The primitive face and the DOM skin are what a character without a sculpt uses.
+const unsculpted = { ...CHARACTERS.roozi, mouths: undefined, body3d: { ...CHARACTERS.roozi.body3d, sculpt: undefined } }
+
 test('every viseme picks one mouth, and the closed ones differ', () => {
-  const m = model()
+  const m = new ActorModel(unsculpted, { random: rnd, blink: false, micro: { amount: 0 } })
   const shown = (mouth) => ['open', 'smile', 'press'].filter((k) => mouth[k].visible)
   for (const v of Object.keys(VISEMES)) {
     m.apply({ viseme: v, mouthOpen: 0 })
@@ -277,7 +280,8 @@ test('speak runs on the model clock and ends at rest', () => {
 })
 
 test('a walk drives the limbs from the gait table and stops cleanly', () => {
-  const m = model()
+  // The plain table; Roozi's weighted walk is in test/walk-weighted.test.mjs.
+  const m = new ActorModel({ ...roozi, walkStyle: undefined }, { random: rnd, blink: false, micro: { amount: 0 } })
   m.apply({ locomotion: 'walk' })
   run(m, 0.2)
   const leg = m.parts.joints.get('nearLeg').node
@@ -525,8 +529,8 @@ test('the fur drops the marks on an outline, not its gradient or a second colour
 })
 
 test('without a DOM the skin is a no-op and the primitives stay', async () => {
-  const m = model()
-  await skinModel(m.parts, roozi)
+  const m = new ActorModel(unsculpted, { random: rnd, blink: false, micro: { amount: 0 } })
+  await skinModel(m.parts, unsculpted)
   const head = m.parts.joints.get('head').node
   assert.ok(head.children.some((c) => c.isMesh && c.visible), 'head primitives still shown')
   assert.ok(!head.children.some((c) => c.name.startsWith('skin-')), 'no skin added')

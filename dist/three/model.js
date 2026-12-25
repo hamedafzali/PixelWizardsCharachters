@@ -1,15 +1,16 @@
 import * as THREE from 'three';
+import { HEADINGS } from '../types.js';
 import { defaultFrame } from '../types.js';
 import { resolveEmotion } from '../emotions.js';
 import { eyeWidenScale } from '../draw.js';
 import { easePosture, resolvePosture, posturePoses } from '../posture.js';
 import { composePoses, fadePose, reportAll, STOP_EASE } from '../timing.js';
-import { armPose, armRig } from './arms.js';
+import { armPose, armRig, boundArm } from './arms.js';
 import { gestureTarget, resolveGesture3D } from './gestures3d.js';
 import { sampleAction } from '../sample.js';
 import { IdleMicroMotion, blinkStyle } from '../micro.js';
 import { FrameInterpolator } from '../interpolate.js';
-import { LocomotionDriver, LOCO_TARGETS, LOCO_FALLBACK_POSES, LOCO_FALLBACK_DUR, drivesGait, samplePhase, wrapPhase, } from '../locomotion.js';
+import { LocomotionDriver, LOCO_TARGETS, FOLLOW_TARGETS, WEIGHTED_WALK, LOCO_FALLBACK_POSES, LOCO_FALLBACK_DUR, drivesGait, samplePhase, wrapPhase, } from '../locomotion.js';
 import { planGesture, gaitDrivenLayers } from '../gestures.js';
 import { VISEMES } from '../visemes.js';
 import { SpeechTrack, speakArgs, unspoken } from '../speech.js';
@@ -43,8 +44,15 @@ export const MOOD_POSES = {
 };
 export const MOTION_3D = { depth: { travel: 0 }, attention: { turn: 0, pitch: 0 } };
 const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
+const SIDE_DEG = 45;
+const HEADING_DEG = { left: -SIDE_DEG, right: SIDE_DEG, front: 0 };
+const TURN_SECONDS = 0.4;
 export class ActorModel {
     constructor(spec, opts = {}) {
+        this.headingGoal = 'front';
+        this.headingFrom = 0;
+        this.headingDeg = 0;
+        this.headingT = 1;
         this.loco = new LocomotionDriver();
         this.source = null;
         this.contrib = new Map();
@@ -112,7 +120,10 @@ export class ActorModel {
             reduced: this.reduced,
             frame: this.frame,
             blink: this.opts.blink === true && !this.reduced,
-            solveArm: (arm, key) => armPose(armRig(this.spec, arm), key),
+            solveArm: (arm, key) => {
+                const rig = armRig(this.spec, arm);
+                return boundArm(rig, armPose(rig, key));
+            },
         });
         if (this.source !== source)
             return;
@@ -202,6 +213,37 @@ export class ActorModel {
         if (this.reduced)
             this.settle();
     }
+    get heading() {
+        return this.headingGoal;
+    }
+    turnTo(heading) {
+        if (this.disposed)
+            return;
+        if (!HEADINGS.includes(heading)) {
+            this.opts.onInvalidFrame?.({ channel: 'heading', value: heading, kept: this.headingGoal });
+            return;
+        }
+        if (heading !== this.headingGoal) {
+            this.headingGoal = heading;
+            this.headingFrom = this.headingDeg;
+            this.headingT = 0;
+        }
+        if (this.reduced || this.held) {
+            this.landTurn();
+            this.flush();
+        }
+    }
+    landTurn() {
+        this.headingDeg = HEADING_DEG[this.headingGoal];
+        this.headingT = 1;
+    }
+    tickTurn(dt) {
+        if (this.headingT >= 1)
+            return;
+        this.headingT = Math.min(1, this.headingT + dt / TURN_SECONDS);
+        const k = this.headingT * this.headingT * (3 - 2 * this.headingT);
+        this.headingDeg = this.headingFrom + (HEADING_DEG[this.headingGoal] - this.headingFrom) * k;
+    }
     get turn() {
         return { ...DEFAULT_TURN3D, ...this.spec.body3d?.turn };
     }
@@ -248,6 +290,7 @@ export class ActorModel {
             this.flush();
     }
     finish() {
+        this.landTurn();
         this.interp.finish();
         this.frame = this.interp.current;
         this.sync();
@@ -289,6 +332,7 @@ export class ActorModel {
             this.settle();
             return;
         }
+        this.tickTurn(dt);
         this.tickLocomotion(dt);
         const m = this.micro.tick(dt, this.frame);
         this.set('torso', 'micro', m.torso);
@@ -345,12 +389,17 @@ export class ActorModel {
     tickLocomotion(dt) {
         const speed = Math.max(0.3, this.frame.speed);
         const gait = this.drivenGait();
-        this.loco.advance(dt, gait, speed);
+        const table = gait === 'walk' && this.spec.walkStyle === 'weighted' ? WEIGHTED_WALK : undefined;
+        this.loco.advance(dt, gait, speed, table);
         for (const t of LOCO_TARGETS) {
             if (t !== 'root' && t !== 'torso' && !this.has(t))
                 continue;
             this.set(t, 'loco', this.loco.pose(t));
         }
+        if (this.spec.walkStyle)
+            for (const t of FOLLOW_TARGETS)
+                if (this.has(t))
+                    this.set(t, 'loco', this.loco.pose(t));
         const l = this.frame.locomotion;
         if (gait === null && (l === 'walk' || l === 'fly')) {
             this.fallbackPhase = wrapPhase(this.fallbackPhase + dt / (LOCO_FALLBACK_DUR[l] / speed));
@@ -494,7 +543,7 @@ export class ActorModel {
             const t = gestureTarget(cls);
             return t === 'root' || t === 'body' || (t !== null && this.has(t));
         };
-        return planGesture(g, this.frame.locomotion, this.drivenGait(), hasLayer, this.spec.gestureFallback);
+        return planGesture(g, this.frame.locomotion, this.drivenGait(), hasLayer, this.spec.gestureFallback, this.spec);
     }
     tickGestures(dt) {
         const done = new Set();
@@ -572,7 +621,7 @@ export class ActorModel {
         if (this.disposed)
             return unspoken();
         const [said, opts] = speakArgs(input, options);
-        const track = new SpeechTrack(said, opts, (viseme, mouthOpen) => this.apply({ viseme, mouthOpen }));
+        const track = new SpeechTrack(said, { mouths: this.spec.mouths, ...opts }, (viseme, mouthOpen) => this.apply({ viseme, mouthOpen }));
         const previous = this.speech;
         this.speech = track;
         previous?.end('interrupted');
@@ -623,6 +672,7 @@ export class ActorModel {
             bucket.delete('locoFallback');
         }
         if (this.reduced) {
+            this.landTurn();
             this.gestures = [];
             this.endGone('interrupted');
             this.shut = 0;
@@ -648,7 +698,7 @@ export class ActorModel {
             let rx = 0;
             let ry = 0;
             if (t === 'root')
-                ry = yaw.body * turn.body * D2R;
+                ry = (yaw.body * turn.body + this.headingDeg * Math.sign(this.built.object.scale.x)) * D2R;
             if (t === 'head') {
                 ry = ((yaw.head - yaw.body) * turn.body + look.x * turn.head) * D2R;
                 rx = look.y * turn.pitch * D2R;
@@ -711,7 +761,8 @@ export class ActorModel {
             b.mesh.rotation.set(0, 0, Math.PI / 2 - Math.atan2(r - l, 2 * b.half));
         });
         const drawn = this.mouthFrame();
-        const v = VISEMES[drawn.viseme];
+        const named = VISEMES[drawn.viseme];
+        const v = named.as ? VISEMES[named.as] : named;
         const o = Math.max(v.o, drawn.mouthOpen);
         const w = (v.w ?? 1) / (v.r ?? 1);
         const m = face.mouth;

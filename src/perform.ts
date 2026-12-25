@@ -271,11 +271,16 @@ function compile(channel: Channel, keys: Key[], ctx: PoseContext): [MotionTarget
   if (channel === 'nearArm' || channel === 'farArm') {
     if (!ctx.has(channel)) return []
     const sign = channel === 'farArm' ? 1 : -1
+    // A near arm that may not swing high (see `armReach`) keeps its size too.
+    const reach = !three && channel === 'nearArm' ? ctx.spec.armReach : undefined
+    const share = reach === undefined ? 1 : Math.min(1, reach / Math.max(reach, ...keys.map((key) => key.up ?? 0)))
     return [[channel, keys.map((key) => ({
       at: key.at,
       ...(three
         ? ctx.solveArm!(channel, key.arm ?? (key.up ? { out: Math.max(0, key.up) } : 'rest'))
-        : { rot: sign * (key.up ?? 0), sx: (key.grow ?? 1) * (key.wide ?? 1), sy: key.grow ?? 1, x: sign * (key.tuck ?? 0), y: key.y ?? 0 }),
+        : reach !== undefined
+          ? { rot: sign * ((key.up ?? 0) > 0 ? key.up! * share : (key.up ?? 0)), sx: 1, sy: 1, x: 0, y: key.y ?? 0 }
+          : { rot: sign * (key.up ?? 0), sx: (key.grow ?? 1) * (key.wide ?? 1), sy: key.grow ?? 1, x: sign * (key.tuck ?? 0), y: key.y ?? 0 }),
     }))]]
   }
   if (channel === 'ears') {
@@ -815,14 +820,16 @@ export class Performer implements PoseSource {
         add(out, target, scale(sampleTrack(keys, u, l.loop, ease === 'snap'), k, angle ? 1 : energy))
       }
     }
-    this.raise(wantFront, out, gestureOn)
+    this.raise(wantFront, out, gestureOn, ctx)
     return out
   }
 
   /** In front only once the arm is clear of hanging, so it never pops at rest. */
-  private raise(want: Set<LayerName>, out: Partial<Record<MotionTarget, Pose>>, gestureOn: boolean): void {
+  private raise(want: Set<LayerName>, out: Partial<Record<MotionTarget, Pose>>, gestureOn: boolean, ctx: PoseContext): void {
     this.raised.clear()
-    if (gestureOn) return
+    // Where a limb is held low for the face's sake (`armReach`), the other one
+    // does not come in front of it either.
+    if (gestureOn || ctx.spec.armReach !== undefined) return
     for (const arm of want) {
       if (Math.abs(out[arm as MotionTarget]?.rot ?? 0) > 32) this.raised.add(arm)
     }
@@ -1038,7 +1045,7 @@ export class Performer implements PoseSource {
       if (react && target === 'body') continue
       add(out, target, p)
     }
-    this.raise(wantFront, out, false)
+    this.raise(wantFront, out, false, ctx)
     return out
   }
 

@@ -220,37 +220,46 @@ test('simorgh now flies under the layered convention, not the unlayered one', ()
  * posture mean something different per character. See the authoring rules on
  * {@link RigLayers}.
  */
-test('boomi has no head layer, and no implicit one either', () => {
-  const svg = renderActorSVG(CHARACTERS.boomi, defaultFrame('boomi'))
+test('charkhi has no head layer, and no implicit one either', () => {
+  const svg = renderActorSVG(CHARACTERS.charkhi, defaultFrame('charkhi'))
   assert.ok(!svg.includes('lyr-head'),
-    'an owl has no neck, so it must not carry a head layer — implicit or declared')
+    'a car has no neck, so it must not carry a head layer — implicit or declared')
   // The face still renders, riding the torso.
   for (const hook of ['eyeG', 'browsG', 'mouthG', 'lidLo']) {
     assert.ok(svg.includes(hook), `${hook} vanished with the head layer`)
   }
-  // And the ear tufts survive as their own layers, so they can still droop.
-  assert.ok(svg.includes('lyr-earL') && svg.includes('lyr-earR'), 'the tufts lost their layers')
+  // And the antennae survive as their own layers, so they can still droop.
+  assert.ok(svg.includes('lyr-earL') && svg.includes('lyr-earR'), 'the antennae lost their layers')
 })
 
-test("boomi's ear tufts hang off the torso, not off a headless wrapper", () => {
-  const svg = renderActorSVG(CHARACTERS.boomi, defaultFrame('boomi'))
+test("charkhi's antennae hang off the torso, not off a headless wrapper", () => {
+  const svg = renderActorSVG(CHARACTERS.charkhi, defaultFrame('charkhi'))
   // The failure this guards is subtle: wrapping the ears in a `.lyr-head` with
   // no origin resurrects the layer, pivoting about its own bounding-box centre,
   // and posture's headDrop lands on it after all.
   const beforeEars = svg.slice(0, svg.indexOf('lyr-earL'))
-  assert.ok(beforeEars.includes('lyr-torso'), 'the tufts should be inside the torso group')
+  assert.ok(beforeEars.includes('lyr-torso'), 'the antennae should be inside the torso group')
   assert.ok(!/<g class="lyr-head"[^>]*>/.test(svg))
 })
 
-test("boomi still computes head posture — it simply lands on nothing", () => {
+test("charkhi still computes head posture — it simply lands on nothing", () => {
   // Exactly like tail droop on a character with no tail. The values are real;
   // there is no target, and that is the correct outcome rather than a gap.
-  const sad = resolvePosture('sad', 1, CHARACTERS.boomi.posture)
+  const sad = resolvePosture('sad', 1, CHARACTERS.charkhi.posture)
   assert.ok(sad.headDrop > 0, 'the shared preset still produces a headDrop')
   assert.ok(sad.tail > 0, 'and a tail droop, for a character with no tail')
-  const svg = renderActorSVG(CHARACTERS.boomi, { ...defaultFrame('boomi'), emotion: 'sad' })
+  const svg = renderActorSVG(CHARACTERS.charkhi, { ...defaultFrame('charkhi'), emotion: 'sad' })
   assert.ok(!svg.includes('lyr-head'))
   assert.ok(!svg.includes('lyr-tail'))
+})
+
+test('boomi turns its head on an explicit pivot, carrying the face and the tufts', () => {
+  const svg = renderActorSVG(CHARACTERS.boomi, defaultFrame('boomi'))
+  assert.match(svg, /<g class="lyr-head" style="transform-origin:100px 116px"/)
+  const head = svg.slice(svg.indexOf('lyr-head'))
+  for (const hook of ['lyr-earL', 'lyr-earR', 'eyeG', 'browsG', 'mouthG']) {
+    assert.ok(head.includes(hook), `${hook} is not inside the head`)
+  }
 })
 
 test('roozi keeps its head layer, because a fox has a neck', () => {
@@ -523,8 +532,8 @@ test('ava\'s hair crown paints after her face, not before it', () => {
   // only the two side locks visible. The face circle's fill is unique in the
   // string, so its index is unambiguous.
   const svg = renderActorSVG(CHARACTERS.ava, defaultFrame('ava'))
-  const faceAt = svg.indexOf('r="45" fill="url(#avS)"')
-  const hairAt = svg.indexOf('M55 92c0-30 20-50 45-50')
+  const faceAt = svg.indexOf('r="39" fill="url(#avS)"')
+  const hairAt = svg.indexOf('M59.5 70c0-27')
   assert.ok(faceAt >= 0 && hairAt >= 0, 'both the face circle and the hair crown must be present')
   assert.ok(faceAt < hairAt, 'the face-skin circle must paint before the hair crown, or the crown vanishes under it')
 })
@@ -539,22 +548,15 @@ test('ava\'s hair crown paints after her face, not before it', () => {
 // emotion, never ears) but inherits from `POSTURES` regardless.
 
 test('ava: each pigtail pivots at the head/bunch chord midpoint, not at its own centre', () => {
-  // Unlike Khersi's ears, the bunch centre sits just *inside* the head disc
-  // (d ≈ 42 < head.r 45) — but the bunch is still big enough (r 13.5) that its
-  // circle crosses the boundary, so the two-circle intersection is still well
-  // defined and the bunch centre would still be wrong: rotating about it is
-  // not a true no-op here (the bunch isn't concentric with the head), but it
-  // is not the point where the hair actually leaves the skull either, which is
-  // what a gesture/posture sweep alone would never catch.
+  // The bunch centre sits just outside the head disc (d ≈ 43, head.r 39) and
+  // the bunch (r 12) crosses the boundary, so the chord midpoint is where the
+  // hair leaves the skull; the bunch centre is about 5 units from it.
   for (const [side, bunch] of Object.entries(AV.pigtails)) {
     const { d, point: want } = earChordMidpoint(bunch, AV.head)
     assert.ok(d > Math.abs(AV.head.r - bunch.r) && d < AV.head.r + bunch.r,
       `${side}: precondition — the bunch circle should actually cross the head boundary`)
     const got = headPivot('ava', side)
-    // Tighter than Khersi's <= 1: here the bunch centre sits only ~0.9 units
-    // from the true chord midpoint (unlike an ear centred well outside the
-    // skull), so a loose tolerance would let that exact wrong-but-plausible
-    // pivot pass undetected.
+    // Half a unit: the pivot is read straight off the two circles.
     assert.ok(Math.hypot(got[0] - want[0], got[1] - want[1]) <= 0.5,
       `${side} pivot ${JSON.stringify(got)} is not the chord midpoint [${want.map((n) => n.toFixed(2))}]`)
   }
@@ -598,7 +600,7 @@ test('ava: the pigtails paint behind the face, not on top of it', () => {
   // outside the group entirely.
   const svg = renderActorSVG(CHARACTERS.ava, defaultFrame('ava'))
   const earAt = svg.indexOf('lyr-earL')
-  const faceAt = svg.indexOf('r="45" fill="url(#avS)"')
+  const faceAt = svg.indexOf('r="39" fill="url(#avS)"')
   assert.ok(earAt >= 0 && faceAt >= 0, 'both a pigtail base and the face circle must be present')
   assert.ok(earAt < faceAt, 'the pigtail bases must paint before the face circle, or they cover it')
 })

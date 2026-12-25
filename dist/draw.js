@@ -1,5 +1,5 @@
 const INK = '#2a1a12';
-export function eyes(x1, x2, y, r, irisId, squint = 0, wide = 0, style = 'open') {
+export function eyes(x1, x2, y, r, irisId, squint = 0, wide = 0, style = 'open', soft) {
     const s = eyeWidenScale(wide);
     const one = (cx, i) => {
         const look = style === 'wink' ? (i === 1 ? 'joy' : 'open')
@@ -27,12 +27,12 @@ export function eyes(x1, x2, y, r, irisId, squint = 0, wide = 0, style = 'open')
         let upper = '';
         if (lid) {
             const top = y - r * 1.28;
-            const edge = top + lid[0] * r * 2.56;
+            const edge = top + lid[0] * (soft?.cover ?? 1) * r * 2.56;
             const tilt = lid[1] * r * 2.2 * (i === 0 ? 1 : -1);
             const line = `M${cx - r * 1.15} ${edge + tilt / 2} Q ${cx} ${edge - r * 0.12} ${cx + r * 1.15} ${edge - tilt / 2}`;
             upper =
                 `<path d="${line} L ${cx + r * 1.3} ${top - r} L ${cx - r * 1.3} ${top - r} Z" fill="var(--lidfill)"/>` +
-                    `<path d="${line}" stroke="${INK}" stroke-width="${r * 0.24}" fill="none"/>`;
+                    `<path d="${line}" stroke="${INK}" stroke-width="${r * (soft?.line ?? 0.24)}" fill="none"/>`;
         }
         const star = look === 'star'
             ? `<path d="M${cx + r * 0.3} ${y - r * 0.02} l${r * 0.12} ${r * 0.3} l${r * 0.3} ${r * 0.12} l${-r * 0.3} ${r * 0.12} l${-r * 0.12} ${r * 0.3} l${-r * 0.12} ${-r * 0.3} l${-r * 0.3} ${-r * 0.12} l${r * 0.3} ${-r * 0.12} z" fill="#fff"/>`
@@ -72,13 +72,14 @@ export const BROW_POSES = {
     proud: [[5, 5, 1], [5, 5, 1]],
     shy: [[5, -1, 1], [5, -1, 1]],
 };
-export function brows(x1, x2, y, browKey, color) {
+export function brows(x1, x2, y, browKey, color, 
+{ thick = 3.6, arch: round = 0 } = {}) {
     const w = 9;
     const one = (cx, i) => {
         const [inner, outer, arch] = (BROW_POSES[browKey] ?? BROW_POSES.idle)[i];
         const l = y - 1 - (i === 0 ? outer : inner);
         const r = y - 1 - (i === 0 ? inner : outer);
-        return `<path d="M${cx - w} ${l} Q ${cx} ${(l + r) / 2 - arch} ${cx + w} ${r}" stroke="${color}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
+        return `<path d="M${cx - w} ${l} Q ${cx} ${(l + r) / 2 - arch - round} ${cx + w} ${r}" stroke="${color}" stroke-width="${thick}" stroke-linecap="round" fill="none"/>`;
     };
     return `<g class="browsG">${one(x1, 0)}${one(x2, 1)}</g>`;
 }
@@ -114,4 +115,7 @@ export function faceMark(mark, x1, x2, y, r) {
         a = [x1 - r * 0.7, x2 + r * 0.7].map((x) => `<ellipse cx="${x}" cy="${y + r * 1.75}" rx="${10 * s}" ry="${5.6 * s}" fill="#ff4f7d" opacity=".55"/>` +
             `<path d="M${x - 4 * s} ${y + r * 1.75 + 3 * s} l${3 * s} ${-6 * s} M${x + s} ${y + r * 1.75 + 3 * s} l${3 * s} ${-6 * s}" stroke="#c4224f" stroke-width="1.3" stroke-linecap="round"/>`).join('');
     return a ? `<g class="faceFx">${a}</g>` : '';
+}
+export function mapPath(d, to) {
+    return d.replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (_, x, y) => to(Number(x), Number(y)).map((v) => Math.round(v * 100) / 100).join(' '));
 }

@@ -17,6 +17,7 @@ export type {
   GestureEnd,
   PlayGestureOptions,
   Facing,
+  Heading,
   BrowKey,
   EmotionSpec,
   EmotionOverrides,
@@ -28,7 +29,7 @@ export type {
   PostureSpec,
   PostureMap,
 } from './types.js'
-export { defaultFrame, LAYER_ORDER, LOCOMOTIONS, FACINGS } from './types.js'
+export { defaultFrame, LAYER_ORDER, LOCOMOTIONS, FACINGS, HEADINGS } from './types.js'
 
 export { EMOTIONS, EMOTION_LABELS, resolveEmotion } from './emotions.js'
 export { POSTURES, resolvePosture, posturePoses } from './posture.js'
@@ -53,14 +54,14 @@ export {
   gestureLayers, gaitDrivenLayers, conflictsWithGait, locoTargetLayer,
 } from './gestures.js'
 export type { GestureDef, GesturePart, GesturePlan } from './gestures.js'
-export { VISEMES, PMAP, textToVisemes } from './visemes.js'
+export { VISEMES, PMAP, textToVisemes, type VisemeOptions } from './visemes.js'
 export type { VisemeCue, MediaClock, ContextClock, SpeakOptions, SpeechHandle, SpeechEnd } from './speech.js'
 export { cuesFromWords, cuesFromCharacters, cuesFromAzure, cuesFromPolly, type WordTiming } from './speech-adapters.js'
 export { sanitizeFrame } from './validate.js'
 export type { FrameIssue, OnInvalidFrame } from './validate.js'
 export { eyes, brows, eyeWidenScale, eyeWidenTransform, eyeLidRy } from './draw.js'
 import './builtins.js'
-export { CHARACTERS, CHARACTER_SLUGS } from './characters/index.js'
+export { CHARACTERS, CHARACTER_SLUGS, DINO_FIRE_ANCHOR } from './characters/index.js'
 export { registerCharacters } from './registry.js'
 
 export { renderActorSVG, drawMouth } from './render.js'
@@ -75,12 +76,12 @@ export type {
   AttentionSettings, BodySettings, DepthSettings, MotionTarget, MotionInput, MotionOutput,
 } from './motion.js'
 export { DEFAULT_TURN3D, BROW_LINES } from './body3d.js'
-export type { Body3DSpec, Layer3D, Part3D, Shape3D, Face3D, Turn3D } from './body3d.js'
+export type { Body3DSpec, Layer3D, Part3D, Shape3D, Face3D, Turn3D, Tone3D } from './body3d.js'
 export { ActorRig, RIG_CSS, artKeyOf } from './rig.js'
 export type { RigOptions } from './rig.js'
 export {
   LocomotionDriver, GAITS, LOCO_TARGETS, LOCO_FALLBACK_POSES, LOCO_FALLBACK_DUR, WALK_PHASES, FLY_PHASES, ROLL_PHASES, WING_FOLD_SX,
-  samplePhase, wrapPhase, canDrive, drivesGait,
+  samplePhase, wrapPhase, canDrive, drivesGait, walkGroundSpeed, WALK_GROUND_SPEED,
   type GaitName, type LocoTarget, type Gait, type PhaseKey,
 } from './locomotion.js'
 export { Performer, seeded, sampleTrack } from './perform.js'

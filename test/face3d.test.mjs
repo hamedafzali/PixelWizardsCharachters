@@ -28,7 +28,9 @@ test('every emotion on every character has its own 3D face', () => {
     }
     m.apply({ emotion: 'neutral' })
     m.finish()
-    assert.equal(Object.values(fx(m)).flat().length, 0, `${slug}: neutral keeps the model's own face`)
+    // A sculpted head has no model mouth of its own: it shows the drawn one at rest too.
+    const own = Object.entries(fx(m)).filter(([n]) => !(CHARACTERS[slug].body3d.sculpt && n === 'fx-mouth'))
+    assert.equal(own.flatMap(([, c]) => c).length, 0, `${slug}: neutral keeps the model's own face`)
     m.dispose()
   }
 })

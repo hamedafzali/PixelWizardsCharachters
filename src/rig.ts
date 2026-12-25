@@ -1,7 +1,7 @@
 import type { ActPose,
   ActorFrame, CharacterSpec, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides, LayerName,
-  PostureSpec,
-} from './types.js'
+  PostureSpec, Heading } from './types.js'
+import { HEADINGS } from './types.js'
 import { defaultFrame } from './types.js'
 import { renderArtSVG, drawMouth, mouthSize, namespaceIds, CARRIER_ORIGIN } from './render.js'
 import { writeMarkup } from './csp.js'
@@ -14,7 +14,7 @@ import { sampleAction } from './sample.js'
 import { IdleMicroMotion, blinkStyle, type MicroConfig } from './micro.js'
 import { FrameInterpolator, type InterpolationProfile } from './interpolate.js'
 import {
-  LocomotionDriver, LOCO_TARGETS, LOCO_FALLBACK_POSES, drivesGait, wrapPhase, samplePhase,
+  LocomotionDriver, LOCO_TARGETS, FOLLOW_TARGETS, WEIGHTED_WALK, LOCO_FALLBACK_POSES, drivesGait, wrapPhase, samplePhase,
   type GaitName, type LocoTarget,
 } from './locomotion.js'
 import { planGesture, type GesturePart, type GesturePlan } from './gestures.js'
@@ -296,6 +296,7 @@ function fireAnchor(el: Element | null, at: (x: number, y: number) => { x: numbe
  * only doing a full re-render when the art itself changes.
  */
 export class ActorRig {
+  private headingGoal: Heading = 'front'
   spec: CharacterSpec
   frame: ActorFrame
   private opts: RigOptions
@@ -777,6 +778,24 @@ export class ActorRig {
    * force a full re-render (the squint/widen/brow are baked into the art), then
    * re-apply the live channels. Used by editor UIs for instant preview.
    */
+  /** Which way {@link turnTo} last pointed it. */
+  get heading(): Heading {
+    return this.headingGoal
+  }
+
+  /**
+   * There is no side drawing, so the picture does not change: this is here so
+   * that one command list drives both renderers. `ActorFrame.facing` still
+   * mirrors the drawing.
+   */
+  turnTo(heading: Heading): void {
+    if (!HEADINGS.includes(heading)) {
+      this.opts.onInvalidFrame?.({ channel: 'heading', value: heading, kept: this.headingGoal })
+      return
+    }
+    this.headingGoal = heading
+  }
+
   setEmotions(emotions?: EmotionOverrides): void {
     this.opts.emotions = emotions
     this.lastArtKey = ''
@@ -1055,6 +1074,8 @@ export class ActorRig {
       intensity: this.frame.intensity,
       speaking: this.speaking || !!act,
       size: mouthSize(this.spec),
+      full: this.spec.mouths === 'full',
+      lip: this.spec.lipColor,
     })
     // Most ticks move nothing in the mouth; rewriting it anyway reparsed it.
     if (markup === this.mouthMarkup) return
@@ -1230,11 +1251,8 @@ export class ActorRig {
     if (phase !== null && driven !== null) {
       // Publish immediately: a paused rig may not tick again, and a scrub that
       // only takes effect on the next frame reads as a broken control.
-      this.loco.phase = this.pinnedPhase as number
-      for (const t of LOCO_TARGETS) {
-        if (t !== 'root' && t !== 'torso' && !this.layers[t]) continue
-        this.setContribution(t, 'loco', this.loco.pose(t))
-      }
+      this.loco.pin(this.pinnedPhase as number)
+      this.writeGait()
       this.tickMotion(0, true)
       this.flushTransforms()
       return 'phase'
@@ -1251,18 +1269,29 @@ export class ActorRig {
   /** Advance the gait cycle and publish one pose per driven layer. */
   private tickLocomotion(dt: number): void {
     const gait = this.drivenGait()
-    this.loco.advance(dt, gait, Math.max(0.3, this.frame.speed))
+    this.loco.advance(dt, gait, Math.max(0.3, this.frame.speed), this.gaitTable(gait))
     // A pinned phase overrides whatever the advance produced. Advancing first
     // and then overwriting — rather than skipping the advance — keeps the
     // driver's own state consistent, so releasing the pin resumes from where
     // the scrub left off instead of snapping back.
-    if (this.pinnedPhase !== null && gait !== null) this.loco.phase = this.pinnedPhase
+    if (this.pinnedPhase !== null && gait !== null) this.loco.pin(this.pinnedPhase)
     // Written every tick including idle, where the driver returns identity:
     // that is what clears the last stride's pose when the character stops.
+    this.writeGait()
+  }
+
+  /** Publish the driver's pose on every layer a gait may move. */
+  private writeGait(): void {
     for (const t of LOCO_TARGETS) {
       if (t !== 'root' && t !== 'torso' && !this.layers[t]) continue
       this.setContribution(t, 'loco', this.loco.pose(t))
     }
+    if (!this.spec.walkStyle) return
+    for (const t of FOLLOW_TARGETS) if (this.layers[t]) this.setContribution(t, 'loco', this.loco.pose(t))
+  }
+
+  private gaitTable(gait: GaitName | null) {
+    return gait === 'walk' && this.spec.walkStyle === 'weighted' ? WEIGHTED_WALK : undefined
   }
 
   /**
@@ -1314,7 +1343,7 @@ export class ActorRig {
     for (const part of plan.parts) {
       const el = svg.querySelector<SVGElement>(`.${part.layer}`)
       if (!el) continue
-      const name = `caG_${g}_${part.layer}${suffix}`
+      const name = `caG_${g}_${part.layer}${suffix}${this.ownArms(g)}`
       const animation = ensureAction(styleRootOf(svg), name, part.action)
       // Restart even if the same gesture is still playing.
       el.style.animation = 'none'
@@ -1444,6 +1473,12 @@ export class ActorRig {
     }
   }
 
+  /** A name suffix for keyframes that are this character's alone. */
+  private ownArms(g: Gesture): string {
+    const own = this.spec.gestureArms?.[g] || this.spec.armReach !== undefined
+    return own ? `_${this.spec.slug}` : ''
+  }
+
   /**
    * How this gesture would play right now — which layers, or why not.
    *
@@ -1467,6 +1502,7 @@ export class ActorRig {
       this.drivenGait(),
       (layer) => !!svg.querySelector(`.${layer}`),
       this.spec.gestureFallback,
+      this.spec,
     )
   }
 
@@ -1526,7 +1562,7 @@ export class ActorRig {
         el.style.transform = poseToTransform(sampleAction(part.action, clamped))
         continue
       }
-      const name = `caG_${g}_${part.layer}${suffix}`
+      const name = `caG_${g}_${part.layer}${suffix}${this.ownArms(g)}`
       el.style.transform = ''
       el.style.animation = ensureAction(styleRootOf(svg), name, part.action)
       el.style.animationDelay = `${-clamped * part.action.dur}s`
@@ -1557,7 +1593,7 @@ export class ActorRig {
   speak(input: string | readonly VisemeCue[], options: number | SpeakOptions = {}): SpeechHandle {
     if (this.destroyed) return unspoken()
     const [said, opts] = speakArgs(input, options)
-    const track = new SpeechTrack(said, opts, (viseme, mouthOpen) => this.apply({ viseme, mouthOpen }))
+    const track = new SpeechTrack(said, { mouths: this.spec.mouths, ...opts }, (viseme, mouthOpen) => this.apply({ viseme, mouthOpen }))
     // In place before the old one ends: its `onEnd` may destroy the rig or
     // speak again, and either must be able to end this one.
     const previous = this.speech

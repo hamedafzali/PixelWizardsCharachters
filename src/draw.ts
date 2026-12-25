@@ -1,3 +1,4 @@
+import type { CharacterSpec } from './types.js'
 import type { BrowKey, EyeStyle, FaceMark } from './types.js'
 
 const INK = '#2a1a12'
@@ -27,6 +28,7 @@ export function eyes(
   squint = 0,
   wide = 0,
   style: EyeStyle = 'open',
+  soft?: CharacterSpec['lid'],
 ): string {
   const s = eyeWidenScale(wide)
   const one = (cx: number, i: number): string => {
@@ -63,12 +65,12 @@ export function eyes(
     let upper = ''
     if (lid) {
       const top = y - r * 1.28
-      const edge = top + lid[0]! * r * 2.56
+      const edge = top + lid[0]! * (soft?.cover ?? 1) * r * 2.56
       const tilt = lid[1]! * r * 2.2 * (i === 0 ? 1 : -1)
       const line = `M${cx - r * 1.15} ${edge + tilt / 2} Q ${cx} ${edge - r * 0.12} ${cx + r * 1.15} ${edge - tilt / 2}`
       upper =
         `<path d="${line} L ${cx + r * 1.3} ${top - r} L ${cx - r * 1.3} ${top - r} Z" fill="var(--lidfill)"/>` +
-        `<path d="${line}" stroke="${INK}" stroke-width="${r * 0.24}" fill="none"/>`
+        `<path d="${line}" stroke="${INK}" stroke-width="${r * (soft?.line ?? 0.24)}" fill="none"/>`
     }
     const star = look === 'star'
       ? `<path d="M${cx + r * 0.3} ${y - r * 0.02} l${r * 0.12} ${r * 0.3} l${r * 0.3} ${r * 0.12} l${-r * 0.3} ${r * 0.12} l${-r * 0.12} ${r * 0.3} l${-r * 0.12} ${-r * 0.3} l${-r * 0.3} ${-r * 0.12} l${r * 0.3} ${-r * 0.12} z" fill="#fff"/>`
@@ -140,13 +142,15 @@ export function brows(
   y: number,
   browKey: BrowKey,
   color: string,
+  /** `arch` is added to every pose's own, for a face whose flat brows look stern. */
+  { thick = 3.6, arch: round = 0 }: { thick?: number; arch?: number } = {},
 ): string {
   const w = 9
   const one = (cx: number, i: number): string => {
     const [inner, outer, arch] = (BROW_POSES[browKey] ?? BROW_POSES.idle)[i]!
     const l = y - 1 - (i === 0 ? outer : inner)
     const r = y - 1 - (i === 0 ? inner : outer)
-    return `<path d="M${cx - w} ${l} Q ${cx} ${(l + r) / 2 - arch} ${cx + w} ${r}" stroke="${color}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`
+    return `<path d="M${cx - w} ${l} Q ${cx} ${(l + r) / 2 - arch - round} ${cx + w} ${r}" stroke="${color}" stroke-width="${thick}" stroke-linecap="round" fill="none"/>`
   }
   return `<g class="browsG">${one(x1, 0)}${one(x2, 1)}</g>`
 }
@@ -188,4 +192,14 @@ export function faceMark(mark: FaceMark | undefined, x1: number, x2: number, y: 
       `<ellipse cx="${x}" cy="${y + r * 1.75}" rx="${10 * s}" ry="${5.6 * s}" fill="#ff4f7d" opacity=".55"/>` +
       `<path d="M${x - 4 * s} ${y + r * 1.75 + 3 * s} l${3 * s} ${-6 * s} M${x + s} ${y + r * 1.75 + 3 * s} l${3 * s} ${-6 * s}" stroke="#c4224f" stroke-width="1.3" stroke-linecap="round"/>`).join('')
   return a ? `<g class="faceFx">${a}</g>` : ''
+}
+
+/**
+ * A path with each of its points moved by `to`, so art can be mirrored, shifted
+ * or leaned without a `transform`: what measures a layer's outline reads the
+ * path data itself. Absolute `M L C Q Z` only, written as `x y` pairs.
+ */
+export function mapPath(d: string, to: (x: number, y: number) => [number, number]): string {
+  return d.replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (_, x: string, y: string) =>
+    to(Number(x), Number(y)).map((v) => Math.round(v * 100) / 100).join(' '))
 }

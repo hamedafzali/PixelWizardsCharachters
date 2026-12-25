@@ -50,7 +50,17 @@ export const VISEMES: Record<VisemeName, VisemeSpec> = {
   u: { o: 0.4, w: 0.66, r: 1.45, label: 'rounded (o u w, sh ch)' }, // absorbs the old o and sh shapes
   mbp: { o: 0, closed: true, w: 1, label: 'lips pressed shut (m b p)' },
   l: { o: 0.42, w: 1, tongue: true, label: 'half open, tongue (l n t d r s)' },
+
+  // The fuller set, drawn by a character with `mouths: 'full'`. Elsewhere each
+  // one draws as its `as`, which is the shape the letter used to map to.
+  e: { o: 0.55, w: 1.18, label: 'spread, half open, both rows of teeth (e)', as: 'l', form: 'e' },
+  i: { o: 0.24, w: 1.3, label: 'spread and narrow (i y)', as: 'l', form: 'i' },
+  o: { o: 0.72, w: 0.8, r: 1.15, label: 'round and open (o)', as: 'u', form: 'o' },
+  fv: { o: 0.2, w: 0.96, label: 'top teeth on lower lip (f v)', as: 'rest', form: 'fv' },
+  s: { o: 0.17, w: 1.1, label: 'teeth together (s z)', as: 'l', form: 's' },
+  sh: { o: 0.4, w: 0.7, r: 1.2, label: 'flared lips (sh ch zh)', as: 'u', form: 'sh' },
 }
+
 
 /** Persian and Latin (English) letter → viseme family. */
 const PMAP: Record<string, VisemeName> = {}
@@ -75,8 +85,27 @@ put('mbp', 'mbp')
 put('fv', 'rest')
 put('cdghjklnqrstxyz', 'l')
 
+/** The same letters in the full set: only those that get a shape of their own differ. */
+const FULL: Record<string, VisemeName> = { ...PMAP }
+const own = (letters: string, v: VisemeName) => {
+  for (const c of letters) FULL[c] = v
+}
+own('یيئi', 'i')
+own('هحعe', 'e')
+own('o', 'o')
+own('فfv', 'fv')
+own('شچژ', 'sh')
+own('سزصثذضظszcx', 's')
+own('y', 'i')
+
+export interface VisemeOptions {
+  /** use all eleven shapes, not the five basic ones */
+  full?: boolean
+}
+
 /**
- * Turn a Persian or English string into a viseme sequence for playback. Spaces
+ * Turn a Persian or English string into a viseme sequence for playback. It uses
+ * the five basic shapes; `{ full: true }` uses all eleven. Spaces
  * become a brief `rest`. Diacritics/unknowns are skipped. Never returns empty.
  * Latin letters are matched regardless of case.
  *
@@ -110,7 +139,8 @@ put('cdghjklnqrstxyz', 'l')
  * So `textToVisemes` stays letter-driven: simple, fast, dependency-free, and
  * measurably near the ceiling of what a text-only model can do.
  */
-export function textToVisemes(text: string): VisemeName[] {
+export function textToVisemes(text: string, options?: VisemeOptions): VisemeName[] {
+  const map = options?.full ? FULL : PMAP
   const out: VisemeName[] = []
   // Not a string (a driver's missing field): nothing to say, not a throw.
   for (const ch of typeof text === 'string' ? text.trim() : '') {
@@ -118,11 +148,11 @@ export function textToVisemes(text: string): VisemeName[] {
       out.push('rest')
       continue
     }
-    const v = PMAP[ch.toLowerCase()]
+    const v = map[ch.toLowerCase()]
     if (v) out.push(v)
   }
   return out.length ? out : ['aa', 'mbp', 'aa']
 }
 
-/** The letter→viseme map, exposed for tooling/tests. */
-export { PMAP }
+/** The letter→viseme maps: five shapes (exposed for tooling/tests) and, internally, all of them. */
+export { PMAP, FULL }

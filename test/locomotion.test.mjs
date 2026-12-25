@@ -163,6 +163,10 @@ test('canDrive requires every listed layer, not just one', () => {
 
 // ----------------------------------------------------- end to end, in DOM ---
 
+// These pin the plain `walk` and `fly` tables. Roozi opts into the weighted walk
+// (test/walk-weighted.test.mjs), so here he is taken without it.
+const roster = { ...CHARACTERS, roozi: { ...CHARACTERS.roozi, walkStyle: undefined } }
+
 function mount(spec) {
   const dom = setupDom()
   const rig = new ActorRig(spec, { blink: false, micro: { amount: 0 } })
@@ -175,7 +179,7 @@ function mount(spec) {
 const rotOf = (transform) => Number(/rotate\((-?[\d.]+)deg\)/.exec(transform)?.[1] ?? 0)
 
 test('roozi walks: the legs move, out of phase, from the shared tick loop', () => {
-  const t = mount(CHARACTERS.roozi)
+  const t = mount(roster.roozi)
   try {
     t.rig.apply({ locomotion: 'walk', speed: 1 })
     t.advance(200)
@@ -192,7 +196,7 @@ test('roozi walks: the legs move, out of phase, from the shared tick loop', () =
 })
 
 test('boomi flies: the wings beat, mirrored, with no CSS animation involved', () => {
-  const t = mount(CHARACTERS.boomi)
+  const t = mount(roster.boomi)
   try {
     t.rig.apply({ locomotion: 'fly', speed: 1 })
     t.advance(200)
@@ -207,7 +211,7 @@ test('boomi flies: the wings beat, mirrored, with no CSS animation involved', ()
 })
 
 test('a driven character gets no CSS body animation, only the phase table', () => {
-  const t = mount(CHARACTERS.roozi)
+  const t = mount(roster.roozi)
   try {
     t.rig.apply({ locomotion: 'walk' })
     t.advance(100)
@@ -223,7 +227,7 @@ test('simorgh flies: the wings beat, mirrored, with no CSS animation involved', 
   // Simorgh is converted (see CHANGELOG); this replaces the old test that
   // pinned it as the unlayered CSS-fallback example, mirroring the boomi test
   // just above since both are now phase-driven fliers.
-  const t = mount(CHARACTERS.simorgh)
+  const t = mount(roster.simorgh)
   try {
     t.rig.apply({ locomotion: 'fly', speed: 1 })
     t.advance(200)
@@ -238,7 +242,7 @@ test('simorgh flies: the wings beat, mirrored, with no CSS animation involved', 
 })
 
 test('stopping clears the stride instead of freezing mid-step', () => {
-  const t = mount(CHARACTERS.roozi)
+  const t = mount(roster.roozi)
   try {
     t.rig.apply({ locomotion: 'walk' })
     t.advance(180)
@@ -255,13 +259,13 @@ test('posture keeps driving the limbs while walking — the whole point', () => 
   // This is the regression the CSS version could not fix: an @keyframes
   // animation outranks the inline transform, so a sad character used to walk
   // with neutral arms. Now gait and posture are two sources that add.
-  const t = mount(CHARACTERS.roozi)
+  const t = mount(roster.roozi)
   try {
     t.rig.apply({ emotion: 'neutral', intensity: 1, locomotion: 'walk' })
     t.advance(112)
     const neutral = rotOf(t.tf('.lyr-farArm'))
 
-    const s = mount(CHARACTERS.roozi)
+    const s = mount(roster.roozi)
     try {
       s.rig.apply({ emotion: 'sad', intensity: 1, locomotion: 'walk' })
       s.advance(112)
@@ -273,7 +277,7 @@ test('posture keeps driving the limbs while walking — the whole point', () => 
 })
 
 test('locomotion still honours its 60ms delay before the feet commit', () => {
-  const t = mount(CHARACTERS.roozi)
+  const t = mount(roster.roozi)
   try {
     t.rig.apply({ locomotion: 'walk' })
     t.advance(48)
@@ -301,7 +305,7 @@ test('locomotion still honours its 60ms delay before the feet commit', () => {
  * downstroke and no wing-fold. Every layered character that a gait can drive is
  * put through the named phase points here, in the DOM, with the real rig.
  */
-const LAYERED = Object.values(CHARACTERS).filter(
+const LAYERED = Object.values(roster).filter(
   (c) => !!c.render({ emotion: { squint: 0, wide: 0, brow: 0 }, intensity: 0 }).layers,
 )
 const layersOf = (c) => c.render({ emotion: { squint: 0, wide: 0, brow: 0 }, intensity: 0 }).layers ?? {}
@@ -656,7 +660,7 @@ test('the wing folds on the recovery and only on the recovery', () => {
 })
 
 test('boomi actually renders the fold and the beat in the DOM', () => {
-  const t = mount(CHARACTERS.boomi)
+  const t = mount(roster.boomi)
   try {
     t.rig.apply({ locomotion: 'fly', speed: 1 })
     // 2.5 cycles/s: after the 60ms commit delay, sample across a beat and check
@@ -680,7 +684,7 @@ test('a speed change mid-cycle is continuous — no pop, no reset', () => {
   // The whole argument for leaving CSS keyframes: changing animation-duration
   // restarts the animation, so a character that sped up mid-stride snapped both
   // feet back to the top of the cycle.
-  const t = mount(CHARACTERS.roozi)
+  const t = mount(roster.roozi)
   try {
     t.rig.apply({ locomotion: 'walk', speed: 1 })
     t.advance(200)

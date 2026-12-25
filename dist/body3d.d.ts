@@ -125,8 +125,112 @@ export interface Turn3D {
     /** head pitch at a full up/down look, degrees */
     pitch: number;
 }
+/**
+ * One soft shape of a sculpted part, in art space like {@link Part3D}: an
+ * ellipsoid (`at`, radii `r`, `rot` a screen-clockwise roll) or a tapered limb
+ * (`from` → `to`, end radii `r`, `flat` thins it in depth).
+ */
+export type SculptShape = ({
+    at: [number, number, number];
+    r: [number, number, number];
+    rot?: number;
+} | {
+    from: [number, number, number];
+    to: [number, number, number];
+    r: [number, number];
+    flat?: number;
+}) & {
+    /** width of the blend with the shapes before it, default 4 */
+    k?: number;
+    /** carve this shape out instead of adding it */
+    cut?: boolean;
+};
+/** A marking: whatever of the surface lies inside this ellipsoid takes its colour. */
+export interface SculptPaint {
+    at: [number, number, number];
+    r: [number, number, number];
+    rot?: number;
+    color: string;
+    opacity?: number;
+    /** half-width of the edge, art units; default 0.3 (crisp) */
+    soft?: number;
+    /** cut the lower edge into fur points, this deep as a share of the radius */
+    zig?: number;
+}
+/** One continuous surface. */
+export interface SculptMesh {
+    name: string;
+    color: string;
+    shapes: SculptShape[];
+    /** at most 14, later over earlier */
+    paint?: SculptPaint[];
+    /** specular strength */
+    gloss?: number;
+    /** shading for this mesh, over the character's: an orange plate on a green body */
+    tone?: Tone3D;
+    /** edge line width, default 0.8; 0 for none */
+    outline?: number;
+    /** edge line colour */
+    line?: string;
+    /** meshing detail, art units; default 1.3 */
+    cell?: number;
+    /**
+     * Where this part grows out of another: within `r` of `at` its light follows
+     * the other part's surface and its edge line fades, so the two read as one.
+     */
+    join?: {
+        to: LayerName;
+        at: [number, number, number];
+        r: number;
+    };
+}
+/** See {@link Body3DSpec.tone}. Triples are RGB shares, 0..1. */
+export interface Tone3D {
+    /** edge line round the meshes; a mesh's own `line` wins */
+    line?: string;
+    /** the rim round the eye whites */
+    eyeLine?: string;
+    /** what the shadow side keeps of each colour; default [0.87, 0.64, 0.42] */
+    shade?: [number, number, number];
+    /** the same at the turning edge; default [0.9, 0.8, 0.74] */
+    turn?: [number, number, number];
+    /** colour of the light on the far edge; default [1, 0.72, 0.45] */
+    rim?: [number, number, number];
+}
+/** A chin that drops as the mouth opens, on a sculpted face layer. */
+export interface SculptJaw {
+    /** where it turns, art x, y and depth */
+    hinge: [number, number, number];
+    meshes: SculptMesh[];
+    /** stays put inside the head, showing as the jaw comes away: the dark of the mouth */
+    inside?: SculptMesh[];
+    /** rides on the jaw */
+    tongue?: SculptMesh[];
+}
+export interface SculptLayer {
+    jaw?: SculptJaw;
+    meshes: SculptMesh[];
+    /** fine tubes, such as whiskers */
+    lines?: Array<{
+        name: string;
+        color: string;
+        r: number;
+        points: [number, number, number][][];
+    }>;
+}
 export interface Body3DSpec {
     layers: Partial<Record<LayerName, Layer3D>>;
+    /**
+     * A modelled body, used by the browser renderer in place of the inflated 2D
+     * art. Its keys are layers of `layers`, whose pivots it turns about; the
+     * first mesh of the face's layer is what the face sits on.
+     */
+    sculpt?: Partial<Record<LayerName, SculptLayer>>;
+    /**
+     * A sculpt's colours that are not on the drawing's surfaces. The defaults are
+     * tuned on the fox: warm browns that turn muddy on a white or grey skin.
+     */
+    tone?: Tone3D;
     face: Face3D;
     /** cartoon outline; `false` for none. Default `{ width: 1.4, color: '#2a1a12' }` */
     outline?: {

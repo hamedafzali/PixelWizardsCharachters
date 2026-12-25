@@ -1,4 +1,4 @@
-import type { ActPose, ActorFrame, CharacterSpec, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides } from './types.js';
+import type { ActPose, ActorFrame, CharacterSpec, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides, Heading } from './types.js';
 import { type MicroConfig } from './micro.js';
 import { type InterpolationProfile } from './interpolate.js';
 import { type GesturePlan } from './gestures.js';
@@ -128,6 +128,7 @@ export declare function watchReducedMotion(onChange: (reduced: boolean) => void)
  * only doing a full re-render when the art itself changes.
  */
 export declare class ActorRig {
+    private headingGoal;
     spec: CharacterSpec;
     frame: ActorFrame;
     private opts;
@@ -306,6 +307,14 @@ export declare class ActorRig {
      * force a full re-render (the squint/widen/brow are baked into the art), then
      * re-apply the live channels. Used by editor UIs for instant preview.
      */
+    /** Which way {@link turnTo} last pointed it. */
+    get heading(): Heading;
+    /**
+     * There is no side drawing, so the picture does not change: this is here so
+     * that one command list drives both renderers. `ActorFrame.facing` still
+     * mirrors the drawing.
+     */
+    turnTo(heading: Heading): void;
     setEmotions(emotions?: EmotionOverrides): void;
     /** Full render — only when the drawn art changes. Re-caches rig hooks. */
     private render;
@@ -443,6 +452,9 @@ export declare class ActorRig {
     private rootAnimationDuration;
     /** Advance the gait cycle and publish one pose per driven layer. */
     private tickLocomotion;
+    /** Publish the driver's pose on every layer a gait may move. */
+    private writeGait;
+    private gaitTable;
     /**
      * Play a one-shot gesture.
      *
@@ -476,6 +488,8 @@ export declare class ActorRig {
     private tickEase;
     /** Forget what is easing on `target`, or on every target. */
     private dropEase;
+    /** A name suffix for keyframes that are this character's alone. */
+    private ownArms;
     /**
      * How this gesture would play right now — which layers, or why not.
      *

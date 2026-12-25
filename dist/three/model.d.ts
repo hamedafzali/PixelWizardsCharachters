@@ -13,7 +13,7 @@
  * as rotation instead.
  */
 import * as THREE from 'three';
-import type { ActPose, ActorFrame, CharacterSpec, EmotionName, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides } from '../types.js';
+import type { ActPose, ActorFrame, CharacterSpec, EmotionName, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides, Heading } from '../types.js';
 import type { PoseSource } from '../perform.js';
 import { type MicroConfig } from '../micro.js';
 import { type InterpolationProfile } from '../interpolate.js';
@@ -54,6 +54,11 @@ export interface ActorModelOptions {
     onInvalidFrame?: OnInvalidFrame;
 }
 export declare class ActorModel {
+    private headingGoal;
+    /** the turn in progress: degrees from, degrees now, and how far along, 0..1 */
+    private headingFrom;
+    private headingDeg;
+    private headingT;
     private spec;
     private opts;
     private built;
@@ -140,6 +145,16 @@ export declare class ActorModel {
     private resolve;
     /** Retune the motion engine live, as {@link ActorRig.setMotion}. */
     setMotion(overrides?: MotionOverrides): void;
+    /** Which way the body is turned, or turning: see {@link turnTo}. */
+    get heading(): Heading;
+    /**
+     * Turn the body to face screen `'left'`, `'right'` or back to `'front'`,
+     * eased, or at once under reduced motion or while paused. It stays so until
+     * the next call. `yaw` and `gaze` then act from the turned pose.
+     */
+    turnTo(heading: Heading): void;
+    private landTurn;
+    private tickTurn;
     /** The turn ranges in effect: the character's, over {@link DEFAULT_TURN3D}. */
     get turn(): Turn3D;
     /**

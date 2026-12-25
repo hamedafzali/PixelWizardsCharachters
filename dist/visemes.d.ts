@@ -46,8 +46,15 @@ import type { VisemeName, VisemeSpec } from './types.js';
 export declare const VISEMES: Record<VisemeName, VisemeSpec>;
 /** Persian and Latin (English) letter → viseme family. */
 declare const PMAP: Record<string, VisemeName>;
+/** The same letters in the full set: only those that get a shape of their own differ. */
+declare const FULL: Record<string, VisemeName>;
+export interface VisemeOptions {
+    /** use all eleven shapes, not the five basic ones */
+    full?: boolean;
+}
 /**
- * Turn a Persian or English string into a viseme sequence for playback. Spaces
+ * Turn a Persian or English string into a viseme sequence for playback. It uses
+ * the five basic shapes; `{ full: true }` uses all eleven. Spaces
  * become a brief `rest`. Diacritics/unknowns are skipped. Never returns empty.
  * Latin letters are matched regardless of case.
  *
@@ -81,6 +88,6 @@ declare const PMAP: Record<string, VisemeName>;
  * So `textToVisemes` stays letter-driven: simple, fast, dependency-free, and
  * measurably near the ceiling of what a text-only model can do.
  */
-export declare function textToVisemes(text: string): VisemeName[];
-/** The letter→viseme map, exposed for tooling/tests. */
-export { PMAP };
+export declare function textToVisemes(text: string, options?: VisemeOptions): VisemeName[];
+/** The letter→viseme maps: five shapes (exposed for tooling/tests) and, internally, all of them. */
+export { PMAP, FULL };

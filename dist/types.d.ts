@@ -9,6 +9,7 @@
 import type { GaitName } from './locomotion.js';
 import type { MotionOverrides } from './motion.js';
 import type { Body3DSpec } from './body3d.js';
+import type { Pose } from './timing.js';
 export type EmotionName = 'neutral' | 'happy' | 'excited' | 'thinking' | 'encouraging' | 'sad' | 'surprised' | 'sleepy' | 'love' | 'confused' | 'proud' | 'shy';
 /**
  * Viseme groups (phoneme families that share a mouth shape).
@@ -19,7 +20,9 @@ export type EmotionName = 'neutral' | 'happy' | 'excited' | 'thinking' | 'encour
  * defect, not a design choice — got its own fix; see `VISEMES` in
  * `visemes.ts` for the measurements and the merge each dropped name took.
  */
-export type VisemeName = 'rest' | 'aa' | 'mbp' | 'u' | 'l';
+export type VisemeName = 'rest' | 'aa' | 'mbp' | 'u' | 'l'
+/** drawn by a character with `mouths: 'full'`; others show a neighbour */
+ | 'e' | 'i' | 'o' | 'fv' | 's' | 'sh';
 /**
  * The two channels with no lookup table behind them.
  *
@@ -54,6 +57,13 @@ export interface PlayGestureOptions {
     onEnd?: (how: GestureEnd) => void;
 }
 export type Facing = typeof FACINGS[number];
+/** The valid values for `turnTo()`. */
+export declare const HEADINGS: readonly ["left", "right", "front"];
+/**
+ * Which way a character is turned, as seen on screen: `turnTo()`. Not
+ * `ActorFrame.facing`, which mirrors the picture and leaves it front on.
+ */
+export type Heading = typeof HEADINGS[number];
 /** One moment of performance. This is the AI ⇄ rig contract. */
 export interface ActorFrame {
     /** character slug, e.g. "roozi" */
@@ -145,6 +155,10 @@ export interface VisemeSpec {
     tongue?: boolean;
     /** human-readable label */
     label: string;
+    /** the shape a character without `mouths: 'full'` draws in its place */
+    as?: 'rest' | 'aa' | 'mbp' | 'u' | 'l';
+    /** which of the full set this is, for the teeth and lips it draws */
+    form?: 'e' | 'i' | 'o' | 'fv' | 's' | 'sh';
 }
 /**
  * Rig layers, in paint order (back to front). A character supplies art for the
@@ -253,6 +267,18 @@ export interface CharacterSpec {
     lidColor: string;
     /** eyebrow stroke colour */
     browColor: string;
+    /** the thin lips round the `u`, `sh` and `fv` shapes of a full mouth set; the muzzle's colour */
+    lipColor?: string;
+    /**
+     * `'full'` draws all eleven mouth shapes, each with its own teeth and lips.
+     * Without it the six extra names draw as the nearest of the five basic ones.
+     */
+    mouths?: 'full';
+    /** softer upper lids: share of the usual drop, and lash line width in eye radii */
+    lid?: {
+        cover: number;
+        line: number;
+    };
     /**
      * Per-emotion silhouette cues. Optional: a character without it still poses
      * its face, it just holds one body shape.
@@ -275,6 +301,11 @@ export interface CharacterSpec {
      */
     gaits?: readonly GaitName[];
     /**
+     * `'weighted'` walks with lifting, planted feet, a weight shift and
+     * follow-through, and eases in and out. Omitted: the plain limb swing.
+     */
+    walkStyle?: 'weighted';
+    /**
      * Gestures this character must perform with its **whole body** rather than
      * with the limb the gesture names.
      *
@@ -291,6 +322,29 @@ export interface CharacterSpec {
      * character's shell everybody's problem.
      */
     gestureFallback?: readonly Gesture[];
+    /**
+     * How far, in degrees, the near arm may swing **up** in gestures and 2D
+     * performances. A gesture that asks for more is scaled down to fit, keeping
+     * its shape. For a near arm that roots on the face and would cross the eyes,
+     * like the elephant's trunk. Omit for no limit.
+     */
+    armReach?: number;
+    /**
+     * This character's own 2D arm poses for a gesture, in place of the shared
+     * ones (and not scaled by `armReach`: they are authored for this body). Only
+     * the poses change; timing stays the library's. 3D has its own tables.
+     */
+    gestureArms?: Partial<Record<Gesture, Partial<Record<'lyr-nearArm' | 'lyr-farArm', readonly Pose[]>>>>;
+    /**
+     * Where 2D paint order differs from {@link LAYER_ORDER}. `front` arms paint
+     * over the body (the near arm over head and ears too, the far arm over the
+     * torso, under the head); a `behind` near leg is tucked under the body, as
+     * the far one is.
+     */
+    stacking?: {
+        front?: readonly ('nearArm' | 'farArm')[];
+        behind?: readonly 'nearLeg'[];
+    };
     /**
      * This character's motion-engine tuning — which layers are soft, how stiff,
      * how far the head turns, how deep each layer sits. Sparse: anything omitted

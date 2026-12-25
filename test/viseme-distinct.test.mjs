@@ -68,7 +68,11 @@ test('every viseme pair declared distinct renders distinct, on both mouth kinds'
         if (!declaredDiffer(VISEMES[a], VISEMES[b])) continue
         // mouthOpen 0 is what speak() pins every step to, so this is the
         // playback case and not a hypothetical one.
-        const sep = separation(drawMouth(mouth, VISEMES[a], 0), drawMouth(mouth, VISEMES[b], 0))
+        // The six extra shapes exist only on a full set of lips; a beak shows
+        // each as its `as`, so it has nothing to tell apart there.
+        if (kind === 'beak' && (VISEMES[a].as || VISEMES[b].as)) continue
+        const full = VISEMES[a].as || VISEMES[b].as ? { mouth: 'soft', intensity: 1, full: true } : undefined
+        const sep = separation(drawMouth(mouth, VISEMES[a], 0, full), drawMouth(mouth, VISEMES[b], 0, full))
         if (sep < MIN_SEP) collisions.push(`${kind}: ${a}/${b} separated by ${sep}`)
       }
     }

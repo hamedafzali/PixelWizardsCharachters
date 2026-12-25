@@ -58,7 +58,7 @@ import type { ActorFrame } from './types.js';
 export declare function isKnownGesture(g: unknown): boolean;
 /** One channel of one frame that named something the library does not have. */
 export interface FrameIssue {
-    channel: 'emotion' | 'viseme' | 'gesture' | 'locomotion' | 'facing' | 'character' | 'intensity' | 'mouthOpen' | 'browRaise' | 'speed' | 'yaw' | 'gaze'
+    channel: 'emotion' | 'viseme' | 'gesture' | 'locomotion' | 'facing' | 'character' | 'heading' | 'intensity' | 'mouthOpen' | 'browRaise' | 'speed' | 'yaw' | 'gaze'
     /** from a `Performer` */
      | 'state' | 'reaction' | 'size';
     /** exactly what the caller passed, untouched — including its type */

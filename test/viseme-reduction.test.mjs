@@ -12,8 +12,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PMAP, VISEMES } from '../dist/index.js'
 
-test('the table itself only has the five survivors', () => {
-  assert.deepEqual(new Set(Object.keys(VISEMES)), new Set(['rest', 'aa', 'mbp', 'u', 'l']))
+// The full set brought the other names back as opt-in shapes: each stands in for
+// one of the five, and everything a caller gets by default is one of the five.
+test('the basic set is still the five survivors, and each extra shape folds into one', () => {
+  const five = ['rest', 'aa', 'mbp', 'u', 'l']
+  const basic = Object.keys(VISEMES).filter((v) => !VISEMES[v].as)
+  assert.deepEqual(new Set(basic), new Set(five))
+  for (const v of Object.values(VISEMES)) if (v.as) assert.ok(five.includes(v.as), v.as)
+  for (const v of Object.values(PMAP)) assert.ok(five.includes(v), v)
 })
 
 test('every dropped viseme group routes to its measured merge target', () => {

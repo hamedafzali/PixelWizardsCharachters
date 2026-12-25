@@ -1,4 +1,4 @@
-import { type Gesture, type Locomotion } from './types.js';
+import { type Gesture, type Locomotion, type CharacterSpec } from './types.js';
 import type { TimedAction } from './timing.js';
 import { type GaitName, type LocoTarget } from './locomotion.js';
 /**
@@ -91,4 +91,4 @@ export type GesturePlan = {
  * would be inventing an action nobody asked for. Structural problems, by
  * contrast, are what the fallback exists for.
  */
-export declare function planGesture(g: Gesture, locomotion: Locomotion, drivenGait: GaitName | null, hasLayer: (layer: string) => boolean, optOut?: readonly Gesture[]): GesturePlan;
+export declare function planGesture(g: Gesture, locomotion: Locomotion, drivenGait: GaitName | null, hasLayer: (layer: string) => boolean, optOut?: readonly Gesture[], arms?: Pick<CharacterSpec, 'armReach' | 'gestureArms'>): GesturePlan;

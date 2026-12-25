@@ -1,5 +1,6 @@
 export const LOCOMOTIONS = ['idle', 'walk', 'fly', 'roll'];
 export const FACINGS = ['left', 'right'];
+export const HEADINGS = ['left', 'right', 'front'];
 export function defaultFrame(character) {
     return {
         character,

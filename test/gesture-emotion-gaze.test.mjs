@@ -8,6 +8,7 @@ import {
   renderActorSVG, resolvePosture, defaultFrame, ActorRig,
 } from '../dist/index.js'
 import { setupDom } from './helpers/dom.mjs'
+import { ELEPHANT } from '../dist/characters/provisional.js'
 
 const LOCOS = ['idle', 'walk', 'fly', 'roll']
 const EMOTION_NAMES = Object.keys(EMOTIONS)
@@ -199,7 +200,7 @@ test('a character may opt a gesture out of a limb it does have', () => {
     'the opt-out is per gesture, not per layer')
 })
 
-test('the opt-out reaches the DOM: Laki nods with its body, Roozi with its head', () => {
+test('the opt-out reaches the DOM: Laki cheers with its body, Roozi with its arms', () => {
   const animatedLayers = (slug, gesture) => {
     const d = setupDom()
     try {
@@ -217,21 +218,21 @@ test('the opt-out reaches the DOM: Laki nods with its body, Roozi with its head'
   }
   assert.deepEqual(animatedLayers('roozi', 'nod'), ['lyr-head'],
     'a character with room to nod must nod with its head')
-  assert.deepEqual(animatedLayers('laki', 'nod'), ['rig-body'],
+  assert.deepEqual(animatedLayers('laki', 'cheer'), ['rig-body'],
     'Laki declares the opt-out, and the rig must honour it')
-  assert.deepEqual(animatedLayers('laki', 'shake'), ['lyr-head'],
-    'and must not over-apply it to the other head gesture')
+  assert.deepEqual(animatedLayers('laki', 'nod'), ['lyr-head'],
+    'and must not over-apply it: his head is clear of the shell and nods')
 })
 
 test('the structural mismatches are exactly the ones the roster predicts', () => {
   // Not a guess: derived from the emitted layers, and pinned so that giving
-  // Pashmak arms — or taking Boomi\'s away — has to update this list on purpose.
+  // Charkhi arms, or taking Boomi\'s away, has to update this list on purpose.
   const armless = LAYERED.filter((s) => !layersOf(s).has('lyr-nearArm'))
   const headless = LAYERED.filter((s) => !layersOf(s).has('lyr-head'))
-  assert.deepEqual(armless.sort(), ['charkhi', 'khersi', 'pashmak', 'tondpa'],
-    'the four characters with no arm layer take the fallback for wave/point/clap/shrug')
-  assert.deepEqual(headless.sort(), ['boomi', 'charkhi'],
-    'Boomi and Charkhi are each one continuous form, so nod/shake fall back to the body')
+  assert.deepEqual(armless.sort(), ['charkhi'],
+    'the one character with no arm layer takes the fallback for wave/point/clap/shrug')
+  assert.deepEqual(headless.sort(), ['charkhi', ELEPHANT.slug].sort(),
+    'Charkhi and the elephant are each one continuous form, so nod/shake fall back to the body')
 })
 
 test('a character with neither arms nor a head takes the body path for every gesture', () => {

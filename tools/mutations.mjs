@@ -472,23 +472,23 @@ export default [
     file: 'src/characters/index.ts',
     tests: CACHE,
     mutate: replace(
-      '<circle cx="100" cy="90" r="45" fill="url(#avS)"/>\n' +
-      '      <path d="M55 92c0-30 20-50 45-50s45 20 45 50c0-10-7-17-12-19 2 6 2 11 0 15-4-13-14-22-33-22s-29 9-33 22c-2-4-2-9 0-15-5 2-12 9-12 19z" fill="url(#avHair)"/>',
-      '<path d="M55 92c0-30 20-50 45-50s45 20 45 50c0-10-7-17-12-19 2 6 2 11 0 15-4-13-14-22-33-22s-29 9-33 22c-2-4-2-9 0-15-5 2-12 9-12 19z" fill="url(#avHair)"/>\n' +
-      '      <circle cx="100" cy="90" r="45" fill="url(#avS)"/>',
+      '<circle cx="100" cy="68" r="39" fill="url(#avS)"/>\n' +
+      '      <path d="M59.5 70c0-27 18-45 40.5-45s40.5 18 40.5 45c0-9-6-15-11-17 2 4 2 7 1 10-5-11-14-17-30.500-17s-25.500 6-30.500 17c-1-3-1-6 1-10-5 2-11 8-11 17z" fill="url(#avHair)"/>',
+      '<path d="M59.5 70c0-27 18-45 40.5-45s40.5 18 40.5 45c0-9-6-15-11-17 2 4 2 7 1 10-5-11-14-17-30.500-17s-25.500 6-30.500 17c-1-3-1-6 1-10-5 2-11 8-11 17z" fill="url(#avHair)"/>\n' +
+      '      <circle cx="100" cy="68" r="39" fill="url(#avS)"/>',
     ),
-    expect: 'fill="url(#avHair)"/>\n      <circle cx="100" cy="90" r="45" fill="url(#avS)"/>',
+    expect: 'fill="url(#avHair)"/>\n      <circle cx="100" cy="68" r="39" fill="url(#avS)"/>',
   },
   {
     id: 'M46',
-    note: "ava's left pigtail pivots at the bunch's own centre (58,89) instead of the measured head/bunch chord midpoint (57,89) — the same 'looks like it would also work' trap as an ear rotated about its own centre",
+    note: "ava's left pigtail pivots at the bunch's own centre (67,95) instead of the measured head/bunch chord midpoint (71,92) — the same 'looks like it would also work' trap as an ear rotated about its own centre",
     file: 'src/characters/index.ts',
     tests: CACHE,
     mutate: replace(
-      'earL: {\n          origin: [57, 89],',
-      'earL: {\n          origin: [58, 89],',
+      'earL: { origin: [71, 92],',
+      'earL: { origin: [67, 95],',
     ),
-    expect: 'earL: {\n          origin: [58, 89],',
+    expect: 'earL: { origin: [67, 95],',
   },
   {
     id: 'M47',
@@ -720,8 +720,8 @@ export default [
     note: '3D: a body3d pivot drifts off its 2D origin',
     file: 'src/characters/index.ts',
     tests: THREE,
-    mutate: replace("        pivot: [100, 140, 0],\n        // The back of her head", "        pivot: [100, 138, 0],\n        // The back of her head"),
-    expect: 'pivot: [100, 138, 0]',
+    mutate: replace("        pivot: [100, 108, 0],\n        depth: 35,", "        pivot: [100, 106, 0],\n        depth: 35,"),
+    expect: 'pivot: [100, 106, 0]',
   },
   {
     id: 'M73',

@@ -47,6 +47,8 @@ export interface SpeakOptions {
      * buffer's `duration`), and spreads text across it.
      */
     duration?: number;
+    /** text becomes all eleven shapes; a renderer sets this from the character's `mouths` */
+    mouths?: 'full';
     onEnd?: (how: SpeechEnd) => void;
 }
 export interface SpeechHandle {

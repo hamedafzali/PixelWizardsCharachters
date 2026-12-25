@@ -28,6 +28,9 @@ export interface PhaseKey {
     at: number;
     pose: Pose;
 }
+/** Layers a gait may trail behind the stride. They never block a gesture. */
+export type FollowTarget = 'head' | 'earL' | 'earR' | 'tail';
+export declare const FOLLOW_TARGETS: readonly FollowTarget[];
 /** One gait's phase tables: which layers it needs, and the keyed pose per layer it drives. */
 export interface Gait {
     /** cycles per second at `speed: 1` */
@@ -39,6 +42,12 @@ export interface Gait {
      */
     requires: readonly LocoTarget[];
     tracks: Partial<Record<LocoTarget, readonly PhaseKey[]>>;
+    /** follow-through on layers the gait does not own */
+    follow?: Partial<Record<FollowTarget, readonly PhaseKey[]>>;
+    /** seconds to ease into the cycle and, after it, back to rest; 0 or absent switches at once */
+    blend?: number;
+    /** keys close enough to need no easing between them; easing would pulse the speed at each one */
+    linear?: boolean;
 }
 /**
  * The named points of a walk cycle, as the choreography spec calls them.
@@ -93,6 +102,26 @@ export declare const ROLL_PHASES: {
 };
 /** The built-in gaits, one `Gait` per `GaitName`. */
 export declare const GAITS: Record<GaitName, Gait>;
+/** How far in front of and behind the hip a foot comes down, in 3D. */
+export declare const WALK_REACH = 13;
+/**
+ * `walk` for a character with `walkStyle: 'weighted'`: feet that lift and stay
+ * put when planted, weight over the standing foot, shoulders turning against
+ * the hips, and a head, ears and tail that arrive late.
+ */
+export declare const WEIGHTED_WALK: Gait;
+/**
+ * How fast a weighted walk covers ground at `speed: 1`, in actor sizes per
+ * second: a planted foot travels back `2 × WALK_REACH` of the 200 art units in
+ * each half cycle.
+ */
+export declare const WALK_GROUND_SPEED: number;
+/**
+ * How many CSS pixels a second to move an actor of `size` pixels, walking at
+ * `ActorFrame.speed`, so that its planted foot stays put on your ground. For
+ * characters with `walkStyle: 'weighted'`; other walks plant no foot.
+ */
+export declare function walkGroundSpeed(size: number, speed?: number): number;
 /**
  * Sample a track at `phase`, wrapping from the last key back to the first.
  *
@@ -101,7 +130,7 @@ export declare const GAITS: Record<GaitName, Gait>;
  * key 0, so a two-key table at 0 and 0.5 is a smooth triangle, not a sawtooth
  * that snaps at 1.0.
  */
-export declare function samplePhase(keys: readonly PhaseKey[], phase: number): Pose;
+export declare function samplePhase(keys: readonly PhaseKey[], phase: number, linear?: boolean): Pose;
 /**
  * Fold any real number into [0, 1).
  *
@@ -137,18 +166,24 @@ export declare function drivesGait(gait: GaitName, has: (t: LocoTarget) => boole
  * Stateful on purpose: the phase must survive speed changes (a character
  * speeding up mid-stride keeps its footing rather than snapping to the top of
  * the cycle) but reset on a *gait* change, so a wingbeat always starts at the
- * top of the stroke.
+ * top of the stroke. A table with a `blend` also eases in and out.
  */
 export declare class LocomotionDriver {
     phase: number;
     gait: GaitName | null;
+    private table;
+    /** how much of the table's pose shows, 0..1 */
+    private amount;
     /**
      * Advance the cycle. `dt` is seconds; `gait` null means idle, which parks the
-     * phase at 0 so the next departure starts cleanly.
+     * phase at 0 so the next departure starts cleanly. `table` replaces the
+     * built-in one for `gait`.
      */
-    advance(dt: number, gait: GaitName | null, speed: number): void;
+    advance(dt: number, gait: GaitName | null, speed: number, table?: Gait): void;
+    /** Jump to `phase` at full strength, for a held review frame. */
+    pin(phase: number): void;
     /** The pose this target should contribute right now — identity when idle. */
-    pose(target: LocoTarget): Pose;
+    pose(target: LocoTarget | FollowTarget): Pose;
 }
 /**
  * The rig's `caWalk`/`caFly` CSS body animations, as data instead of CSS text.

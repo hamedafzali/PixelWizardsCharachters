@@ -7,7 +7,7 @@
  * changes the 3D one. Neutral keeps the model's own mouth.
  */
 import * as THREE from 'three';
-import type { ActorFrame, CharacterSpec, EmotionSpec } from '../types.js';
+import type { MouthName, ActorFrame, CharacterSpec, EmotionSpec } from '../types.js';
 import { type BuiltModel } from './build.js';
 type P = [number, number];
 interface Shape {
@@ -17,9 +17,17 @@ interface Shape {
     opacity: number;
     /** stroke width; 0 fills */
     width: number;
+    /** thins the stroke toward its ends */
+    taper?: boolean;
 }
 /** Face markup → shapes, in paint order. */
 export declare function shapesOf(svg: string): Shape[];
+/** Where a point of the mouth goes on a sculpted head: art (x, y), and a depth it may not sink behind. */
+export interface MouthMap {
+    map(x: number, y: number, mouth: MouthName): [number, number, number];
+    /** the lowest art y the mouth now reaches, or null when there is none to open for */
+    open(lowest: number | null): void;
+}
 export declare class Expression3D {
     private built;
     private spec;
@@ -27,13 +35,17 @@ export declare class Expression3D {
     private surface;
     /** applied to every new mesh: the skin's depth bias */
     dress: ((mesh: THREE.Mesh) => void) | null;
+    /** depth of a sculpted eye's surface, in the eye's own frame */
+    private eyeZ;
+    /** moves a point of the mouth in art space before it is laid on the head */
+    private mouthMap;
     private mouth;
     private mark;
     private eyes;
     private art;
     constructor(built: BuiltModel, spec: CharacterSpec);
     /** Follow the skinned head instead of the plane the mouth sits on. */
-    drape(surface: (x: number, y: number) => number, dress: (mesh: THREE.Mesh) => void): void;
+    drape(surface: (x: number, y: number) => number, dress: (mesh: THREE.Mesh) => void, eyeZ?: ((i: number, x: number, y: number) => number) | null, mouthMap?: MouthMap | null): void;
     /** Art (x, y) on the head, `lift` above it, in the head joint's frame. */
     private onHead;
     update(frame: ActorFrame, e: EmotionSpec, speaking: boolean, blinking?: boolean, posed?: boolean): void;

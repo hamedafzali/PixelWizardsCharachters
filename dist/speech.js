@@ -32,7 +32,7 @@ export class SpeechTrack {
         this.per = (opts.perViseme ?? 85) / 1000;
         if (typeof input === 'string') {
             this.fromText = true;
-            this.cues = textToVisemes(input).map((viseme, i) => ({ t: i, viseme }));
+            this.cues = textToVisemes(input, { full: opts.mouths === 'full' }).map((viseme, i) => ({ t: i, viseme }));
         }
         else if (Array.isArray(input)) {
             this.fromText = false;

@@ -13,6 +13,8 @@ export {
   skinModel, distanceField, pillowHeights, silhouette, solidGeometry, paintBias, dropMarks, SKIN_GRID, SKIN_CELL,
   type SkinOptions, type Silhouette, type AlphaImage,
 } from './skin.js'
+export { walkGroundSpeed, WALK_GROUND_SPEED } from '../locomotion.js'
+export type { Heading } from '../types.js'
 export { ActorModel, MOOD_POSES, MOTION_3D, type ActorModelOptions } from './model.js'
 export {
   buildModel, artToWorld, artEuler, toonRamp, GROUND_Y, MOOD_PIVOT_Y,

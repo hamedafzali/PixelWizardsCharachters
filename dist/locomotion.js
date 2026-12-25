@@ -1,4 +1,5 @@
 export const LOCO_TARGETS = ['root', 'torso', 'farArm', 'nearArm', 'farLeg', 'nearLeg'];
+export const FOLLOW_TARGETS = ['head', 'earL', 'earR', 'tail'];
 const IDENTITY = { x: 0, y: 0, rot: 0, sx: 1, sy: 1 };
 export const WALK_PHASES = {
     contact: 0,
@@ -114,9 +115,75 @@ export const GAITS = {
         },
     },
 };
+const TAU = Math.PI * 2;
+const dense = (f) => Array.from({ length: 32 }, (_, i) => ({ at: i / 32, pose: f(i / 32) }));
+const sway = (p) => ({
+    x: 3.6 * Math.sin(TAU * p),
+    y: -0.2 + 2.4 * Math.cos(2 * TAU * (p - 0.09)),
+    rot: 1.6 * Math.sin(TAU * p),
+});
+const twist = (p) => -2.4 * Math.sin(TAU * p);
+export const WALK_REACH = 13;
+const leg = (side) => (p) => {
+    const q = wrapPhase(side === 1 ? p : p + 0.5);
+    const u = Math.max(0, q - 0.5) * 2;
+    const lift = Math.sin(Math.PI * u);
+    const body = sway(p);
+    const lean = (body.rot ?? 0) + twist(p);
+    return {
+        x: -(body.x ?? 0),
+        y: -10 * lift - (body.y ?? 0) - side * 18 * Math.sin((lean * Math.PI) / 180),
+        rot: side * 5 * lift - lean,
+        z: WALK_REACH * (q < 0.5 ? 1 - 4 * q : -1 + 2 * u * u * (3 - 2 * u)),
+        rotX: 14 * Math.sin(2 * Math.PI * u),
+    };
+};
+const arm = (side) => (p) => {
+    const f = -side * Math.cos(TAU * p);
+    const fore = Math.max(0, f);
+    return { y: -2.5 * fore, rot: side * (3 + 11 * f), sy: 1 - 0.07 * fore, rotX: -26 * f };
+};
+export const WEIGHTED_WALK = {
+    rate: 1.35,
+    blend: 0.24,
+    linear: true,
+    requires: ['farLeg', 'nearLeg'],
+    tracks: {
+        root: dense(sway),
+        torso: dense((p) => ({ rot: twist(p) })),
+        nearLeg: dense(leg(1)),
+        farLeg: dense(leg(-1)),
+        nearArm: dense(arm(1)),
+        farArm: dense(arm(-1)),
+    },
+    follow: {
+        head: dense((p) => ({ y: 1.2 * Math.cos(2 * TAU * (p - 0.18)), rot: 1.8 * Math.sin(TAU * p - 0.6) })),
+        earL: dense((p) => ({ rot: -4 * Math.cos(2 * TAU * (p - 0.23)) })),
+        earR: dense((p) => ({ rot: 4 * Math.cos(2 * TAU * (p - 0.23)) })),
+        tail: dense((p) => ({ rot: 9 * Math.sin(TAU * p - 1.3) })),
+    },
+};
+const MIN_SPEED = 0.3;
+export const WALK_GROUND_SPEED = (4 * WALK_REACH * WEIGHTED_WALK.rate) / 200;
+export function walkGroundSpeed(size, speed = 1) {
+    return WALK_GROUND_SPEED * size * Math.max(MIN_SPEED, speed);
+}
+function scalePose(pose, k) {
+    if (k >= 1)
+        return pose;
+    return {
+        x: (pose.x ?? 0) * k,
+        y: (pose.y ?? 0) * k,
+        rot: (pose.rot ?? 0) * k,
+        sx: 1 + ((pose.sx ?? 1) - 1) * k,
+        sy: 1 + ((pose.sy ?? 1) - 1) * k,
+        z: (pose.z ?? 0) * k,
+        rotX: (pose.rotX ?? 0) * k,
+    };
+}
 const smooth = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
-export function samplePhase(keys, phase) {
+export function samplePhase(keys, phase, linear = false) {
     const first = keys[0];
     if (!first)
         return { ...IDENTITY };
@@ -133,14 +200,20 @@ export function samplePhase(keys, phase) {
     const a = keys[i] ?? first;
     const b = keys[next] ?? first;
     const span = (next === 0 ? b.at + 1 : b.at) - a.at;
-    const t = span <= 0 ? 0 : smooth((p - a.at) / span);
-    return {
+    const u = span <= 0 ? 0 : (p - a.at) / span;
+    const t = linear ? u : smooth(u);
+    const out = {
         x: lerp(a.pose.x ?? 0, b.pose.x ?? 0, t),
         y: lerp(a.pose.y ?? 0, b.pose.y ?? 0, t),
         rot: lerp(a.pose.rot ?? 0, b.pose.rot ?? 0, t),
         sx: lerp(a.pose.sx ?? 1, b.pose.sx ?? 1, t),
         sy: lerp(a.pose.sy ?? 1, b.pose.sy ?? 1, t),
     };
+    if (a.pose.z !== undefined || b.pose.z !== undefined)
+        out.z = lerp(a.pose.z ?? 0, b.pose.z ?? 0, t);
+    if (a.pose.rotX !== undefined || b.pose.rotX !== undefined)
+        out.rotX = lerp(a.pose.rotX ?? 0, b.pose.rotX ?? 0, t);
+    return out;
 }
 export function wrapPhase(phase) {
     if (!Number.isFinite(phase))
@@ -158,27 +231,43 @@ export class LocomotionDriver {
     constructor() {
         this.phase = 0;
         this.gait = null;
+        this.table = null;
+        this.amount = 1;
     }
-    advance(dt, gait, speed) {
+    advance(dt, gait, speed, table) {
+        const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
+        const blend = this.table?.blend;
+        if (gait === null && this.gait !== null && blend) {
+            this.amount -= step / blend;
+            if (this.amount > 0) {
+                this.phase = wrapPhase(this.phase + step * this.table.rate * Math.max(0, speed));
+                return;
+            }
+        }
+        const next = gait === null ? null : table ?? GAITS[gait];
         if (gait !== this.gait) {
             this.gait = gait;
+            this.table = next;
             this.phase = 0;
+            this.amount = next?.blend ? 0 : 1;
             return;
         }
         if (gait === null)
             return;
-        if (!Number.isFinite(dt) || dt <= 0)
-            return;
-        const rate = GAITS[gait].rate * Math.max(0, speed);
-        this.phase = wrapPhase(this.phase + dt * rate);
+        this.table = next;
+        if (next.blend)
+            this.amount = Math.min(1, this.amount + step / next.blend);
+        this.phase = wrapPhase(this.phase + step * next.rate * Math.max(0, speed));
+    }
+    pin(phase) {
+        this.phase = phase;
+        this.amount = 1;
     }
     pose(target) {
-        if (this.gait === null)
+        const keys = this.table?.tracks[target] ?? this.table?.follow?.[target];
+        if (this.gait === null || !keys)
             return { ...IDENTITY };
-        const keys = GAITS[this.gait].tracks[target];
-        if (!keys)
-            return { ...IDENTITY };
-        return samplePhase(keys, this.phase);
+        return scalePose(samplePhase(keys, this.phase, this.table.linear), this.amount);
     }
 }
 export const LOCO_FALLBACK_POSES = {

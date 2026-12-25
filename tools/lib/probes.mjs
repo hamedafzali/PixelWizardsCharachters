@@ -146,22 +146,23 @@ export function lakiRimY(x) {
 }
 
 /** Laki's head pivot and the extremes of the art that ride it. */
-export const LAKI = { ox: 100, oy: 78, discCx: 100, discCy: 52, discR: 30, mouthCy: 63, mouthReach: 9 }
+export const LAKI = { ox: 100, oy: 78, neckFootY: 100, mouthCx: 100, mouthCy: 50, mouthReach: 9 }
 
 /**
  * The two walls Laki's head sits between, for one pose.
  *
  * Returns signed margins in art units, both **positive when safe**:
  *   `mouth` — how far the widest open viseme stays clear of the rim.
- *   `head`  — how far the bottom of the head disc stays tucked under it.
+ *   `head`  — how far the foot of the neck stays tucked under it. The head
+ *            itself sits clear of the shell; the neck is what joins them.
  *
  * A margin of 0 is the wall itself; the guards require ≥ 1 either side, which
  * is where the `- 1` and `+ 1` in the callers come from.
  */
 export function lakiClearance(pose) {
   const pivot = [LAKI.ox, LAKI.oy]
-  const [mx, my] = poseAt(pose, [LAKI.discCx, LAKI.mouthCy + LAKI.mouthReach], pivot)
-  const [bx, by] = poseAt(pose, [LAKI.discCx, LAKI.discCy + LAKI.discR], pivot)
+  const [mx, my] = poseAt(pose, [LAKI.mouthCx, LAKI.mouthCy + LAKI.mouthReach], pivot)
+  const [bx, by] = poseAt(pose, [LAKI.mouthCx, LAKI.neckFootY], pivot)
   return { mouth: lakiRimY(mx) - my, head: by - lakiRimY(bx) }
 }
 
@@ -279,8 +280,8 @@ export function earChordMidpoint(ear, head) {
 // that channel or not.
 
 export const AV = {
-  head: { cx: 100, cy: 90, r: 45 },
-  pigtails: { earL: { cx: 58, cy: 89, r: 13.5 }, earR: { cx: 142, cy: 89, r: 13.5 } },
+  head: { cx: 100, cy: 68, r: 39 },
+  pigtails: { earL: { cx: 67, cy: 95, r: 12 }, earR: { cx: 133, cy: 95, r: 12 } },
 }
 
 /** How deeply a pigtail bunch still overlaps the head disc, in art units. */

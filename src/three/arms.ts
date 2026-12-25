@@ -74,6 +74,8 @@ export interface ArmRig {
   chest: number
   /** a broad wing rather than a limb */
   broad: boolean
+  /** the character's `armReach`, for its near arm */
+  reach?: number
 }
 
 const D2R = Math.PI / 180
@@ -128,7 +130,7 @@ export function armRig(spec: CharacterSpec, layer: 'nearArm' | 'farArm'): ArmRig
     0,
     ...[layers.torso, layers.torsoFront].flatMap((l) => l?.parts ?? []).map((p) => p.at[2] + support(p, front)),
   )
-  return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined }
+  return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, reach: layer === 'nearArm' ? spec.armReach : undefined }
 }
 
 /** An arm drawn lying along x lengthens along x; a hanging one along y. */
@@ -153,12 +155,34 @@ function scaleFor(rig: ArmRig, len: number): number {
 const withStretch = (rig: ArmRig, pose: Pose, q: number): Pose =>
   q === 1 ? pose : alongX(rig) ? { ...pose, sx: q } : { ...pose, sy: q }
 
-/** The pose that puts this arm where `key` says. */
-export function armPose(rig: ArmRig, key: ArmKey, crossing = false): Pose {
+/**
+ * A solved pose held to the arm's `reach`. Apart from {@link armPose}, which
+ * stays the pure solver: only what plays a gesture on a figure needs this.
+ */
+export function boundArm(rig: ArmRig, pose: Pose): Pose {
+  const { reach } = rig
+  if (reach === undefined) return pose
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+  const out: Pose = { ...pose }
+  if (out.rot !== undefined) out.rot = Math.max(-reach, out.rot)
+  if (out.rotX !== undefined) out.rotX = clamp(out.rotX, -reach, reach)
+  if (out.rotY !== undefined) out.rotY = clamp(out.rotY, -reach, reach)
+  // Nor is it drawn out long: a trunk stretched towards a target looks torn off.
+  if (out.sx !== undefined) out.sx = Math.min(out.sx, 1.05)
+  if (out.sy !== undefined) out.sy = Math.min(out.sy, 1.05)
+  return out
+}
+
+/** The pose that puts this arm where `key` says, within the arm's limits. */
+export function armPose(rig: ArmRig, key: ArmKey): Pose {
+  return aim(rig, key)
+}
+
+function aim(rig: ArmRig, key: ArmKey, crossing = false): Pose {
   if (key === 'rest') return {}
   // Judged by the arm against the chest it has to get round, not by character.
-  if (key.stubby && rig.length < 0.5 * rig.chest) return armPose(rig, key.stubby)
-  if (key.broad && rig.broad) return armPose(rig, key.broad, true)
+  if (key.stubby && rig.length < 0.5 * rig.chest) return aim(rig, key.stubby)
+  if (key.broad && rig.broad) return aim(rig, key.broad, true)
   const { side } = rig
   // A wing reads by its width; drawn out long it reads as a stick again.
   const longest = rig.broad ? 1.15 : 1.5
