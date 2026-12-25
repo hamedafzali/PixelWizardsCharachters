@@ -172,6 +172,10 @@ export function watchReducedMotion(onChange) {
     mq.addListener(listener);
     return () => mq.removeListener(listener);
 }
+/** A character's own fire anchor, `<g class="fxAnchor" data-fx="fire">` in its art. */
+function fireAnchor(el, at) {
+    return el ? at(Number(el.getAttribute('data-x')), Number(el.getAttribute('data-y'))) : undefined;
+}
 /**
  * A live character puppet bound to a DOM element. Render once, then feed it
  * {@link ActorFrame}s (from an AI, a timeline, or UI controls) and it mutates
@@ -195,6 +199,7 @@ export class ActorRig {
          */
         this.mouth = null;
         this.mouthMarkup = null;
+        this.acting = null;
         this.irises = [];
         this.browsG = null;
         this.lids = [];
@@ -939,6 +944,20 @@ export class ActorRig {
         if (this.heldAt !== null)
             this.holdAnimations();
     }
+    /**
+     * Lay an effect's pose over the drawing; `null` takes it off. See `effect()`.
+     *
+     * @internal
+     */
+    act(pose) {
+        this.acting = pose;
+        if (this.destroyed)
+            return;
+        // `scale` sits beside `transform`, so the mood's own movement is untouched.
+        if (this.mood)
+            this.mood.style.scale = pose?.inhale ? `1 ${(1 + 0.035 * pose.inhale).toFixed(4)}` : '';
+        this.updateMouth();
+    }
     updateMouth() {
         if (!this.mouthG)
             return;
@@ -946,10 +965,13 @@ export class ActorRig {
             emotion: resolveEmotion(this.frame.emotion, this.opts.emotions),
             intensity: this.frame.intensity,
         }).mouth);
-        const markup = drawMouth(this.mouth, VISEMES[this.frame.viseme], this.frame.mouthOpen, {
+        // An effect's open mouth goes the way a spoken one does; speech comes first.
+        const act = this.speaking ? null : this.acting;
+        const shape = act ? (act.mouth < 0.45 ? 'u' : 'aa') : this.frame.viseme;
+        const markup = drawMouth(this.mouth, VISEMES[shape], act ? act.mouth : this.frame.mouthOpen, {
             mouth: resolveEmotion(this.frame.emotion, this.opts.emotions).mouth,
             intensity: this.frame.intensity,
-            speaking: this.speaking,
+            speaking: this.speaking || !!act,
             size: mouthSize(this.spec),
         });
         // Most ticks move nothing in the mouth; rewriting it anyway reparsed it.
@@ -1567,12 +1589,14 @@ export class ActorRig {
             host,
             box: { left: rect.left, top: rect.top, size: rect.width },
             mouth: at(mouth.cx, mouth.cy),
+            fire: fireAnchor(svg.querySelector('.fxAnchor[data-fx="fire"]'), at),
             eyes: [at(left, eyeY), at(right, eyeY)],
             crown: at(mouth.cx, eyeY - r * 3.6),
             side: (facing * ((this.frame.yaw ?? 0) < -0.15 ? -1 : 1)),
             away: false,
             hidden: false,
             reducedMotion: this.reduced,
+            act: (pose) => this.act(pose),
             muteMark: (mark, on) => {
                 const el = svg.querySelector('.faceFx');
                 const same = resolveEmotion(this.frame.emotion, this.opts.emotions).mark === mark;
@@ -1657,6 +1681,8 @@ export class ActorRig {
         if (speaking)
             this.commit({ viseme: 'rest', mouthOpen: 0 });
         this.heldAt = null;
+        // The effect that set it finds the actor gone and cannot take it off.
+        this.acting = null;
         this.detach();
         this.lastGesture = this.sentGesture = null;
     }

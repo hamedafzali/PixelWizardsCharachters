@@ -14,7 +14,7 @@
  */
 
 import * as THREE from 'three'
-import type {
+import type { ActPose,
   ActorFrame, CharacterSpec, EmotionName, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides, LayerName,
   PostureSpec,
 } from '../types.js'
@@ -150,6 +150,9 @@ export class ActorModel {
   private lid = 0
   private held = false
   private speech: SpeechTrack | null = null
+  private acting: ActPose | null = null
+  private chest = 1
+  private fire: { spec: CharacterSpec; at: THREE.Vector3 | null } | null = null
   private rand: () => number
 
   constructor(spec: CharacterSpec, opts: ActorModelOptions = {}) {
@@ -238,6 +241,24 @@ export class ActorModel {
   }
 
   /**
+   * Lay an effect's pose over the model; `null` takes it off. See `effect()`.
+   *
+   * @internal
+   */
+  act(pose: ActPose | null): void {
+    this.acting = pose
+    this.fillChest()
+    this.updateFace()
+  }
+
+  /** Scale the chest to the pose in force, over whatever the mood joint holds. */
+  private fillChest(): void {
+    const k = 1 + 0.035 * (this.acting?.inhale ?? 0)
+    this.built.mood.node.scale.y *= k / this.chest
+    this.chest = k
+  }
+
+  /**
    * The face's anchor points in world space, for `…/effects`: the mouth, the
    * two eyes, a point above the head and one in front of the mouth.
    *
@@ -251,8 +272,24 @@ export class ActorModel {
     const [left, right] = face.eyes.map((e) => e.node.getWorldPosition(new THREE.Vector3()))
     const mouth = m.getWorldPosition(new THREE.Vector3())
     const rise = left!.y - mouth.y + this.spec.eyes.r * 3.6
-    return [mouth, left!, right!,
+    const points = [mouth, left!, right!,
       m.localToWorld(new THREE.Vector3(0, rise, 0)), m.localToWorld(new THREE.Vector3(0, 0, 30))]
+    const fire = this.fireOffset()
+    if (fire) points.push(m.localToWorld(fire.clone()))
+    return points
+  }
+
+  /** The art's `.fxAnchor[data-fx="fire"]`, from the mouth, y up; `null` when it has none. */
+  private fireOffset(): THREE.Vector3 | null {
+    if (this.fire?.spec !== this.spec) {
+      const art = this.spec.render({ emotion: resolveEmotion('neutral'), intensity: 1 })
+      const at = /data-fx="fire" data-x="([\d.]+)" data-y="([\d.]+)"/.exec(JSON.stringify(art).replace(/\\"/g, '"'))
+      this.fire = {
+        spec: this.spec,
+        at: at && art.mouth ? new THREE.Vector3(Number(at[1]) - art.mouth.cx, art.mouth.cy - Number(at[2]), 0) : null,
+      }
+    }
+    return this.fire.at
   }
 
   get reduced(): boolean {
@@ -768,6 +805,8 @@ export class ActorModel {
     }
     const mood = this.built.mood
     writePose(mood.node, mood.base, composePoses(this.contrib.get('mood')?.values() ?? []))
+    this.chest = 1
+    this.fillChest()
     const shadow = this.built.shadow
     if (shadow) {
       const root = this.built.joints.get('root')!
@@ -790,7 +829,19 @@ export class ActorModel {
     this.updateFeatures()
     // The emotion's own mouth, lids and marks go over the features just posed.
     face.fx ??= new Expression3D(this.built, this.spec)
-    face.fx.update(this.frame, resolveEmotion(this.frame.emotion, this.opts.emotions), this.speech !== null && !this.speech.ended, this.lid > 0.5, this.source !== null)
+    face.fx.update(this.mouthFrame(), resolveEmotion(this.frame.emotion, this.opts.emotions), this.acted || (this.speech !== null && !this.speech.ended), this.lid > 0.5, this.source !== null)
+  }
+
+  /** an effect's open mouth is in force: one goes the way a spoken one does, and speech comes first */
+  private get acted(): boolean {
+    return this.acting !== null && (this.speech === null || this.speech.ended)
+  }
+
+  /** The frame as the mouth is to be drawn from it. */
+  private mouthFrame(): ActorFrame {
+    if (!this.acted) return this.frame
+    const { mouth } = this.acting!
+    return { ...this.frame, viseme: mouth < 0.45 ? 'u' : 'aa', mouthOpen: mouth }
   }
 
   private updateFeatures(): void {
@@ -815,8 +866,9 @@ export class ActorModel {
       b.mesh.position.set(0, -(l + r) / 2 + raise, 0)
       b.mesh.rotation.set(0, 0, Math.PI / 2 - Math.atan2(r - l, 2 * b.half))
     })
-    const v = VISEMES[this.frame.viseme]
-    const o = Math.max(v.o, this.frame.mouthOpen)
+    const drawn = this.mouthFrame()
+    const v = VISEMES[drawn.viseme]
+    const o = Math.max(v.o, drawn.mouthOpen)
     const w = (v.w ?? 1) / (v.r ?? 1)
     const m = face.mouth
     if (m.beak) {

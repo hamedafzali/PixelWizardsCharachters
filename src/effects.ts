@@ -12,7 +12,7 @@
  * nothing here flashes: every repeating change is 2.5 Hz or slower.
  */
 
-import type { FaceMark } from './types.js'
+import type { ActPose, FaceMark } from './types.js'
 
 export type EffectName = 'hearts' | 'stars' | 'confetti' | 'zzz' | 'tears' | 'fire'
 
@@ -29,6 +29,8 @@ export interface EffectAnchors {
   /** where the 200×200 art box is on screen, in viewport pixels */
   box: { left: number; top: number; size: number }
   mouth: Point
+  /** where this character breathes fire from, when its art says so */
+  fire?: Point
   eyes: [Point, Point]
   /** just above the head */
   crown: Point
@@ -41,6 +43,13 @@ export interface EffectAnchors {
   reducedMotion: boolean
   /** hide the emotion's own mark while an effect draws the same thing */
   muteMark?(mark: FaceMark, on: boolean): void
+  /**
+   * Lay a pose over the drawing, or `null` to take it off. A custom target may
+   * leave it out. While a line is being spoken, speech keeps the mouth.
+   *
+   * @internal
+   */
+  act?(pose: ActPose | null): void
 }
 
 /** Anything an effect can play on: `ActorRig` and `ThreeActor` both are. */
@@ -89,6 +98,8 @@ export interface EffectDef {
   /** the emotion mark this stands in for while it plays */
   mark?: FaceMark
   draw(t: number, a: EffectAnchors, random: (i: number, k: number) => number, end: number): Particle[]
+  /** what the character does meanwhile; left out under reduced motion */
+  act?(t: number, end: number): ActPose
 }
 
 const HEART = 'M0 7C-9 1-10-5-6-8C-3-10-1-8 0-6C1-8 3-10 6-8C10-5 9 1 0 7Z'
@@ -100,6 +111,9 @@ const DROP = 'M0-8C3-3 5 0 5 3A5 5 0 0 1-5 3C-5 0-3-3 0-8Z'
 /** A tongue of flame from its root at the origin, along +x. */
 const FLAME = 'M0-2C9-4 15-15 28-13C27-9 31-8 40-12C37-6 39-3 49-2C41 1 40 4 46 9C37 8 37 12 40 16C29 12 23 16 15 11C9 8 6 4 0 3Z'
 const PARTY = ['#ff5d73', '#ffc22e', '#35c46f', '#3da9fc', '#9d6bff', '#ff8a3d']
+
+/** Seconds of breathing in before the flame, and of closing the mouth after it. */
+const BREATH = 0.25
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v)
 const out = (v: number): number => 1 - (1 - v) * (1 - v)
@@ -192,19 +206,30 @@ export const EFFECTS: Record<EffectName, EffectDef> = {
         // gathers at the lower lid, then falls
         const fall = clamp01((u - 0.3) / 0.7)
         list.push(part(DROP, '#7cc7ff', eye.x + away * (5 + 7 * fall), eye.y + 11 + 62 * fall * fall,
-          0.95 * out(clamp01(u / 0.3)), -away * 8 * (1 - fall), fade(u), '#2f6da8'))
+          // It shrinks away rather than fading: a see-through blue turns grey over fur.
+          0.95 * out(clamp01(u / 0.3)) * (0.45 + 0.55 * fade(u)), -away * 8 * (1 - fall),
+          clamp01((1 - u) / 0.08), '#2f6da8'))
       }
       return list
     },
   },
   fire: {
-    duration: 1.6, still: null,
-    draw(t, a, rnd, end) {
+    duration: 1.85, still: null,
+    act(t, end) {
+      // a small round breath in, then wide while it burns, then shut
+      if (t < BREATH) return { mouth: 0.25, inhale: out(t / BREATH) }
+      return { mouth: 0.9 * clamp01((end - t) / BREATH), inhale: clamp01(1 - (t - BREATH) / 0.2) }
+    },
+    draw(time, a, rnd, total) {
+      const t = time - BREATH
+      const end = total - BREATH
       const list: Particle[] = []
+      if (t <= 0) return list
       // It roars out, holds, and draws back into the mouth.
       const grow = out(clamp01(t / 0.25)) * clamp01((end - t) / 0.35)
-      const x = a.mouth.x + a.side * 7
-      const y = a.mouth.y + 4
+      // the art's own anchor, kept on the side the flame travels to
+      const x = a.fire ? a.mouth.x + a.side * Math.abs(a.fire.x - a.mouth.x) : a.mouth.x + a.side * 7
+      const y = a.fire ? a.fire.y : a.mouth.y + 4
       // degrees, mirrored for the left: always across the screen
       const turn = (deg: number): number => (a.side === 1 ? deg : 180 - deg)
       // slow licking, out of step from tongue to tongue
@@ -317,6 +342,8 @@ export function effect(target: EffectTarget, name: EffectName, opts: EffectOptio
     over = true
     cancelAnimationFrame(raf)
     svg.remove()
+    // only an effect that acts takes a pose off, so it cannot clear another's
+    if (def.act) target.effectAnchors()?.act?.(null)
     if (def.mark) target.effectAnchors()?.muteMark?.(def.mark, false)
     release?.()
     if (map.get(name) === end) map.delete(name)
@@ -343,6 +370,7 @@ export function effect(target: EffectTarget, name: EffectName, opts: EffectOptio
     // Every frame: a redraw of the actor brings its own mark back.
     if (def.mark) a.muteMark?.(def.mark, true)
     const still = a.reducedMotion
+    if (def.act) a.act?.(still ? null : def.act(t, length))
     const list = def.draw(still ? def.still ?? 0 : t, a, random, still ? Infinity : length)
     for (let i = 0; i < Math.max(list.length, pool.length); i++) {
       const p = list[i]

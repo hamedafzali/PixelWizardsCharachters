@@ -13,7 +13,7 @@
  * as rotation instead.
  */
 import * as THREE from 'three';
-import type { ActorFrame, CharacterSpec, EmotionName, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides } from '../types.js';
+import type { ActPose, ActorFrame, CharacterSpec, EmotionName, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides } from '../types.js';
 import type { PoseSource } from '../perform.js';
 import { type MicroConfig } from '../micro.js';
 import { type InterpolationProfile } from '../interpolate.js';
@@ -90,6 +90,9 @@ export declare class ActorModel {
     private lid;
     private held;
     private speech;
+    private acting;
+    private chest;
+    private fire;
     private rand;
     constructor(spec: CharacterSpec, opts?: ActorModelOptions);
     /** Compose another layer of poses on this model's clock; see `Performer`. */
@@ -113,12 +116,22 @@ export declare class ActorModel {
      */
     muteMark(mark: string, on: boolean): void;
     /**
+     * Lay an effect's pose over the model; `null` takes it off. See `effect()`.
+     *
+     * @internal
+     */
+    act(pose: ActPose | null): void;
+    /** Scale the chest to the pose in force, over whatever the mood joint holds. */
+    private fillChest;
+    /**
      * The face's anchor points in world space, for `…/effects`: the mouth, the
      * two eyes, a point above the head and one in front of the mouth.
      *
      * @internal
      */
     facePoints(): THREE.Vector3[] | null;
+    /** The art's `.fxAnchor[data-fx="fire"]`, from the mouth, y up; `null` when it has none. */
+    private fireOffset;
     get reduced(): boolean;
     /** Switch reduced motion after construction; turning it on lands everything now. */
     setReducedMotion(on: boolean): void;
@@ -188,6 +201,10 @@ export declare class ActorModel {
     /** Compose every target's sources and write them, then the face. */
     private flush;
     private updateFace;
+    /** an effect's open mouth is in force: one goes the way a spoken one does, and speech comes first */
+    private get acted();
+    /** The frame as the mouth is to be drawn from it. */
+    private mouthFrame;
     private updateFeatures;
     /** Free the geometry and materials and detach the tree. */
     dispose(): void;

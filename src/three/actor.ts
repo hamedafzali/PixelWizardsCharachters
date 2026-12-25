@@ -464,7 +464,8 @@ export class ThreeActor {
     // The stand-in draws inside a `display: contents` cover; the layer belongs on the host.
     if (svgRig) {
       const a = svgRig.effectAnchors()
-      return a && host ? { ...a, host } : null
+      // the model is told too, so a restored context does not come back posed
+      return a && host ? { ...a, host, act: (pose) => { a.act?.(pose); model?.act(pose) } } : null
     }
     const points = model?.facePoints()
     if (!host || !webgl || !model || !points) return null
@@ -480,8 +481,8 @@ export class ThreeActor {
       const p = v.clone().project(this.camera)
       return { x: ((p.x + 1) / 2) * span - side, y: ((1 - p.y) / 2) * span - top }
     }
-    const [mouth, left, right, crown, ahead] = points as
-      [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]
+    const [mouth, left, right, crown, ahead, fire] = points as
+      [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3?]
     const m = project(mouth)
     const lean = project(ahead).x - m.x
     const facing = model.goal.facing === 'left' ? -1 : 1
@@ -489,6 +490,7 @@ export class ThreeActor {
       host,
       box: { left: rect.left + (size * side) / FRAME, top: rect.top + (size * top) / FRAME, size },
       mouth: m,
+      fire: fire && project(fire),
       eyes: [project(left), project(right)],
       crown: project(crown),
       // Looking at the viewer there is no sideways lean to follow: take `facing`.
@@ -497,6 +499,7 @@ export class ThreeActor {
       hidden: webgl.getContext().isContextLost(),
       reducedMotion: model.reduced,
       muteMark: (mark, on) => model.muteMark(mark, on),
+      act: (pose) => model.act(pose),
     }
   }
 

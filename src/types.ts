@@ -376,3 +376,16 @@ export interface CharacterSpec {
     mouth: { cx: number; cy: number; color: string; beak?: boolean }
   }
 }
+
+/**
+ * A pose laid over the drawing while an effect acts: an open mouth and a filled
+ * chest. Nothing of it is written to the frame.
+ *
+ * @internal
+ */
+export interface ActPose {
+  /** how far open the mouth is, 0..1 */
+  mouth: number
+  /** how full the chest is, 0..1 */
+  inhale: number
+}

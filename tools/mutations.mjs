@@ -879,4 +879,13 @@ export default [
     mutate: replace('Object.assign(this.baseFace, saved)', 'void saved'),
     expect: 'void saved',
   },
+  {
+    id: 'M92',
+    note: 'destroy() during fire leaves the next mount with an open mouth',
+    file: 'src/rig.ts',
+    tests: ['test/effects.test.mjs'],
+    mutate: replace('this.acting = null\n    this.detach()', 'this.detach()'),
+    absent: 'this.acting = null\n    this.detach()',
+    expect: 'this.detach()',
+  },
 ]

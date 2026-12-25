@@ -20,6 +20,8 @@ const DROP = 'M0-8C3-3 5 0 5 3A5 5 0 0 1-5 3C-5 0-3-3 0-8Z';
 /** A tongue of flame from its root at the origin, along +x. */
 const FLAME = 'M0-2C9-4 15-15 28-13C27-9 31-8 40-12C37-6 39-3 49-2C41 1 40 4 46 9C37 8 37 12 40 16C29 12 23 16 15 11C9 8 6 4 0 3Z';
 const PARTY = ['#ff5d73', '#ffc22e', '#35c46f', '#3da9fc', '#9d6bff', '#ff8a3d'];
+/** Seconds of breathing in before the flame, and of closing the mouth after it. */
+const BREATH = 0.25;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const out = (v) => 1 - (1 - v) * (1 - v);
 /** Pops in over the first fifth of a life and fades over the last third. */
@@ -107,19 +109,32 @@ export const EFFECTS = {
                 const away = eye.x < a.mouth.x ? -1 : 1;
                 // gathers at the lower lid, then falls
                 const fall = clamp01((u - 0.3) / 0.7);
-                list.push(part(DROP, '#7cc7ff', eye.x + away * (5 + 7 * fall), eye.y + 11 + 62 * fall * fall, 0.95 * out(clamp01(u / 0.3)), -away * 8 * (1 - fall), fade(u), '#2f6da8'));
+                list.push(part(DROP, '#7cc7ff', eye.x + away * (5 + 7 * fall), eye.y + 11 + 62 * fall * fall, 
+                // It shrinks away rather than fading: a see-through blue turns grey over fur.
+                0.95 * out(clamp01(u / 0.3)) * (0.45 + 0.55 * fade(u)), -away * 8 * (1 - fall), clamp01((1 - u) / 0.08), '#2f6da8'));
             }
             return list;
         },
     },
     fire: {
-        duration: 1.6, still: null,
-        draw(t, a, rnd, end) {
+        duration: 1.85, still: null,
+        act(t, end) {
+            // a small round breath in, then wide while it burns, then shut
+            if (t < BREATH)
+                return { mouth: 0.25, inhale: out(t / BREATH) };
+            return { mouth: 0.9 * clamp01((end - t) / BREATH), inhale: clamp01(1 - (t - BREATH) / 0.2) };
+        },
+        draw(time, a, rnd, total) {
+            const t = time - BREATH;
+            const end = total - BREATH;
             const list = [];
+            if (t <= 0)
+                return list;
             // It roars out, holds, and draws back into the mouth.
             const grow = out(clamp01(t / 0.25)) * clamp01((end - t) / 0.35);
-            const x = a.mouth.x + a.side * 7;
-            const y = a.mouth.y + 4;
+            // the art's own anchor, kept on the side the flame travels to
+            const x = a.fire ? a.mouth.x + a.side * Math.abs(a.fire.x - a.mouth.x) : a.mouth.x + a.side * 7;
+            const y = a.fire ? a.fire.y : a.mouth.y + 4;
             // degrees, mirrored for the left: always across the screen
             const turn = (deg) => (a.side === 1 ? deg : 180 - deg);
             // slow licking, out of step from tongue to tongue
@@ -227,6 +242,9 @@ export function effect(target, name, opts = {}) {
         over = true;
         cancelAnimationFrame(raf);
         svg.remove();
+        // only an effect that acts takes a pose off, so it cannot clear another's
+        if (def.act)
+            target.effectAnchors()?.act?.(null);
         if (def.mark)
             target.effectAnchors()?.muteMark?.(def.mark, false);
         release?.();
@@ -256,6 +274,8 @@ export function effect(target, name, opts = {}) {
         if (def.mark)
             a.muteMark?.(def.mark, true);
         const still = a.reducedMotion;
+        if (def.act)
+            a.act?.(still ? null : def.act(t, length));
         const list = def.draw(still ? def.still ?? 0 : t, a, random, still ? Infinity : length);
         for (let i = 0; i < Math.max(list.length, pool.length); i++) {
             const p = list[i];

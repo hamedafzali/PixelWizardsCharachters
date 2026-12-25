@@ -20,6 +20,15 @@
   above and 35 to each side, from 44 and 32) so that a taller jump fits. The box,
   and the character's size in it, are unchanged.
 
+**Fire is breathed, not pasted on**
+
+- The character takes a small breath, opens its mouth while the flame burns and
+  closes it again on the face that was there. `fire` now lasts 1.85 s instead of
+  1.6 s. Under reduced motion fire is still left out altogether.
+- A character can say where its flame starts with `.fxAnchor[data-fx="fire"]`
+  in its art.
+- A tear shrinks away instead of turning grey as it fades.
+
 **New entry points**
 
 - `pixel-wizards-charachters/effects`: `effect(actor, name)` plays `hearts`,

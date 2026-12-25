@@ -486,7 +486,11 @@ sleeping.stop()
 | `confetti` | 2.4 s | nothing |
 | `zzz` | until `stop()` | still picture |
 | `tears` | until `stop()` | still picture |
-| `fire` | 1.6 s | nothing |
+| `fire` | 1.85 s | nothing |
+
+For `fire` the character breathes in, opens its mouth while the flame burns and
+then goes back to the face it had. Speech keeps the mouth while a line is being
+said.
 
 `duration` (seconds) and `seed` are options. `done` resolves `'done'`,
 `'stopped'`, `'interrupted'` (the same effect started again on that actor),

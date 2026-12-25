@@ -1,4 +1,4 @@
-import type { ActorFrame, CharacterSpec, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides } from './types.js';
+import type { ActPose, ActorFrame, CharacterSpec, Gesture, GestureEnd, PlayGestureOptions, EmotionOverrides } from './types.js';
 import { type MicroConfig } from './micro.js';
 import { type InterpolationProfile } from './interpolate.js';
 import { type GesturePlan } from './gestures.js';
@@ -142,6 +142,7 @@ export declare class ActorRig {
      */
     private mouth;
     private mouthMarkup;
+    private acting;
     private irises;
     private browsG;
     private lids;
@@ -368,6 +369,12 @@ export declare class ActorRig {
     private syncFrame;
     /** Write every live channel of the current frame onto the art. */
     private paint;
+    /**
+     * Lay an effect's pose over the drawing; `null` takes it off. See `effect()`.
+     *
+     * @internal
+     */
+    act(pose: ActPose | null): void;
     private updateMouth;
     /**
      * Where the eyes point, from three sources that stack:

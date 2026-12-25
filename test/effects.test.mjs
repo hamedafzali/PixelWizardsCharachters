@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ActorRig, CHARACTERS } from '../dist/index.js'
+import { ActorRig, CHARACTERS, Performer } from '../dist/index.js'
 import { ActorModel, ThreeActor } from '../dist/three/index.js'
 import { effect, sampleEffect, EFFECTS, EFFECT_NAMES } from '../dist/effects.js'
 import { setupDom as setupShared } from './helpers/dom.mjs'
@@ -60,7 +60,7 @@ test('effects: every effect draws finite particles, and the same seed draws the 
 
 test('effects: fire travels sideways from the mouth, to whichever side it is given', () => {
   for (const side of [1, -1]) {
-    for (let t = 0; t < 1.6; t += 0.05) {
+    for (let t = 0; t < 1.85; t += 0.05) {
       for (const p of sampleEffect('fire', t, anchors({ side }))) {
         assert.ok((p.x - 100) * side > 0, `side ${side} at ${t}: ${p.x}`)
         // never grows toward the viewer: nothing is scaled past the authored size
@@ -72,7 +72,7 @@ test('effects: fire travels sideways from the mouth, to whichever side it is giv
 
 test('effects: the flame swells once and draws back; its flicker stays under three a second', () => {
   const size = []
-  for (let t = 0; t < 1.6; t += 1 / 120) {
+  for (let t = 0; t < 1.85; t += 1 / 120) {
     const flame = sampleEffect('fire', t, anchors()).find((p) => p.d.startsWith('M0-2'))
     size.push(flame ? flame.scale : 0)
   }
@@ -82,7 +82,7 @@ test('effects: the flame swells once and draws back; its flicker stays under thr
   }
   // a cycle is two turns
   assert.ok(turns / 2 / 1.6 < 3, `${turns} turns`)
-  assert.equal(sampleEffect('fire', 1.599, anchors()).filter((p) => p.d.startsWith('M0-2') && p.scale > 0.1).length, 0)
+  assert.equal(sampleEffect('fire', 1.849, anchors()).filter((p) => p.d.startsWith('M0-2') && p.scale > 0.1).length, 0)
 })
 
 test('effects: looping ones start nothing they cannot finish inside a set length', () => {
@@ -239,4 +239,197 @@ test('effects: the emotion’s own mark steps aside while the effect draws it, a
     assert.equal(mark().style.display, '')
     other.stop()
   })
+})
+
+const mouthOf = (host) => host.querySelector('.mouthG').innerHTML
+const chestOf = (host) => host.querySelector('.rig-mood').style.scale || ''
+
+/** What the mouth of a fresh rig holds for a frame: the thing fire must give back. */
+async function fresh(slug, frame) {
+  let markup
+  await stage(async ({ rig, host, advance }) => {
+    rig.apply({ character: slug, ...frame })
+    advance(1500)
+    markup = mouthOf(host)
+  })
+  return markup
+}
+
+test('effects: fire breathes in, opens the mouth, and gives the face back after done, stop and a replacement', async () => {
+  for (const end of ['done', 'stopped', 'interrupted']) {
+    await stage(async ({ rig, host, advance }) => {
+      rig.apply({ emotion: 'happy' })
+      advance(1500)
+      const was = mouthOf(host)
+      const h = effect(rig, 'fire')
+      advance(200)
+      assert.notEqual(chestOf(host), '', 'the chest fills')
+      const small = mouthOf(host)
+      assert.notEqual(small, was)
+      advance(600)
+      assert.notEqual(mouthOf(host), small, 'wide while it burns')
+      assert.equal(rig.frame.viseme, 'rest', 'nothing written to the frame')
+      assert.equal(rig.frame.mouthOpen, 0)
+      if (end === 'done') advance(1300)
+      if (end === 'stopped') h.stop()
+      let second
+      if (end === 'interrupted') {
+        second = effect(rig, 'fire')
+        assert.equal(await h.done, 'interrupted')
+        second.stop()
+      } else assert.equal(await h.done, end)
+      assert.equal(mouthOf(host), was, end)
+      assert.equal(chestOf(host), '', end)
+    })
+  }
+})
+
+test('effects: destroy() during fire ends it', async () => {
+  await stage(async ({ rig, advance }) => {
+    const h = effect(rig, 'fire')
+    advance(800)
+    rig.destroy()
+    advance(100)
+    assert.equal(await h.done, 'destroyed')
+  })
+})
+
+test('effects: a rig mounted again after destroy() during fire has its own mouth', async () => {
+  await stage(async ({ rig, host, advance }) => {
+    advance(1500)
+    const was = mouthOf(host)
+    const h = effect(rig, 'fire')
+    advance(800)
+    rig.destroy()
+    advance(100)
+    assert.equal(await h.done, 'destroyed')
+    rig.mount(host)
+    advance(100)
+    assert.equal(mouthOf(host), was)
+    assert.equal(chestOf(host), '')
+  })
+})
+
+test('effects: a character switched during fire shows its own mouth afterwards', async () => {
+  const was = await fresh('ava', { emotion: 'happy' })
+  await stage(async ({ rig, host, advance }) => {
+    rig.apply({ emotion: 'happy' })
+    const h = effect(rig, 'fire')
+    advance(800)
+    rig.apply({ character: 'ava' })
+    advance(100)
+    assert.notEqual(mouthOf(host), was, 'still open, on the new art')
+    h.stop()
+    assert.equal(mouthOf(host), was)
+    assert.equal(chestOf(host), '')
+  })
+})
+
+test('effects: setFace and a reaction started during fire show after it', async () => {
+  for (const change of [(p) => p.setFace({ emotion: 'sad' }), (p) => p.react('tryAgain')]) {
+    let want
+    await stage(async ({ rig, host, advance }) => {
+      const show = new Performer(rig, { idle: false, seed: 1 })
+      advance(500)
+      change(show)
+      advance(600)
+      want = mouthOf(host)
+      show.destroy()
+    })
+    await stage(async ({ rig, host, advance }) => {
+      const show = new Performer(rig, { idle: false, seed: 1 })
+      const h = effect(rig, 'fire')
+      advance(500)
+      change(show)
+      advance(600)
+      assert.notEqual(mouthOf(host), want, 'the fire has the mouth')
+      h.stop()
+      assert.equal(mouthOf(host), want)
+      show.destroy()
+    })
+  }
+})
+
+test('effects: speech keeps the mouth during fire', async () => {
+  const run = async (fire) => {
+    const seen = []
+    await stage(async ({ rig, host, advance }) => {
+      rig.speak('mama lolo')
+      if (fire) effect(rig, 'fire')
+      for (let i = 0; i < 4; i++) {
+        advance(100)
+        seen.push(mouthOf(host))
+      }
+    })
+    return seen
+  }
+  assert.deepEqual(await run(true), await run(false))
+})
+
+test('effects: ending another effect leaves the fire’s pose; pause holds it', async () => {
+  await stage(async ({ rig, host, advance }) => {
+    const fire = effect(rig, 'fire')
+    const hearts = effect(rig, 'hearts')
+    advance(800)
+    const open = mouthOf(host)
+    hearts.stop()
+    assert.equal(mouthOf(host), open)
+    rig.pause()
+    advance(3000)
+    assert.equal(mouthOf(host), open)
+    rig.resume()
+    advance(1500)
+    assert.equal(await fire.done, 'done')
+  })
+})
+
+test('effects: under reduced motion fire takes neither mouth nor chest', async () => {
+  await stage(async ({ rig, host, advance }) => {
+    advance(500)
+    const was = mouthOf(host)
+    const h = effect(rig, 'fire')
+    advance(500)
+    assert.equal(await h.done, 'skipped')
+    assert.equal(mouthOf(host), was)
+    assert.equal(chestOf(host), '')
+  }, { reducedMotion: true })
+})
+
+test('effects: a target with no act() still breathes fire', async () => {
+  await stage(async ({ rig, host, advance, layers }) => {
+    const bare = { get paused() { return false }, effectAnchors: () => ({ ...rig.effectAnchors(), act: undefined }) }
+    const was = mouthOf(host)
+    const h = effect(bare, 'fire')
+    advance(800)
+    assert.equal(layers().length, 1)
+    assert.equal(mouthOf(host), was)
+    h.stop()
+  })
+})
+
+test('effects: every 3D character opens its mouth for act() and returns exactly', () => {
+  // what is on screen: a hidden mesh may keep the size it last had
+  const look = (model) => {
+    const out = []
+    model.object.traverseVisible((n) => out.push(`${n.name}|${n.scale.toArray().map((v) => v.toFixed(5))}|${n.geometry?.attributes.position.count ?? ''}`))
+    return out.join('\n')
+  }
+  for (const [slug, spec] of Object.entries(CHARACTERS)) {
+    const model = new ActorModel(spec, { blink: false, micro: false })
+    model.tick(1 / 60)
+    const was = look(model)
+    model.act({ mouth: 0.9, inhale: 1 })
+    assert.notEqual(look(model), was, `${slug} opens`)
+    model.act(null)
+    assert.equal(look(model), was, `${slug} returns`)
+    model.act({ mouth: 0.9, inhale: 1 })
+    const open = look(model)
+    model.tick(1 / 60)
+    const mood = model.object.getObjectByName('mood')
+    assert.ok(mood.scale.y > 1.02 && open.length, `${slug}: the chest stays full through a tick`)
+    model.act(null)
+    model.tick(1 / 60)
+    assert.ok(Math.abs(mood.scale.y - 1) < 0.01, `${slug}: and empties`)
+    model.dispose()
+  }
 })
