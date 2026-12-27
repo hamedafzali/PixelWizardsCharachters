@@ -9,8 +9,11 @@
  * baseline runs first and a red baseline aborts — otherwise every mutation
  * would "kill" for free.
  *
+ * A run that outlives `MUTATE_TIMEOUT` seconds (600) is stopped and reported as
+ * a **timeout**, which is not a kill.
+ *
  * The exit code is non-zero if any mutation **survived** (a real gap in the
- * guards) or failed to apply (a broken mutation, which is a defect in this file
+ * guards), timed out, or failed to apply (a broken mutation, which is a defect in this file
  * rather than in the library, and which must never be read as a pass).
  */
 
@@ -57,14 +60,14 @@ console.log('building…')
 await build()
 process.stdout.write('clean baseline… ')
 const base = await runTests(allTests)
-if (base.crashed || base.fail > 0) {
-  console.log(`RED (${base.pass} pass, ${base.fail} fail) — aborting; a mutation run means nothing from here`)
+if (base.timedOut || base.crashed || base.fail > 0) {
+  console.log(`${base.timedOut ? 'TIMED OUT' : 'RED'} (${base.pass} pass, ${base.fail} fail) — aborting; a mutation run means nothing from here`)
   console.log(base.out.slice(-2000))
   process.exit(1)
 }
 console.log(`${base.pass} pass, 0 fail\n`)
 
-const ICON = { killed: '✓', survived: '✗ SURVIVED', 'not-applied': '! NOT APPLIED', crashed: '! CRASHED' }
+const ICON = { killed: '✓', survived: '✗ SURVIVED', 'not-applied': '! NOT APPLIED', crashed: '! CRASHED', timeout: '! TIMEOUT' }
 const results = []
 
 for (const m of chosen) {
@@ -73,18 +76,18 @@ for (const m of chosen) {
   results.push(r)
   console.log(`${(ICON[r.status] ?? r.status).padEnd(14)} ${r.detail}`)
   if (r.status === 'not-applied') console.log(`     ↳ fix the mutation in tools/mutations.mjs — this is not a result`)
-  if (r.status === 'crashed') console.log(`     ↳ the mutant broke the module loader, so no guard was exercised`)
+  if (r.status === 'crashed') console.log(`     ↳ a test file did not load, or a signal ended it, so no guard was exercised`)
 }
 
 const tally = (s) => results.filter((r) => r.status === s).length
 console.log(`\n${tally('killed')} killed · ${tally('survived')} survived · ` +
-  `${tally('not-applied') + tally('crashed')} invalid`)
+  `${tally('not-applied') + tally('crashed')} invalid · ${tally('timeout')} timed out`)
 
 process.stdout.write('restored baseline… ')
 const back = await runTests(allTests)
-console.log(back.crashed || back.fail > 0
+console.log(back.timedOut || back.crashed || back.fail > 0
   ? `DIRTY — the tree did not come back clean (${back.pass} pass, ${back.fail} fail)`
   : `${back.pass} pass, 0 fail`)
 
-const bad = tally('survived') + tally('not-applied') + tally('crashed')
-process.exit(bad > 0 || back.fail > 0 || back.crashed ? 1 : 0)
+const bad = tally('survived') + tally('not-applied') + tally('crashed') + tally('timeout')
+process.exit(bad > 0 || back.fail > 0 || back.crashed || back.timedOut ? 1 : 0)

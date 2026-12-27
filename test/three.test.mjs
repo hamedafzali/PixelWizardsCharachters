@@ -478,6 +478,10 @@ test('the paint order becomes depth bias, not depth: later layers win face on, e
   assert.deepEqual(paintBias([torso, { ...head, z: 40 }], 0, 1.5), [0, 0], 'already in front: no bias')
 })
 
+// Not deepEqual for the pixel masks: a failure that large can leave node:test's
+// runner spinning instead of reporting it.
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
+
 test('the fur drops the marks on an outline, not its gradient or a second colour', () => {
   // A 60 × 60 ring of outline pixels, dark at the bottom and light at the
   // top, as a body's gradient is: none of it is a mark.
@@ -499,7 +503,7 @@ test('the fur drops the marks on an outline, not its gradient or a second colour
   const g = ring(body)
   const kept = g.filled.slice()
   dropMarks(g.d, W, g.filled)
-  assert.deepEqual(g.filled, kept, 'a gradient outline keeps every pixel')
+  assert.ok(same(g.filled, kept), 'a gradient outline keeps every pixel')
 
   // A white tuft across the left side is a mark, and only the tuft goes.
   const tuft = (x, y) => (x < 10 && Math.abs(y - 30) < 5 ? [255, 255, 255] : body(x, y))
@@ -519,13 +523,13 @@ test('the fur drops the marks on an outline, not its gradient or a second colour
   const two = ring((x) => (x < 30 ? cream : blue))
   const keep2 = two.filled.slice()
   dropMarks(two.d, W, two.filled)
-  assert.deepEqual(two.filled, keep2, 'a two-toned outline is not marked')
+  assert.ok(same(two.filled, keep2), 'a two-toned outline is not marked')
 
   // Six alternating bands fit no smooth field: most would go, so none does.
   const bands = ring((x, y) => ((Math.atan2(y - 30, x - 30) / Math.PI * 3 + 3) % 2 < 1 ? cream : blue))
   const keepB = bands.filled.slice()
   dropMarks(bands.d, W, bands.filled)
-  assert.deepEqual(bands.filled, keepB, 'a striped outline is a pattern, not marks: left alone')
+  assert.ok(same(bands.filled, keepB), 'a striped outline is a pattern, not marks: left alone')
 })
 
 test('without a DOM the skin is a no-op and the primitives stay', async () => {

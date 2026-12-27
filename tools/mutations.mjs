@@ -181,7 +181,7 @@ export default [
     note: 'the pinned phase is not re-applied after the driver advances, so the cycle runs on under the scrub',
     file: 'src/rig.ts',
     tests: SCRUB,
-    mutate: replace('if (this.pinnedPhase !== null && gait !== null) this.loco.phase = this.pinnedPhase', ''),
+    mutate: replace('if (this.pinnedPhase !== null && gait !== null) this.loco.pin(this.pinnedPhase)', ''),
     absent: 'if (this.pinnedPhase !== null && gait !== null)',
   },
 

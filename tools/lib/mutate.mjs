@@ -86,8 +86,14 @@ export async function applyMutation(file, mutate, expect, absent) {
   return { ok: true, before, after, reason: `${sha(before)} → ${sha(after)}` }
 }
 
-/** Run a test file set, resolving to `{ pass, fail, crashed }`. */
-export function runTests(files) {
+/**
+ * Wall-clock limit for one run of a file set, in seconds. The full suite, which
+ * is the baseline, takes about four minutes.
+ */
+const TIMEOUT = Number(process.env.MUTATE_TIMEOUT) || 600
+
+/** Run a test file set, resolving to `{ pass, fail, crashed, timedOut }`. */
+export function runTests(files, { timeout = TIMEOUT } = {}) {
   return new Promise((resolve) => {
     // TAP, not the default reporter: the summary lines are a documented format
     // (`# pass 12`) rather than pretty output that changes between Node
@@ -96,21 +102,35 @@ export function runTests(files) {
     // A mutant that leaves a real timer or rAF loop running past a test whose
     // assertion threw (cleanup skipped, since node:test does not run a
     // finally block the test itself didn't write) would otherwise hang this
-    // process forever — node:test never force-exits on its own. The timeout
-    // turns that into a `crashed` result instead of a stuck run.
-    const p = spawn(process.execPath, ['--test', '--test-force-exit', '--test-timeout=10000', '--test-reporter=tap', ...files], { encoding: 'utf8' })
+    // process forever. `--test-timeout` cannot interrupt a synchronous loop,
+    // in a test or in the runner itself (which can spin while reading a very
+    // large assertion failure from a test file), so the whole process group is
+    // also killed after TIMEOUT: that is a timeout, never a kill.
+    const p = spawn(process.execPath, ['--test', '--test-force-exit', '--test-timeout=10000', '--test-reporter=tap', ...files], { encoding: 'utf8', detached: true })
+    const stop = () => { try { process.kill(-p.pid, 'SIGKILL') } catch { /* already gone */ } }
+    let timedOut = false
+    const timer = setTimeout(() => { timedOut = true; stop() }, timeout * 1000)
+    // A detached group does not get the terminal's Ctrl-C.
+    const interrupt = (signal) => { stop(); process.kill(process.pid, signal) }
+    process.once('SIGINT', interrupt)
+    process.once('SIGTERM', interrupt)
     let out = ''
     p.stdout.on('data', (d) => { out += d })
     p.stderr.on('data', (d) => { out += d })
     p.on('close', (code) => {
+      clearTimeout(timer)
+      process.off('SIGINT', interrupt)
+      process.off('SIGTERM', interrupt)
       const num = (k) => Number(out.match(new RegExp(`^# ${k} (\\d+)$`, 'm'))?.[1] ?? NaN)
       const pass = num('pass')
       const fail = num('fail')
       // A suite that crashes on import reports no counts at all. That must not
       // read as a kill: the mutation broke the *loader*, not a guard, and any
       // assertion in the file would have "failed" for free.
-      const crashed = Number.isNaN(pass) || Number.isNaN(fail)
-      resolve({ pass, fail, crashed, code, out })
+      // Nor may a test file that somebody else's signal ended: node:test
+      // counts it as one failure.
+      const crashed = Number.isNaN(pass) || Number.isNaN(fail) || /^\s+signal: 'SIG/m.test(out)
+      resolve({ pass, fail, crashed, timedOut, code, out })
     })
   })
 }
@@ -147,6 +167,9 @@ export async function runMutation(m) {
       }
     }
     const r = await runTests(m.tests)
+    if (r.timedOut) {
+      return { ...m, status: 'timeout', detail: 'stopped after the time limit (MUTATE_TIMEOUT), so nothing was proven', out: r.out }
+    }
     if (r.crashed) {
       return { ...m, status: 'crashed', detail: 'the suite did not run to completion — see output', out: r.out }
     }

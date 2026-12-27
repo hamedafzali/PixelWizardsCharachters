@@ -40,8 +40,10 @@ have not earned:
   actually changed *and* the declared `expect`/`absent` post-condition holds.
   Every mutation must declare one; the runner refuses to start otherwise. A
   suite that crashes on import reports `crashed` rather than counting as a kill,
-  since a broken loader fails every assertion for free. Add a mutation whenever
-  you add a guard.
+  since a broken loader fails every assertion for free, and so does a test file
+  that was ended by a signal. A run that takes longer than `MUTATE_TIMEOUT`
+  seconds (600) is stopped and reported as `timeout`, which is not a kill
+  either. Add a mutation whenever you add a guard.
 - **`npm run baseline`** compares every measurement to
   `tools/baselines/geometry.json` and names what moved by how much.
   `test/baseline.test.mjs` runs the same comparison, so the file cannot go

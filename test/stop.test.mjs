@@ -93,7 +93,12 @@ for (const [kind, make] of Object.entries(KINDS)) {
   test(`${kind}: stopGesture() again from an onEnd is safe`, withDom(async (t) => {
     const [a] = make(t, quiet)
     const ends = []
-    for (const g of ['wave', 'nod']) a.playGesture(g, { onEnd: () => { ends.push(g); a.stopGesture() } })
+    for (const g of ['wave', 'nod']) a.playGesture(g, { onEnd: () => {
+      ends.push(g)
+      // Bounded, so that a stop which tells the same onEnd again fails here
+      // instead of recursing for minutes.
+      if (ends.length < 10) a.stopGesture()
+    } })
     a.stopGesture()
     assert.deepEqual(ends.sort(), ['nod', 'wave'])
   }))
