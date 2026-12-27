@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Beak } from './beak.js';
 import { eyeLidRy } from '../draw.js';
 import { artToWorld, GROUND_Y } from './build.js';
 const D2R = Math.PI / 180;
@@ -552,6 +553,23 @@ function seatFace(built, spec, head, jaw, own) {
     });
     const { x: mx, y: my } = b.face.mouth;
     const front = surface(mx, my - 4) - 2.6;
+    let beak = null;
+    const makeBeak = () => {
+        const skin = (color) => own(material({ name: 'beak', color, shapes: [] }));
+        const made = new Beak(face.mouth.node.parent, {
+            surface,
+            local: (x, y, z) => artToWorld([x, y, z]).sub(pivot).toArray(),
+            cx: mx,
+            cy: my,
+            upper: skin('#ffb51f'),
+            lower: skin('#e58600'),
+            inside: own(new THREE.MeshBasicMaterial({ color: '#6b1d12', side: THREE.DoubleSide })),
+            tongue: skin('#ff7a95'),
+            line: own(outlineMaterial('#8a4a00', 0.8)),
+        });
+        built.disposers.push(() => made.clear());
+        return made;
+    };
     face.fx?.drape(surface, () => { }, (i, x, y) => eyeDepth[i](x, y), {
         map: (x, y) => {
             const dx = x - mx;
@@ -562,5 +580,6 @@ function seatFace(built, spec, head, jaw, own) {
             if (jaw)
                 jaw.rotation.x = lowest === null ? 0 : Math.min(0.5, Math.max(0, lowest - my - 1.5) / 20);
         },
+        beak: (shapes, mouth) => (beak ?? (beak = makeBeak())).draw(shapes, mouth),
     });
 }

@@ -5,6 +5,9 @@ import { VISEMES } from '../visemes.js';
 import { resolveEmotion } from '../emotions.js';
 import { GROUND_Y } from './build.js';
 const INK = '#2a1a12';
+const BEAK_OPEN = {
+    rest: 0.05, mbp: 0, aa: 1, o: 0.85, e: 0.42, l: 0.36, u: 0.34, sh: 0.32, i: 0.2, s: 0.16, fv: 0.14,
+};
 const EDGE = 3;
 function subpaths(d) {
     const out = [];
@@ -217,7 +220,8 @@ export class Expression3D {
     }
     updateMouth(frame, e, k, speaking, posed) {
         const m = this.built.face.mouth;
-        const own = this.spec.mouths === 'full' || e.mouth !== 'soft' || speaking || (posed && (frame.mouthOpen > 0 || (VISEMES[frame.viseme].as ?? frame.viseme) !== 'rest'));
+        const solid = !!(this.art.beak && this.mouthMap);
+        const own = solid || this.spec.mouths === 'full' || e.mouth !== 'soft' || speaking || (posed && (frame.mouthOpen > 0 || (VISEMES[frame.viseme].as ?? frame.viseme) !== 'rest'));
         if (m.beak)
             m.beak.upper.visible = m.beak.lower.visible = !own;
         if (!own) {
@@ -229,7 +233,14 @@ export class Expression3D {
             m.beak.tongue.visible = false;
         const art = this.art;
         const size = mouthSize(this.spec);
-        const svg = drawMouth(art, VISEMES[frame.viseme], frame.mouthOpen, { mouth: e.mouth, intensity: k, speaking, size, full: this.spec.mouths === 'full', lip: this.spec.lipColor });
+        let viseme = VISEMES[frame.viseme];
+        if (solid && frame.viseme !== 'rest')
+            viseme = { ...viseme, as: undefined, o: BEAK_OPEN[frame.viseme], closed: frame.viseme === 'mbp' };
+        const svg = drawMouth(art, viseme, frame.mouthOpen, { mouth: e.mouth, intensity: k, speaking, size, full: this.spec.mouths === 'full', lip: this.spec.lipColor });
+        if (solid) {
+            this.mouthMap.beak(shapesOf(svg), e.mouth);
+            return this.mouth.set('', () => [], () => [0, 0, 0]);
+        }
         const bulge = (x) => (art.beak ? 9 * Math.max(0, 1 - ((x - art.cx) / (15 * size)) ** 2) : 0);
         this.mouth.set(svg, () => {
             const shapes = shapesOf(svg);

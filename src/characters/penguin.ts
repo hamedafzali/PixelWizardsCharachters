@@ -1,6 +1,73 @@
 import { eyes, brows, mapPath } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
+import type { SculptMesh, Tone3D } from '../body3d.js'
+import { both, chain, bumps, flip, type V3 } from './sculpt-kit.js'
 import { PENGUIN } from './provisional.js'
+
+const NAVY = '#2d5688', NAVY_FAR = '#22436e', WHITE = '#f6faff', AMBER = '#ffb51f', CORAL = '#ff6b6b', MINT = '#bdf3e2'
+// Amber and coral keep warm shadows; the body's cool tone would turn them muddy.
+const WARM: Tone3D = { shade: [0.87, 0.64, 0.42], turn: [0.9, 0.8, 0.74], rim: [1, 0.72, 0.45] }
+const RED: Tone3D = { shade: [0.84, 0.6, 0.66], turn: [0.9, 0.8, 0.82], rim: [1, 0.75, 0.7] }
+
+/** A broad flipper, thin from the front; `side` -1 is the far one. */
+function flipper(side: 1 | -1): SculptMesh {
+  const shapes = chain([[121, 114, 8, 9.5], [133, 130, 18, 11], [144, 148, 20, 9.5], [151, 161, 18, 4]], 12, 0.55)
+  return {
+    name: side < 0 ? 'farArm' : 'nearArm', color: side < 0 ? NAVY_FAR : NAVY, cell: 1.4,
+    join: { to: 'torso', at: [100 + 23 * side, 117, 8], r: 13 },
+    shapes: side < 0 ? shapes.map((q) => flip(q)) : shapes,
+  }
+}
+
+/** A webbed foot with three round toes. */
+function foot(side: 1 | -1): SculptMesh {
+  const x = 100 + 18 * side
+  return {
+    name: side < 0 ? 'farLeg' : 'nearLeg', color: side < 0 ? '#f2961c' : '#ffad2e', line: '#b96200', cell: 1.4, tone: WARM,
+    shapes: [
+      { at: [x, 174, 6], r: [8, 9, 8] },
+      { at: [x + side, 182, 15], r: [14, 5.5, 15], k: 6 },
+      ...bumps([[x - 11, 183.5, 24], [x + side, 184.5, 30], [x + 13, 183.5, 24]], 4.8, 5),
+    ],
+  }
+}
+
+/** The scarf: a ring round the neck that dips in front, and one end hanging. */
+function scarf(): SculptMesh[] {
+  const ring = Array.from({ length: 13 }, (_, i): [number, number, number, number] => {
+    const a = (i / 12) * Math.PI * 2
+    return [100 + 30 * Math.sin(a), 106 + 9 * Math.cos(a), 28 * Math.cos(a), 7.6]
+  })
+  const stripe = (at: V3, rot: number) => ({ at, r: [2.4, 13, 12] as V3, rot, color: MINT })
+  return [
+    {
+      name: 'scarf', color: CORAL, line: '#b92f47', cell: 1.4, tone: RED,
+      shapes: chain(ring, 8),
+      paint: [...both(stripe([79, 112, 22], 12)), stripe([96, 115, 30], -3), ...both({ at: [80, 107, -20] as V3, r: [3.4, 22, 18] as V3, rot: -6, color: MINT })],
+    },
+    {
+      name: 'scarfEnd', color: CORAL, line: '#b92f47', cell: 1.2, tone: RED,
+      shapes: [
+        ...chain([[111, 114, 31, 7], [117, 131, 35, 7.5], [118, 147, 35, 8]], 8, 0.5),
+        ...[112, 118, 124].flatMap((x) => chain([[x, 150, 35, 2.4], [x, 156, 35, 2.2]], 1)),
+      ],
+      paint: [{ at: [117, 135, 35], r: [14, 2.2, 10], color: MINT }, { at: [118, 142, 35], r: [14, 2.2, 10], color: MINT }],
+    },
+  ]
+}
+
+/** The crown curl's centre line: up, over and round, thinning to the tip. */
+function curl(): Array<[number, number, number, number]> {
+  const arcs: V3[][] = [
+    [[101, 35, 0], [97, 21, 0], [103, 13.5, 0], [111, 16.5, 0]],
+    [[111, 16.5, 0], [118, 19, 0], [118, 27, 0], [111.5, 25.5, 0]],
+  ]
+  return arcs.flatMap((p, a) => Array.from({ length: a ? 10 : 11 }, (_, i): [number, number, number, number] => {
+    const t = (i + a) / 10, v = 1 - t
+    const at = (k: 0 | 1): number => v * v * v * p[0]![k] + 3 * v * v * t * p[1]![k] + 3 * v * t * t * p[2]![k] + t * t * t * p[3]![k]
+    return [at(0), at(1), 0, 5.6 - 3.3 * ((a * 10 + i + a) / 20)]
+  }))
+}
 
 /**
  * The penguin (name not yet approved, see `provisional.ts`): a little penguin musician: a deep sea-blue
@@ -85,6 +152,42 @@ export const penguin: CharacterSpec = {
       mouth: { x: 100, y: 86, z: 39, color: '#8a4a00' },
     },
     shadow: 48,
+    tone: { line: '#16294a', eyeLine: '#8d9ab3', shade: [0.74, 0.76, 0.86], turn: [0.86, 0.88, 0.94], rim: [0.75, 0.86, 1] },
+    sculpt: {
+      head: {
+        meshes: [
+          {
+            name: 'head', color: NAVY, cell: 1.6,
+            shapes: [{ at: [100, 71, 0], r: [40, 41, 36] }],
+            // the heart-shaped face, then the blush on it
+            paint: [
+              ...both({ at: [84, 67, 30], r: [19, 23, 22], color: WHITE }),
+              { at: [100, 85, 32], r: [29, 22, 22], color: WHITE },
+              ...both({ at: [73, 83, 27], r: [6.5, 4.2, 14], color: '#ff8fa3', opacity: 0.85, soft: 1.5 }),
+            ],
+          },
+          {
+            name: 'curl', color: NAVY, cell: 1.1,
+            shapes: chain(curl(), 1.2),
+          },
+        ],
+      },
+      torso: {
+        meshes: [{
+          name: 'torso', color: NAVY,
+          shapes: [{ at: [100, 147, 0], r: [39, 32, 33] }, { at: [100, 123, 0], r: [29, 28, 27], k: 18 }],
+          paint: [{ at: [100, 146, 34], r: [28, 40, 30], color: WHITE }],
+        }],
+      },
+      torsoFront: { meshes: scarf() },
+      nearLeg: { meshes: [foot(1)] },
+      farLeg: { meshes: [foot(-1)] },
+      nearArm: { meshes: [flipper(1)] },
+      farArm: { meshes: [flipper(-1)] },
+      tail: {
+        meshes: [{ name: 'tail', color: NAVY_FAR, shapes: [{ at: [100, 167, -30], r: [14, 7, 11] }, { at: [100, 172, -41], r: [8, 3.5, 8], k: 8 }] }],
+      },
+    },
   },
   render({ emotion, intensity }) {
     const e = eyes(85, 115, 66, 10, 'pgIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)

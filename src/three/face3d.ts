@@ -8,7 +8,8 @@
  */
 
 import * as THREE from 'three'
-import type { MouthName, ActorFrame, CharacterSpec, EmotionSpec, EyeStyle } from '../types.js'
+import type { MouthName, VisemeName, ActorFrame, CharacterSpec, EmotionSpec, EyeStyle } from '../types.js'
+import type { BeakShape } from './beak.js'
 import { faceMark } from '../draw.js'
 import { drawMouth, mouthSize } from '../render.js'
 import { VISEMES } from '../visemes.js'
@@ -16,6 +17,10 @@ import { resolveEmotion } from '../emotions.js'
 import { GROUND_Y, type BuiltModel } from './build.js'
 
 const INK = '#2a1a12'
+/** how far a sculpted beak opens for each mouth shape of speech, 0..1 */
+const BEAK_OPEN: Record<VisemeName, number> = {
+  rest: 0.05, mbp: 0, aa: 1, o: 0.85, e: 0.42, l: 0.36, u: 0.34, sh: 0.32, i: 0.2, s: 0.16, fv: 0.14,
+}
 /** longest triangle edge, art units: short enough to follow a head's curve */
 const EDGE = 3
 
@@ -197,6 +202,8 @@ export interface MouthMap {
   map(x: number, y: number, mouth: MouthName): [number, number, number]
   /** the lowest art y the mouth now reaches, or null when there is none to open for */
   open(lowest: number | null): void
+  /** build the solid beak from the 2D drawing's shapes */
+  beak(shapes: readonly BeakShape[], mouth: MouthName): void
 }
 
 export class Expression3D {
@@ -268,7 +275,9 @@ export class Expression3D {
     const m = this.built.face!.mouth
     // The model's own mouth is only for a neutral face at rest. Talking, it
     // would be a round hole where the SVG rig draws a smiling mouth.
-    const own = this.spec.mouths === 'full' || e.mouth !== 'soft' || speaking || (posed && (frame.mouthOpen > 0 || (VISEMES[frame.viseme].as ?? frame.viseme) !== 'rest'))
+    // A sculpted beak is solid geometry, built from the drawing on every change.
+    const solid = !!(this.art.beak && this.mouthMap)
+    const own = solid || this.spec.mouths === 'full' || e.mouth !== 'soft' || speaking || (posed && (frame.mouthOpen > 0 || (VISEMES[frame.viseme].as ?? frame.viseme) !== 'rest'))
     if (m.beak) m.beak.upper.visible = m.beak.lower.visible = !own
     if (!own) {
       this.mouthMap?.open(null)
@@ -278,7 +287,14 @@ export class Expression3D {
     if (m.beak) m.beak.tongue.visible = false
     const art = this.art
     const size = mouthSize(this.spec)
-    const svg = drawMouth(art, VISEMES[frame.viseme], frame.mouthOpen, { mouth: e.mouth, intensity: k, speaking, size, full: this.spec.mouths === 'full', lip: this.spec.lipColor })
+    let viseme = VISEMES[frame.viseme]
+    // Folded onto the five basic shapes, a beak's "o" would be no wider than its "e".
+    if (solid && frame.viseme !== 'rest') viseme = { ...viseme, as: undefined, o: BEAK_OPEN[frame.viseme], closed: frame.viseme === 'mbp' }
+    const svg = drawMouth(art, viseme, frame.mouthOpen, { mouth: e.mouth, intensity: k, speaking, size, full: this.spec.mouths === 'full', lip: this.spec.lipColor })
+    if (solid) {
+      this.mouthMap!.beak(shapesOf(svg), e.mouth)
+      return this.mouth.set('', () => [], () => [0, 0, 0])
+    }
     // A beak stands out of the face: a dome, highest in the middle.
     const bulge = (x: number): number => (art.beak ? 9 * Math.max(0, 1 - ((x - art.cx) / (15 * size)) ** 2) : 0)
     this.mouth.set(svg, () => {

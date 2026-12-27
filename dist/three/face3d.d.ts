@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import type { MouthName, ActorFrame, CharacterSpec, EmotionSpec } from '../types.js';
+import type { BeakShape } from './beak.js';
 import { type BuiltModel } from './build.js';
 type P = [number, number];
 interface Shape {
@@ -27,6 +28,8 @@ export interface MouthMap {
     map(x: number, y: number, mouth: MouthName): [number, number, number];
     /** the lowest art y the mouth now reaches, or null when there is none to open for */
     open(lowest: number | null): void;
+    /** build the solid beak from the 2D drawing's shapes */
+    beak(shapes: readonly BeakShape[], mouth: MouthName): void;
 }
 export declare class Expression3D {
     private built;
