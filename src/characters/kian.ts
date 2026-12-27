@@ -1,6 +1,9 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import type { Pose } from '../timing.js'
+import type { SculptLayer, SculptMesh, SculptPaint, SculptShape } from '../body3d.js'
+import { childHead, mitten, shoe, skinTone } from './people-kit.js'
+import { both, chain, flip, type V3 } from './sculpt-kit.js'
 
 /*
  * Kian — a boy, about seven: an explorer. A tall swept mop of curls, a teal
@@ -71,9 +74,145 @@ const GESTURE_ARMS: CharacterSpec['gestureArms'] = {
   },
 }
 
+// ── 3D ──────────────────────────────────────────────────────────────────────
+
+const SKIN = '#e6ab7e', TEAL = '#17a99d', TRIM = '#0e827b', NAVY = '#374a7e', GOLD = '#ffd166', CURL = '#46291b'
+
+/** The curls as clumps: [x, y, z, radius]. */
+const CLUMPS: Array<[number, number, number, number]> = [
+  // crown, the swoop up and to his left
+  [67, 40, 2, 13], [82, 29, 6, 14], [101, 27, 8, 14], [119, 23, 6, 15], [134, 35, 0, 12], [139, 50, -4, 10], [61, 54, -2, 10],
+  // along the hairline
+  [73, 42, 22, 9], [87, 39, 27, 9], [102, 40, 28, 9], [117, 37, 26, 10], [129, 45, 19, 8.5],
+  // back of the head down to the nape
+  [77, 38, -21, 12.5], [99, 33, -23, 19], [124, 41, -21, 12], [67, 57, -18, 11], [85, 57, -28, 18], [115, 54, -32, 12.5], [133, 61, -18, 11],
+  [103, 67, -36, 10], [121, 73, -26, 14], [77, 77, -24, 8], [96, 80, -30, 11], [111, 83, -25, 7.5], [67, 72, -13, 9], [133, 72, -13, 9],
+]
+
+/** A lighter curl drawn on the front of one clump, or `back` on its far side. */
+const swirl = (i: number, back = false): V3[] => {
+  const [x, y, z, r] = CLUMPS[i]!
+  return [[-0.45, 0.25], [-0.3, -0.3], [0.2, -0.45], [0.5, -0.1], [0.3, 0.2], [0.05, 0.05]].map(([u, v]): V3 =>
+    [x + u! * r, y + v! * r, z + (back ? -1 : 1) * (r * Math.sqrt(1 - u! * u! - v! * v!) + 0.3)])
+}
+
+const hair: SculptMesh = {
+  name: 'hair', color: CURL, cell: 1.5, line: '#24130b',
+  shapes: [
+    { at: [100, 55, -9], r: [40, 30, 33] },
+    // open the face
+    { at: [100, 82, 28], r: [37, 37, 30], k: 4, cut: true },
+    ...CLUMPS.map(([x, y, z, r]): SculptShape => ({ at: [x, y, z], r: [r, r, r], k: 3.5 })),
+  ],
+}
+
+const torso: SculptLayer = {
+  meshes: [
+    {
+      name: 'hoodie', color: TEAL, cell: 1.6, line: '#0a5f5a',
+      shapes: [
+        { at: [100, 135, 0], r: [23, 19, 17] },
+        { at: [100, 119, -1], r: [20, 14, 13.5], k: 9 },
+        { at: [100, 146, 0], r: [25, 8, 17.5], k: 6 },
+        // the front pocket
+        { at: [100, 138.5, 13.5], r: [15, 8.5, 6], k: 2 },
+      ],
+      paint: [
+        { at: [100, 151, 0], r: [34, 5.5, 30], color: TRIM },
+        { at: [100, 139, 19], r: [14, 7, 7], color: '#129389' },
+        // a compass badge: the explorer's
+        { at: [108, 125, 16], r: [5.6, 5.6, 8], color: GOLD },
+        { at: [108, 125, 17], r: [1.6, 4.4, 9], color: '#c0392b' },
+      ],
+    },
+    {
+      // the hood, lying on his upper back, and its collar round the neck
+      name: 'hood', color: TRIM, cell: 1.4, line: '#0a5f5a',
+      shapes: [
+        ...chain([[93, 111, 9, 2.6], [86.5, 111, 3, 3.8], [86, 112, -9, 5], [100, 113, -14, 6], [114, 112, -9, 5], [113.5, 111, 3, 3.8], [107, 110, 9, 2.6]], 3),
+        { at: [100, 122, -15], r: [17, 14, 8], k: 4 },
+      ],
+    },
+    { name: 'neck', color: SKIN, cell: 1.4, outline: 0, shapes: [{ from: [100, 96, 0], to: [100, 116, 0], r: [8.5, 9] }] },
+    { name: 'hips', color: NAVY, cell: 1.6, line: '#1d2948', shapes: [{ at: [100, 150, 0], r: [20, 9, 13] }] },
+  ],
+  lines: [
+    { name: 'cord', color: '#fdf6e3', r: 1, points: [[[93.5, 114, 13.8], [92.5, 120, 15.6], [92.5, 128, 17.2]], [[101.5, 114, 14.2], [101, 119, 16], [101, 125, 17.2]]] },
+    { name: 'cordEnd', color: GOLD, r: 2, points: [[[92.5, 128, 17.4], [92.5, 130.5, 17.6]], [[101, 125, 17.4], [101, 127.5, 17.8]]] },
+  ],
+}
+
+/** A sleeve with its cuff, and the hand; the far arm sits 16 further back. */
+function arm3d(side: 1 | -1): SculptLayer {
+  const far = side === -1
+  // the root runs back into the chest, so a shoulder that slides forward stays joined
+  const shapes = chain([[113.5, 120.5, far ? 3 : -8, 5.4], [117, 118, 7, 7.6], [127, 127, 8, 7.4], [132.5, 142, 8, 7]], 4)
+  const paint: SculptPaint[] = [{ at: [132.8, 143.5, 8], r: [12, 4.2, 12], rot: -16, color: GOLD }]
+  return {
+    meshes: [
+      {
+        name: far ? 'farArm' : 'nearArm', color: far ? '#12938a' : TEAL, cell: 1.3, line: '#0a5f5a',
+        join: { to: 'torso', at: [100 + 19 * side, 119, far ? -8 : 7], r: 13 },
+        shapes: far ? shapes.map((q) => flip(q, -16)) : shapes,
+        paint: far ? paint.map((q) => flip(q, -16)) : paint,
+      },
+      mitten([134.5, 149.5, 8], far ? '#d99c70' : SKIN, side, -16),
+    ],
+  }
+}
+
+/** Shorts, a bare shin with a striped sock, and a red sneaker. */
+function leg3d(side: 1 | -1): SculptLayer {
+  const far = side === -1
+  const turn = <T extends SculptShape | SculptPaint>(q: T): T => (far ? flip(q, -14) : q)
+  const shin: SculptPaint[] = [
+    { at: [110.5, 184, 7], r: [14, 13, 14], color: '#f4f1ea' },
+    { at: [110.5, 174.5, 7], r: [14, 1.5, 14], color: '#0f8f86' },
+    // a plaster on his knee
+    ...(far ? [] : [{ at: [111, 167.3, 12] as V3, r: [5.4, 2.3, 5] as V3, rot: -18, color: '#fbe6bc' }, { at: [111, 167.3, 13] as V3, r: [1.7, 1.7, 5] as V3, color: '#d9a86a' }]),
+  ]
+  return {
+    meshes: [
+      {
+        name: far ? 'farShorts' : 'nearShorts', color: far ? '#2b3a63' : NAVY, cell: 1.3, line: '#1d2948',
+        shapes: [
+          turn<SculptShape>({ from: [109, 150, 6], to: [110.3, 160, 7], r: [9, 8.4] }),
+          // the hem, cut level above the knee
+          turn<SculptShape>({ at: [110, 176, 7], r: [20, 13.5, 20], k: 0.8, cut: true }),
+        ],
+      },
+      {
+        name: far ? 'farShin' : 'nearShin', color: far ? '#d99c70' : SKIN, cell: 1.2,
+        shapes: [turn<SculptShape>({ from: [110.5, 163, 7], to: [110.5, 176, 7], r: [5.6, 5.4] }), turn<SculptShape>({ from: [110.5, 172, 7], to: [111, 181, 7], r: [6.2, 6], k: 0.8 })],
+        paint: shin.map(turn),
+      },
+      shoe(111, 7, far ? '#c0392b' : '#e04a38', '#ffffff', side, -14),
+    ],
+  }
+}
+
+const KIAN_SCULPT: Partial<Record<'head' | 'torso' | 'torsoFront' | 'nearArm' | 'farArm' | 'nearLeg' | 'farLeg', SculptLayer>> = {
+  head: {
+    meshes: [
+      childHead([100, 67, 0], SKIN, '#c98260', '#f2735f', both<SculptPaint>({ at: [74, 82, 28], r: [1.1, 1.1, 14], color: '#a9683f', opacity: 0.6 }).concat(
+        both<SculptPaint>({ at: [79, 84, 30], r: [1.1, 1.1, 14], color: '#a9683f', opacity: 0.6 }))),
+      hair,
+    ],
+    lines: [{ name: 'curl', color: '#7a5440', r: 0.9, points: [...[8, 10, 2, 3].map((i) => swirl(i)), ...[16, 13, 20].map((i) => swirl(i, true))] }],
+  },
+  torso,
+  torsoFront: { meshes: [] },
+  nearLeg: leg3d(1),
+  farLeg: leg3d(-1),
+  nearArm: arm3d(1),
+  farArm: arm3d(-1),
+}
+
 export const kian: CharacterSpec = {
   slug: 'kian', name: 'Kian', role: 'Explorer',
   eyes: { x: [85, 115], y: 70, r: 9.6 }, lidColor: '#e7b083', browColor: '#3a2318',
+  mouths: 'full',
+  lipColor: '#d8906e',
   stacking: { front: ['farArm', 'nearArm'] },
   gestureArms: GESTURE_ARMS,
   gaits: ['walk'],
@@ -146,6 +285,8 @@ export const kian: CharacterSpec = {
       mouth: { x: 100, y: 91, z: 34, color: '#7a2630' },
     },
     shadow: 38,
+    tone: skinTone('#7a4a30', '#5a3222'),
+    sculpt: KIAN_SCULPT,
   },
   render({ emotion, intensity }) {
     const e = eyes(85, 115, 70, 9.6, 'knIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)

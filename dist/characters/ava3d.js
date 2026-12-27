@@ -1,0 +1,130 @@
+import { childHead, mitten, shoe } from './people-kit.js';
+import { both, chain, dots, flip } from './sculpt-kit.js';
+const SKIN = '#f9d0ac', FAR = '#eebd98', PINK = '#f866ac', DEEP = '#e0468f', HAIR = '#553220', LINE = '#2c170c', ROSE = '#9c2f66', WHITE = '#fffaf6';
+const cap = (t, u = 0) => {
+    const a = (t * Math.PI) / 180, b = (u * Math.PI) / 180;
+    return [100 + 42.1 * Math.sin(b), 63 - 41.3 * Math.cos(a) * Math.cos(b), -4 - 38.8 * Math.sin(a) * Math.cos(b)];
+};
+const hair = {
+    name: 'hair', color: HAIR, cell: 1.5, line: LINE,
+    shapes: [
+        { at: [100, 63, -4], r: [41.8, 41, 38.5] },
+        ...both({ at: [65, 78, -6], r: [9, 15, 14], k: 5 }),
+        { at: [100, 87, 31], r: [35.5, 39, 30], k: 1.2, cut: true },
+        ...both({ from: [75, 50, 18], to: [68.5, 63, 17], r: [3.6, 1.4], k: 3 }),
+    ],
+};
+const onHair = (x, y) => -4 + 38.5 * Math.sqrt(1 - ((x - 100) / 41.8) ** 2 - ((y - 63) / 41) ** 2);
+const clip = {
+    name: 'clip', color: '#ffcf4d', cell: 0.8, line: '#b8842a',
+    shapes: [0, 72, 144, 216, 288].map((d) => {
+        const x = 73 + 4.8 * Math.sin((d * Math.PI) / 180), y = 44 - 4.8 * Math.cos((d * Math.PI) / 180);
+        return { at: [x, y, onHair(x, y) + 0.8], r: [3.5, 3.5, 3], k: 0.5 };
+    }),
+    paint: [{ at: [73, 44, onHair(73, 44) + 2], r: [2.6, 2.6, 7], color: '#fff2c4' }],
+};
+function braid(side) {
+    const turn = (q) => (side < 0 ? q : flip(q));
+    const bobbles = [[68, 94, -11, 11.5], [63, 107, -12, 10.5], [66.5, 119, -12, 9], [68.5, 128, -11, 6]];
+    return {
+        meshes: [
+            {
+                name: side < 0 ? 'braidL' : 'braidR', color: HAIR, cell: 1.35, line: LINE,
+                shapes: [
+                    ...bobbles.map(([x, y, z, r]) => turn({ at: [x, y, z], r: [r, r * 0.9, r * 0.9], k: 1.2 })),
+                    turn({ from: [68.5, 130, -11], to: [72.5, 136, -10], r: [4.6, 1.2], k: 1.5 }),
+                ],
+                paint: [turn({ at: [65, 101, -12], r: [16, 2.4, 16], rot: -20, color: '#ff5aa5' })],
+            },
+        ],
+    };
+}
+const dot = (at) => dots(at, 3, '#ffe3f0').map((p) => ({ ...p, r: [3, 3, 7] }));
+const torso = {
+    meshes: [
+        {
+            name: 'bodice', color: PINK, cell: 1.4, line: ROSE,
+            shapes: [
+                { at: [100, 122, 0], r: [20, 14, 13] },
+                { at: [100, 133, 0], r: [19, 10, 13], k: 6 },
+            ],
+            paint: [...dot([[90, 127, 12], [110, 130, 12], [91, 124, -12], [108, 131, -12.5]])],
+        },
+        {
+            name: 'skirt', color: PINK, cell: 1.5, line: ROSE,
+            shapes: [
+                ...chain([[100, 138, 0, 17.5], [100, 143, 0, 22], [100, 149, 0, 27.5]], 5, 0.75),
+                { at: [100, 185, 0], r: [110, 32, 110], k: 1.2, cut: true },
+            ],
+            paint: [
+                { at: [100, 139, 0], r: [30, 2.2, 30], color: WHITE },
+                { at: [100, 153, 0], r: [60, 2, 60], color: '#ffc6e0' },
+                ...dot([[86, 147, 18], [100, 143, 18], [114, 147, 18], [92, 150, 19], [109, 150, 19]]),
+                ...dot([[86, 147, -18], [100, 144, -18], [114, 147, -18]]),
+            ],
+        },
+        {
+            name: 'collar', color: WHITE, cell: 1.2, line: '#d79ab8',
+            shapes: [
+                ...both({ from: [97, 111.5, 12], to: [90.5, 110, 10], r: [2.8, 3.4], k: 3 }),
+                ...chain([[90.5, 110, 10, 2.8], [88.5, 110, 0, 2.4], [92, 110, -9, 2.4], [100, 111, -11, 2.4], [108, 110, -9, 2.4], [111.5, 110, 0, 2.4], [109.5, 110, 10, 2.8]], 5),
+            ],
+        },
+        { name: 'neck', color: SKIN, cell: 1.4, outline: 0, shapes: [{ from: [100, 98, 0], to: [100, 117, 0], r: [8, 8] }] },
+    ],
+};
+function arm3d(side) {
+    const far = side === -1;
+    const turn = (q) => (far ? flip(q, -16) : q);
+    return {
+        meshes: [
+            {
+                name: far ? 'farSleeve' : 'nearSleeve', color: far ? DEEP : PINK, cell: 1.35, line: ROSE,
+                join: { to: 'torso', at: [100 + 18 * side, 119, far ? -8 : 5], r: 9 },
+                shapes: [
+                    turn({ from: [113, 121, far ? 3 : -7], to: [119, 119, 8], r: [5, 6.5] }),
+                    turn({ at: [121, 120, 8], r: [9, 8.6, 8], k: 3 }),
+                ],
+                paint: [turn({ at: [125.5, 128, 8], r: [13, 3, 13], rot: -30, color: WHITE })],
+            },
+            {
+                name: far ? 'farArm' : 'nearArm', color: far ? FAR : SKIN, cell: 1.25, line: '#a8654a',
+                shapes: chain([[122, 122, 8, 5], [130, 135, 8, 4.8], [137.5, 148.5, 8, 4.4]], 3).map(turn),
+            },
+            mitten([138.5, 151, 8], far ? FAR : SKIN, side, -16),
+        ],
+    };
+}
+function leg3d(side) {
+    const far = side === -1;
+    const turn = (q) => (far ? flip(q, -12) : q);
+    const strap = [[107.5, 182, 14], [110, 179, 14], [114, 177.9, 14.5], [118, 179, 14.5], [120.5, 182, 14]];
+    return {
+        meshes: [
+            {
+                name: far ? 'farShin' : 'nearShin', color: far ? FAR : SKIN, cell: 1.35, line: '#a8654a',
+                shapes: [turn({ from: [111, 148, 6], to: [113, 181, 6], r: [5.6, 5] })],
+                paint: [turn({ at: [113, 184, 6], r: [14, 10, 14], color: WHITE })],
+            },
+            shoe(113, 6, far ? '#c93a7e' : DEEP, ROSE, side, -12, false, 0.85),
+        ],
+        lines: [{ name: far ? 'farStrap' : 'nearStrap', color: ROSE, r: 0.9, points: [far ? strap.map(([x, y, z]) => [200 - x, y, z - 12]) : strap] }],
+    };
+}
+export const AVA_SCULPT = {
+    head: {
+        meshes: [childHead([100, 68, 0], SKIN, '#d9907a', '#fb6f9e', [], false), hair, clip],
+        lines: [
+            { name: 'part', color: '#8a5a40', r: 0.8, points: [[-25, 0, 20, 45, 70, 95, 118].map((t) => cap(t))] },
+            { name: 'strand', color: '#7a4a33', r: 0.7, points: [-1, 1].map((s) => [cap(-18, s * 14), cap(5, s * 30), cap(30, s * 45), cap(55, s * 52)]) },
+        ],
+    },
+    earL: braid(-1),
+    earR: braid(1),
+    torso,
+    torsoFront: { meshes: [] },
+    nearLeg: leg3d(1),
+    farLeg: leg3d(-1),
+    nearArm: arm3d(1),
+    farArm: arm3d(-1),
+};

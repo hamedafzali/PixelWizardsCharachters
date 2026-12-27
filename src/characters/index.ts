@@ -1,6 +1,8 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import type { SculptMesh, SculptShape, SculptPaint } from '../body3d.js'
+import { AVA_SCULPT } from './ava3d.js'
+import { skinTone } from './people-kit.js'
 import type { Pose } from '../timing.js'
 import { kian } from './kian.js'
 import { nova } from './nova.js'
@@ -431,6 +433,8 @@ const GESTURE_ARMS: CharacterSpec['gestureArms'] = {
 export const ava: CharacterSpec = {
   slug: 'ava', name: 'Ava', role: 'Conversation',
   eyes: { x: [86, 114], y: 70, r: 10 }, lidColor: '#f4c39c', browColor: '#5b3826',
+  mouths: 'full',
+  lipColor: '#eaa18c',
   // Legs that swing under the skirt, and the float she has always had.
   gaits: ['walk', 'fly'],
   stacking: { front: ['farArm', 'nearArm'] },
@@ -524,6 +528,8 @@ export const ava: CharacterSpec = {
       mouth: { x: 100, y: 91, z: 32, color: '#b03a4a' },
     },
     shadow: 36,
+    tone: skinTone('#96553f', '#5b3826'),
+    sculpt: AVA_SCULPT,
   },
   render({ emotion, intensity }) {
     const e = eyes(86, 114, 70, 10, 'avIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)

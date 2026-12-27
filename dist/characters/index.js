@@ -1,4 +1,6 @@
 import { eyes, brows } from '../draw.js';
+import { AVA_SCULPT } from './ava3d.js';
+import { skinTone } from './people-kit.js';
 import { kian } from './kian.js';
 import { nova } from './nova.js';
 export { kian, nova };
@@ -350,6 +352,8 @@ const GESTURE_ARMS = {
 export const ava = {
     slug: 'ava', name: 'Ava', role: 'Conversation',
     eyes: { x: [86, 114], y: 70, r: 10 }, lidColor: '#f4c39c', browColor: '#5b3826',
+    mouths: 'full',
+    lipColor: '#eaa18c',
     gaits: ['walk', 'fly'],
     stacking: { front: ['farArm', 'nearArm'] },
     gestureArms: GESTURE_ARMS,
@@ -434,6 +438,8 @@ export const ava = {
             mouth: { x: 100, y: 91, z: 32, color: '#b03a4a' },
         },
         shadow: 36,
+        tone: skinTone('#96553f', '#5b3826'),
+        sculpt: AVA_SCULPT,
     },
     render({ emotion, intensity }) {
         const e = eyes(86, 114, 70, 10, 'avIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
