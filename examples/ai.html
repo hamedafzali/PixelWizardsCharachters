@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI direction, offline</title>
+<link rel="icon" href="data:,">
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#fdf7ee;color:#2b2440}
+  main{max-width:960px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:0 0 4px}
+  p{margin:4px 0 12px}
+  .stage{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  figure{margin:0;background:#fff;border:1px solid #eadfce;border-radius:16px;padding:12px;text-align:center}
+  figcaption{font-weight:600;margin-bottom:8px}
+  .actor{width:260px;height:260px;margin:0 auto;position:relative;max-width:100%}
+  .bubble{min-height:3em;margin:12px 0;padding:10px 14px;background:#fff;border-radius:14px;border:1px solid #eadfce}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  button{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #c9b896;background:#fff;cursor:pointer}
+  button:focus-visible{outline:3px solid #e8a100;outline-offset:2px}
+  button.main{background:#5b46c9;border-color:#5b46c9;color:#fff}
+  pre{background:#2b2440;color:#f4efff;border-radius:12px;padding:12px;font-size:12px;height:190px;overflow:auto;white-space:pre-wrap}
+  @media (max-width:640px){.stage{grid-template-columns:1fr}}
+</style>
+<script type="importmap">
+{ "imports": { "three": "../node_modules/three/build/three.module.js" } }
+</script>
+</head>
+<body>
+<main>
+  <h1>An AI directing two characters</h1>
+  <p>Offline: a scripted stand-in plays the model. It sends the same tool calls and streamed text a real one would.</p>
+  <div class="stage">
+    <figure><figcaption><select id="pick-a" aria-label="First character"></select> (2D)</figcaption><div class="actor" id="roozi"></div></figure>
+    <figure><figcaption><select id="pick-b" aria-label="Second character"></select> (<span id="backend">3D</span>)</figcaption><div class="actor" id="ava"></div></figure>
+  </div>
+  <div class="bubble" id="bubble" aria-live="polite"></div>
+  <div class="row">
+    <button type="button" class="main" id="play">Play the scripted model</button>
+    <button type="button" id="pause">Pause</button>
+    <button type="button" id="stop">Stop</button>
+  </div>
+  <div class="row" id="scenes"></div>
+  <pre id="log" role="log"></pre>
+</main>
+
+<script type="module">
+import { ActorRig, CHARACTERS, CHARACTER_SLUGS } from '../dist/index.js'
+import { ThreeActor } from '../dist/three/index.js'
+import { Director, SCENES, promptGuide } from '../dist/ai/index.js'
+
+const $ = (id) => document.getElementById(id)
+const params = new URLSearchParams(location.search)
+
+// ?a=nova&b=dino casts other characters; the model keeps calling them roozi and ava.
+const chosen = (key, fallback) => (CHARACTER_SLUGS.includes(params.get(key)) ? params.get(key) : fallback)
+const first = chosen('a', 'roozi')
+const second = chosen('b', 'ava')
+for (const [id, key, slug] of [['pick-a', 'a', first], ['pick-b', 'b', second]]) {
+  for (const s of CHARACTER_SLUGS) $(id).add(new Option(CHARACTERS[s].name, s, s === slug, s === slug))
+  $(id).onchange = () => {
+    params.set(key, $(id).value)
+    location.search = params
+  }
+}
+
+const rig = new ActorRig(CHARACTERS[first], { size: 260 }).mount($('roozi'))
+const three = new ThreeActor(CHARACTERS[second], { size: 260 }).mount($('ava'))
+$('backend').textContent = three.backend === '2d' ? '2D fallback' : '3D'
+
+const log = (line) => {
+  $('log').textContent += line + '\n'
+  $('log').scrollTop = $('log').scrollHeight
+}
+
+const director = new Director({
+  cast: {
+    roozi: { actor: rig, about: CHARACTERS[first].role },
+    ava: { actor: three, about: CHARACTERS[second].role },
+  },
+  onResult: (r) => log(`${r.status.padEnd(11)} ${r.do ?? '?'}${r.who ? ' ' + r.who : ''}${r.reason ? ' (' + r.reason + ')' : ''}`),
+})
+
+// What a model would be given.
+window.demo = { director, tools: director.tools('json-schema'), prompt: promptGuide(director), busy: false, clean: '' }
+
+// ---- the scripted "model" -------------------------------------------------
+const SCRIPT = [
+  { tool: ['character_look', { who: 'roozi', at: 'ava' }] },
+  { tool: ['character_look', { who: 'ava', at: 'roozi' }] },
+  { stream: '[[happy]] Hello, Ava! [[wave]] Shall we count some stars? [[@ava]] [[excited]] Yes please! [[bounce]] I love counting.' },
+  { tool: ['character_look', { who: 'roozi', at: 'child' }] },
+  { tool: ['character_look', { who: 'ava', at: 'child' }] },
+  { tool: ['character_turnTo', { who: 'ava', heading: 'left' }] },
+  { stream: 'Here are five. [[stars]] Can you count them with me? [[state:listening]] [[wait:2]] [[react:correct:big]] Five! You did it.' },
+  { tool: ['character_fly', { who: 'roozi' }] },
+  { tool: ['character_turnTo', { who: 'ava', heading: 'front' }] },
+  { tool: ['character_gesture', { who: 'ava', gesture: 'clap' }] },
+  { tool: ['character_effect', { who: 'ava', effect: 'hearts' }] },
+]
+
+let run = 0
+async function playScript() {
+  const mine = ++run
+  window.demo.busy = true
+  for (const step of SCRIPT) {
+    if (mine !== run) return
+    if (step.tool) {
+      await director.callTool(...step.tool)
+      continue
+    }
+    const line = director.live({ who: 'roozi' })
+    $('bubble').textContent = ''
+    // Chunks of uneven size, cutting words and cues apart, as a stream does.
+    for (let i = 0, n = 0; i < step.stream.length && mine === run; i += n) {
+      n = 1 + ((i * 7 + 3) % 9)
+      $('bubble').textContent += line.push(step.stream.slice(i, i + n))
+      await new Promise((r) => setTimeout(r, Number(params.get('chunk') ?? 40)))
+    }
+    $('bubble').textContent += line.end()
+    window.demo.clean += line.text + ' '
+    await line.done
+  }
+  if (mine === run) window.demo.busy = false
+}
+
+$('play').onclick = () => { director.stop(); playScript() }
+$('stop').onclick = () => {
+  run++
+  director.stop()
+  director.resume() // so that a Stop pressed while paused does not leave the stage held
+  $('pause').textContent = 'Pause'
+  window.demo.busy = false
+}
+$('pause').onclick = () => {
+  if (director.paused) director.resume()
+  else director.pause()
+  $('pause').textContent = director.paused ? 'Resume' : 'Pause'
+}
+for (const [name, make] of Object.entries(SCENES)) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.textContent = name
+  b.dataset.scene = name
+  b.onclick = async () => {
+    run++
+    director.stop()
+    window.demo.busy = true
+    $('bubble').textContent = `Scene: ${name}`
+    const mine = run
+    const result = await director.play(make({ a: 'roozi', b: 'ava' })).done
+    log(`scene ${name}: ${result.status}, ${result.problems.length} step(s) not done`)
+    if (mine === run) window.demo.busy = false
+  }
+  $('scenes').append(b)
+}
+</script>
+</body>
+</html>

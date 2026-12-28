@@ -41,6 +41,10 @@
     "./three/core": {
       "types": "./dist/three/core.d.ts",
       "default": "./dist/three/core.js"
+    },
+    "./ai": {
+      "types": "./dist/ai/index.d.ts",
+      "default": "./dist/ai/index.js"
     }
   },
   "typesVersions": {
@@ -62,6 +66,9 @@
       ],
       "three/core": [
         "./dist/three/core.d.ts"
+      ],
+      "ai": [
+        "./dist/ai/index.d.ts"
       ]
     }
   },

@@ -15,6 +15,17 @@
   the viewer.
 - Laki's `clap` and `hug` move its body: its flippers cannot be seen to meet.
 
+**AI direction**
+
+- `pixel-wizards-charachters/ai`, a separate entry point for letting a model
+  direct the characters: `Director` (plain JSON commands and tool calls, with a
+  result for each), tool definitions for Claude, OpenAI, Gemini and plain JSON
+  Schema, inline cues in streaming text, cancellable scenes with five ready-made
+  ones, app limits, the six effects and `turnTo` (seen in 3D only) as commands, and
+  `promptGuide`. `stop` returns every character to rest and a neutral face; scenes give back the faces they change; a voice with word
+  timings can speak whole lines. It makes no network calls, and nothing
+  else imports it. `examples/ai.html` shows it offline.
+
 **Smaller package**
 
 - Comments are no longer in the shipped `.js` files (`npm run build` removes

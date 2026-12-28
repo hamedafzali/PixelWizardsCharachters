@@ -11,6 +11,7 @@ const REQUIRED = [
   'dist/index.js', 'dist/index.d.ts',
   'dist/react.js', 'dist/react.d.ts',
   'dist/three/index.js', 'dist/three/index.d.ts',
+  'dist/ai/index.js', 'dist/ai/index.d.ts',
 ]
 // no `src/` and no source maps: they were over half the package
 const FORBIDDEN = /^(src|test|tools|examples|e2e|scripts|out|docs|node_modules)\/|\.(tgz|map)$/
