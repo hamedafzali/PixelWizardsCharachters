@@ -104,6 +104,9 @@
 - Charkhi and Robo are redrawn in the same style and have moved to their own
   files. Charkhi keeps its shape, face and antennas. Robo has jointed arms with
   metal claws, and its own `clap` and `hug` poses. No pivot of either has moved.
+- Tondpa has a sculpted 3D body: one silver white fur with a lighter belly, hollow pink-fronted ears
+  with the near one folded, a cotton tail, short front paws and long hind feet.
+  Its 3D paws sit a little further back; no pivot has moved.
 
 **Turning sideways**
 

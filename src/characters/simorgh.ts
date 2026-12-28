@@ -1,6 +1,7 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import { clapBeats } from '../gestures.js'
+import { SIMORGH_SCULPT, SIMORGH_TONE } from './simorgh3d.js'
 
 const LID = { cover: 0.74, line: 0.15 }
 /** the one edge colour, and its width */
@@ -133,10 +134,9 @@ export const simorgh: CharacterSpec = {
       },
       farArm: {
         pivot: [69, 128, -10],
-        parts: [
-          { shape: 'sphere', at: [52, 128, -10], size: [24, 13, 8], rot: [0, 0, -20], color: '#fb923c' },
-          { shape: 'sphere', at: [54, 126, -5], size: [17, 9, 3], rot: [0, 0, -20], color: '#fdba74', noOutline: true },
-        ],
+        // Marks a broad wing to the arm solver: claps and hugs flap across the front, clear of the beak.
+        art: wing(-1),
+        parts: [{ shape: 'sphere', at: [44, 139, -9], size: [28, 13, 8], rot: [0, 0, -28], color: '#fb923c' }],
       },
       torso: {
         pivot: [100, 176, 0],
@@ -149,10 +149,8 @@ export const simorgh: CharacterSpec = {
       },
       nearArm: {
         pivot: [131, 128, 10],
-        parts: [
-          { shape: 'sphere', at: [148, 128, 10], size: [24, 13, 8], rot: [0, 0, 20], color: '#fb923c' },
-          { shape: 'sphere', at: [146, 126, 15], size: [17, 9, 3], rot: [0, 0, 20], color: '#fdba74', noOutline: true },
-        ],
+        art: wing(1),
+        parts: [{ shape: 'sphere', at: [156, 139, 11], size: [28, 13, 8], rot: [0, 0, 28], color: '#fb923c' }],
       },
       head: {
         pivot: [100, 112, 0],
@@ -174,6 +172,8 @@ export const simorgh: CharacterSpec = {
       mouth: { x: 100, y: 100, z: 34, color: '#e0850e' },
     },
     shadow: 52,
+    sculpt: SIMORGH_SCULPT,
+    tone: SIMORGH_TONE,
   },
   render({ emotion, intensity }) {
     const e = eyes(81, 119, 76, 12.5, 'smIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes, LID)

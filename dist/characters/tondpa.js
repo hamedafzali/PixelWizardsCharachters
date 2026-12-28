@@ -1,6 +1,7 @@
 import { eyes, brows } from '../draw.js';
 import { clapBeats } from '../gestures.js';
 import { raised, level } from './arm-poses.js';
+import { TONDPA_SCULPT, TONDPA_TONE } from './tondpa3d.js';
 const LID = { cover: 0.74, line: 0.15 };
 const EDGE = 'stroke="#8c9bb6" stroke-width="1.5" stroke-linejoin="round"';
 function arm(side) {
@@ -63,8 +64,8 @@ export const tondpa = {
             farArm: {
                 pivot: [77, 130, 10],
                 parts: [
-                    { shape: 'capsule', at: [70, 146, 24], size: [6.5, 19, 6.5], rot: [0, 0, -22], color: '#d6dde8' },
-                    { shape: 'sphere', at: [65, 160, 28], size: [8, 7, 7], color: '#eef2f7' },
+                    { shape: 'capsule', at: [70, 146, 17], size: [6.5, 19, 6.5], rot: [0, 0, -22], color: '#d6dde8' },
+                    { shape: 'sphere', at: [65, 160, 20], size: [8, 7, 7], color: '#eef2f7' },
                 ],
             },
             farLeg: {
@@ -85,8 +86,8 @@ export const tondpa = {
             nearArm: {
                 pivot: [123, 130, 10],
                 parts: [
-                    { shape: 'capsule', at: [130, 146, 24], size: [6.5, 19, 6.5], rot: [0, 0, 22], color: '#e4eaf1' },
-                    { shape: 'sphere', at: [135, 160, 28], size: [8, 7, 7], color: '#fdfdff' },
+                    { shape: 'capsule', at: [130, 146, 17], size: [6.5, 19, 6.5], rot: [0, 0, 22], color: '#e4eaf1' },
+                    { shape: 'sphere', at: [135, 160, 20], size: [8, 7, 7], color: '#fdfdff' },
                 ],
             },
             earL: {
@@ -124,6 +125,8 @@ export const tondpa = {
             mouth: { x: 100, y: 109, z: 31, color: '#a01a52' },
         },
         shadow: 54,
+        sculpt: TONDPA_SCULPT,
+        tone: TONDPA_TONE,
     },
     render({ emotion, intensity }) {
         const e = eyes(83, 117, 82, 11, 'tpIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes, LID)
