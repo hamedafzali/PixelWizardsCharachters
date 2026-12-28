@@ -52,6 +52,8 @@ type ArmShape = {
     slide?: number;
     /** the hand takes the character's `clapDrop` */
     low?: boolean;
+    /** the key where the arms close in front: it takes the character's `meetDrop` */
+    meet?: boolean;
 };
 export interface ArmRig {
     side: 1 | -1;
@@ -68,6 +70,8 @@ export interface ArmRig {
     broad: boolean;
     /** the character's `clapDrop` */
     drop?: number;
+    /** the character's `meetDrop` */
+    meetDrop?: number;
     /** the character's `armReach`, for its near arm */
     reach?: number;
     /** the other arm of a character with `armReach`: a trunk hangs where its hand would go */

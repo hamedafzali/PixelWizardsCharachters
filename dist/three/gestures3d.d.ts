@@ -58,5 +58,5 @@ export declare function gestureTarget(cls: string): MotionTarget | null;
  * classes a running gait drives (`gaitDrivenLayers`).
  */
 export declare function resolveGesture3D(g: Gesture, plan: GesturePlan, spec: CharacterSpec, has: (l: LayerName) => boolean, gaitLayers?: ReadonlySet<string>, 
-/** the figure is turned so that its near arm is toward the viewer */
-farSide?: boolean): ResolvedPart[];
+/** the arm that the figure's turn brings between its face and the viewer */
+forward?: 'nearArm' | 'farArm'): ResolvedPart[];

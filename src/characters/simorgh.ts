@@ -73,6 +73,7 @@ function talon(x: number): string {
  * - The head turns over the body on one shared fill, so no neck line shows.
  */
 export const simorgh: CharacterSpec = {
+  meetDrop: 6,
   slug: 'simorgh', name: 'Simorgh', role: 'Guide',
   eyes: { x: [81, 119], y: 76, r: 12.5 }, lidColor: '#fbb26a', browColor: '#9a3f06',
   lid: LID,

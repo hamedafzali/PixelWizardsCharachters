@@ -600,7 +600,7 @@ export class ActorModel {
       return onEnd?.('skipped')
     }
     const driven = this.drivenGait()
-    const parts = resolveGesture3D(g, plan, this.spec, this.has, driven ? gaitDrivenLayers(driven) : undefined, this.nearArmForward())
+    const parts = resolveGesture3D(g, plan, this.spec, this.has, driven ? gaitDrivenLayers(driven) : undefined, this.forwardArm())
     if (!parts.length) {
       this.clearGesture(g)
       if (this.disposed) return
@@ -685,9 +685,10 @@ export class ActorModel {
     }
   }
 
-  /** Turned far enough, and the way, that the near arm is between body and viewer. */
-  private nearArmForward(): boolean {
-    return HEADING_DEG[this.heading] * Math.sign(this.object.scale.x) < 0
+  /** The arm that the turn brings between the body and the viewer, if it is turned. */
+  private forwardArm(): 'nearArm' | 'farArm' | undefined {
+    const way = HEADING_DEG[this.heading] * Math.sign(this.object.scale.x)
+    return way < 0 ? 'nearArm' : way > 0 ? 'farArm' : undefined
   }
 
   /** How this gesture would play right now. */

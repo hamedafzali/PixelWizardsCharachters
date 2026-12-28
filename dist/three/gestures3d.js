@@ -5,7 +5,7 @@ const flipUp = { out: 135, lift: 16, slide: 32, stretch: 1.5 };
 const flipMid = { out: 90, lift: 7, slide: 30, stretch: 1.5 };
 const flipIn = { out: 5, fwd: 60, across: 55, slide: 34 };
 const clapOpen = { low: true, reach: [21, -5, 11], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } };
-const clapShut = { low: true, reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } };
+const clapShut = { meet: true, low: true, reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } };
 const waveOut = { out: 142, fwd: -12, lift: 2, slide: 6, stretch: 1.25, stubby: flipMid };
 const waveIn = { out: 164, fwd: -12, lift: 2, slide: 6, stretch: 1.25, stubby: flipUp };
 const shrugArms = { out: 40, fwd: 45, across: -40, lift: 12, slide: 4, stubby: { out: 95, lift: 14, slide: 30, stretch: 1.5 } };
@@ -13,8 +13,8 @@ const pointArm = { out: 90, lift: 3, across: 38, slide: 5, stretch: 1.3, stubby:
 const fiveUp = { out: 152, fwd: -18, lift: 10, slide: 2, stretch: 1.5 };
 const fivePush = { out: 150, fwd: -36, lift: 11, slide: 3, stretch: 1.5 };
 const hugOpen = { out: 96, fwd: 25, across: -15, stretch: 1.15, stubby: flipMid };
-const hugFar = { reach: [-15, 0, 7], stubby: flipIn, broad: { out: -76, fwd: 30, slide: 30, lift: -5, stretch: 1.15 } };
-const hugNear = { reach: [-15, -17, 11], stubby: flipIn, broad: { out: -72, fwd: 36, slide: 26, lift: -14, stretch: 1.15 } };
+const hugFar = { meet: true, reach: [-15, 0, 7], stubby: flipIn, broad: { out: -76, fwd: 30, slide: 30, lift: -5, stretch: 1.15 } };
+const hugNear = { meet: true, reach: [-15, -17, 11], stubby: flipIn, broad: { out: -72, fwd: 36, slide: 26, lift: -14, stretch: 1.15 } };
 const cheerUp = { out: 156, fwd: -14, lift: 12, slide: 4, stretch: 1.5 };
 const cheerPump = { out: 140, fwd: -18, lift: 8, slide: 4, stretch: 1.45 };
 const armsUp = { out: 130, fwd: -28, lift: 5, slide: 8, stretch: 1.35 };
@@ -350,6 +350,23 @@ export const GESTURES_3D = {
         extras: [...lean(22, 30, 30, 27, 0), add('head', pitch(7, 10, 10, 9, 0))],
     },
 };
+const TURNED_OUT = 34;
+const clearOfFace = (k) => {
+    if (k === 'rest')
+        return k;
+    return {
+        ...k,
+        ...(!('reach' in k) && (k.out ?? 0) > 120 && { out: k.out - TURNED_OUT }),
+        ...(k.stubby && { stubby: clearOfFace(k.stubby) }),
+        ...(k.broad && { broad: clearOfFace(k.broad) }),
+    };
+};
+function heldBack(part, spec) {
+    const rig = armRig(spec, part.target);
+    const poses = [cheerUp, cheerPump, cheerUp, cheerPump, cheerUp, cheerUp, 'rest']
+        .map((k) => boundArm(rig, armPose(rig, boundKey(rig, k === 'rest' ? k : { ...k, out: k.out - 50, fwd: -48 }))));
+    return { ...part, action: { ...part.action, poses } };
+}
 function otherSide({ target, action, extra }, spec, def) {
     const flip = (p) => ({
         ...p,
@@ -361,7 +378,7 @@ function otherSide({ target, action, extra }, spec, def) {
         return { target, extra, action: { ...action, poses: action.poses.map(flip) } };
     const keyed = def?.parts?.find((m) => m.on === 'nearArm');
     const rig = armRig(spec, 'farArm');
-    const poses = keyed && 'keys' in keyed ? keyed.keys.map((k) => boundArm(rig, armPose(rig, k))) : action.poses.map(flip);
+    const poses = keyed && 'keys' in keyed ? keyed.keys.map((k) => boundArm(rig, armPose(rig, clearOfFace(k)))) : action.poses.map(flip);
     return { target: 'farArm', extra, action: { ...action, poses } };
 }
 export function gestureTarget(cls) {
@@ -372,7 +389,7 @@ export function gestureTarget(cls) {
     return cls.startsWith('lyr-') ? cls.slice(4) : null;
 }
 export function resolveGesture3D(g, plan, spec, has, gaitLayers, 
-farSide) {
+forward) {
     if (plan.mode === 'blocked')
         return [];
     const flat = plan.parts.flatMap((p) => {
@@ -400,15 +417,22 @@ farSide) {
             return { target, extra, action: { ...timing, ...own, dur: first.action.dur, poses } };
         });
     });
-    if (farSide && plan.mode === 'parts') {
+    if (forward && plan.mode === 'parts') {
         const out = resolveGesture3D(g, plan, spec, has, gaitLayers);
         const oneArm = spec.armReach === undefined && has('farArm') && !gaitLayers?.has('lyr-farArm') &&
             flat.every((p) => p.target === 'nearArm');
-        return oneArm ? out.map((p) => otherSide(p, spec, def)) : out;
+        if (oneArm)
+            return forward === 'nearArm' ? out.map((p) => otherSide(p, spec, def)) : out;
+        return g === 'cheer' ? out.map((p) => (p.target === forward ? heldBack(p, spec) : p)) : out;
     }
     if (plan.mode === 'fallback') {
-        if (spec.gestureArms?.[g]?.['rig-body'])
-            return flat.map((p) => ({ ...p, extra: false }));
+        if (spec.gestureArms?.[g]?.['rig-body']) {
+            const sculpted = spec.body3d?.gestureArms?.[g] ?? {};
+            return flat.map((p) => {
+                const poses = sculpted[`lyr-${p.target}`];
+                return { ...p, extra: false, action: poses ? { ...p.action, poses: [...poses] } : p.action };
+            });
+        }
         const [main, ...rest] = def?.fallback ?? [];
         if (!main)
             return flat.map((p) => ({ ...p, extra: false }));

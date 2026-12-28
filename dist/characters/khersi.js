@@ -20,6 +20,7 @@ function foot(cx) {
         `<circle cx="${cx - 8}" cy="171" r="2.6" fill="#e3c79c"/><circle cx="${cx}" cy="169" r="2.6" fill="#e3c79c"/><circle cx="${cx + 8}" cy="171" r="2.6" fill="#e3c79c"/>`);
 }
 export const khersi = {
+    meetDrop: 11,
     slug: 'khersi', name: 'Khersi', role: 'Math',
     eyes: { x: [82, 118], y: 80, r: 10.5 }, lidColor: '#d9b985', browColor: '#6a4526',
     lid: LID,

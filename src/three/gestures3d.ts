@@ -59,7 +59,7 @@ const flipIn: ArmKey = { out: 5, fwd: 60, across: 55, slide: 34 }
 // Palms together just below the shoulders, in front of the chest. Open is wide
 // enough that the beat shows from across a room.
 const clapOpen: ArmKey = { low: true, reach: [21, -5, 11], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } }
-const clapShut: ArmKey = { low: true, reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } }
+const clapShut: ArmKey = { meet: true, low: true, reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } }
 
 // The hand up beside the head, palm to the viewer, swinging over the shoulder:
 // near vertical, so it reads apart from a level point and a forward high five.
@@ -81,12 +81,12 @@ const fivePush: ArmKey = { out: 150, fwd: -36, lift: 11, slide: 3, stretch: 1.5 
 
 const hugOpen: ArmKey = { out: 96, fwd: 25, across: -15, stretch: 1.15, stubby: flipMid }
 // Crossed, one above the other, so the two arms do not run through each other.
-const hugFar: ArmKey = { reach: [-15, 0, 7], stubby: flipIn, broad: { out: -76, fwd: 30, slide: 30, lift: -5, stretch: 1.15 } }
-const hugNear: ArmKey = { reach: [-15, -17, 11], stubby: flipIn, broad: { out: -72, fwd: 36, slide: 26, lift: -14, stretch: 1.15 } }
+const hugFar: ArmKey = { meet: true, reach: [-15, 0, 7], stubby: flipIn, broad: { out: -76, fwd: 30, slide: 30, lift: -5, stretch: 1.15 } }
+const hugNear: ArmKey = { meet: true, reach: [-15, -17, 11], stubby: flipIn, broad: { out: -72, fwd: 36, slide: 26, lift: -14, stretch: 1.15 } }
 
 // A cheer's V, higher than a jump's arms and outside the hair.
-const cheerUp: ArmKey = { out: 156, fwd: -14, lift: 12, slide: 4, stretch: 1.5 }
-const cheerPump: ArmKey = { out: 140, fwd: -18, lift: 8, slide: 4, stretch: 1.45 }
+const cheerUp = { out: 156, fwd: -14, lift: 12, slide: 4, stretch: 1.5 }
+const cheerPump = { out: 140, fwd: -18, lift: 8, slide: 4, stretch: 1.45 }
 const armsUp: ArmKey = { out: 130, fwd: -28, lift: 5, slide: 8, stretch: 1.35 }
 const armsHigh: ArmKey = { out: 134, fwd: -20, lift: 7, slide: 6, stretch: 1.4 }
 const armsPump: ArmKey = { out: 108, fwd: -30, slide: 6, stretch: 1.2 }
@@ -485,6 +485,31 @@ export interface ResolvedPart {
   extra: boolean
 }
 
+/**
+ * How far out a raised arm is moved when the figure is turned, degrees: seen at
+ * that angle, one held near the upright lies across the face.
+ */
+const TURNED_OUT = 34
+
+/** A raised-arm key, and its stand-ins, held further from the head. */
+const clearOfFace = (k: ArmKey): ArmKey => {
+  if (k === 'rest') return k
+  return {
+    ...k,
+    ...(!('reach' in k) && (k.out ?? 0) > 120 && { out: k.out! - TURNED_OUT }),
+    ...(k.stubby && { stubby: clearOfFace(k.stubby) }),
+    ...(k.broad && { broad: clearOfFace(k.broad) }),
+  }
+}
+
+/** A cheer's arm on the side turned to the viewer, out and back of the face. */
+function heldBack(part: ResolvedPart, spec: CharacterSpec): ResolvedPart {
+  const rig = armRig(spec, part.target as 'nearArm' | 'farArm')
+  const poses = [cheerUp, cheerPump, cheerUp, cheerPump, cheerUp, cheerUp, 'rest' as const]
+    .map((k) => boundArm(rig, armPose(rig, boundKey(rig, k === 'rest' ? k : { ...k, out: k.out! - 50, fwd: -48 }))))
+  return { ...part, action: { ...part.action, poses } }
+}
+
 /** The same part seen in a mirror: the other arm, and turns and leans reversed. */
 function otherSide({ target, action, extra }: ResolvedPart, spec: CharacterSpec, def?: Gesture3DDef): ResolvedPart {
   const flip = (p: Pose): Pose => ({
@@ -497,7 +522,7 @@ function otherSide({ target, action, extra }: ResolvedPart, spec: CharacterSpec,
   // Solved again from the keys, since the two arms are not drawn alike.
   const keyed = def?.parts?.find((m) => m.on === 'nearArm')
   const rig = armRig(spec, 'farArm')
-  const poses = keyed && 'keys' in keyed ? keyed.keys.map((k) => boundArm(rig, armPose(rig, k))) : action.poses.map(flip)
+  const poses = keyed && 'keys' in keyed ? keyed.keys.map((k) => boundArm(rig, armPose(rig, clearOfFace(k)))) : action.poses.map(flip)
   return { target: 'farArm', extra, action: { ...action, poses } }
 }
 
@@ -518,8 +543,8 @@ export function resolveGesture3D(
   spec: CharacterSpec,
   has: (l: LayerName) => boolean,
   gaitLayers?: ReadonlySet<string>,
-  /** the figure is turned so that its near arm is toward the viewer */
-  farSide?: boolean,
+  /** the arm that the figure's turn brings between its face and the viewer */
+  forward?: 'nearArm' | 'farArm',
 ): ResolvedPart[] {
   if (plan.mode === 'blocked') return []
   const flat = plan.parts.flatMap((p) => {
@@ -550,17 +575,27 @@ export function resolveGesture3D(
       })
     })
 
-  if (farSide && plan.mode === 'parts') {
+  if (forward && plan.mode === 'parts') {
     const out = resolveGesture3D(g, plan, spec, has, gaitLayers)
     // Only a one-armed gesture changes sides, and never a trunk's (`armReach`).
     const oneArm = spec.armReach === undefined && has('farArm') && !gaitLayers?.has('lyr-farArm') &&
       flat.every((p) => p.target === 'nearArm')
-    return oneArm ? out.map((p) => otherSide(p, spec, def)) : out
+    // A one-armed one stays on the arm at the back; in a cheer, with both
+    // arms up, the forward one is held out and back.
+    if (oneArm) return forward === 'nearArm' ? out.map((p) => otherSide(p, spec, def)) : out
+    return g === 'cheer' ? out.map((p) => (p.target === forward ? heldBack(p, spec) : p)) : out
   }
 
   if (plan.mode === 'fallback') {
     // A character's own way of acting it out is the same in both renderers.
-    if (spec.gestureArms?.[g]?.['rig-body']) return flat.map((p) => ({ ...p, extra: false }))
+    if (spec.gestureArms?.[g]?.['rig-body']) {
+      // All but the poses the sculpt needs different.
+      const sculpted: Partial<Record<string, readonly Pose[]>> = spec.body3d?.gestureArms?.[g] ?? {}
+      return flat.map((p) => {
+        const poses = sculpted[`lyr-${p.target}`]
+        return { ...p, extra: false, action: poses ? { ...p.action, poses: [...poses] } : p.action }
+      })
+    }
     const [main, ...rest] = def?.fallback ?? []
     if (!main) return flat.map((p) => ({ ...p, extra: false }))
     return [...expand([main], false), ...expand(rest, true)]

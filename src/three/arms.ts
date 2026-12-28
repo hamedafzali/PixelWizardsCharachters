@@ -61,6 +61,8 @@ type ArmShape =
       slide?: number
       /** the hand takes the character's `clapDrop` */
       low?: boolean
+      /** the key where the arms close in front: it takes the character's `meetDrop` */
+      meet?: boolean
     }
 
 export interface ArmRig {
@@ -78,6 +80,8 @@ export interface ArmRig {
   broad: boolean
   /** the character's `clapDrop` */
   drop?: number
+  /** the character's `meetDrop` */
+  meetDrop?: number
   /** the character's `armReach`, for its near arm */
   reach?: number
   /** the other arm of a character with `armReach`: a trunk hangs where its hand would go */
@@ -136,7 +140,7 @@ export function armRig(spec: CharacterSpec, layer: 'nearArm' | 'farArm'): ArmRig
     0,
     ...[layers.torso, layers.torsoFront].flatMap((l) => l?.parts ?? []).map((p) => p.at[2] + support(p, front)),
   )
-  return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, drop: spec.clapDrop, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined }
+  return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, drop: spec.clapDrop, meetDrop: spec.meetDrop, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined }
 }
 
 /** An arm drawn lying along x lengthens along x; a hanging one along y. */
@@ -209,15 +213,16 @@ export function armPose(rig: ArmRig, key: ArmKey): Pose {
   return aim(rig, key)
 }
 
-function aim(rig: ArmRig, key: ArmKey, crossing = false): Pose {
+function aim(rig: ArmRig, key: ArmKey, crossing = false, meet = key !== 'rest' && 'meet' in key && key.meet === true): Pose {
   if (key === 'rest') return {}
   // Judged by the arm against the chest it has to get round, not by character.
-  if (key.stubby && rig.length < 0.5 * rig.chest) return aim(rig, key.stubby)
-  if (key.broad && rig.broad) return aim(rig, key.broad, true)
+  if (key.stubby && rig.length < 0.5 * rig.chest) return aim(rig, key.stubby, false, meet)
+  if (key.broad && rig.broad) return aim(rig, key.broad, true, meet)
   const { side } = rig
   // A wing reads by its width; drawn out long it reads as a stick again.
   const longest = rig.broad ? 1.15 : 1.5
   const lift = key.lift ?? 0
+  const down = meet ? rig.meetDrop ?? 0 : 0
   let slide = key.slide ?? 0
   // A wing crossing the front starts from the same depth on both sides, as a
   // reach does: the far one's shoulder sits well behind the chest.
@@ -230,13 +235,13 @@ function aim(rig: ArmRig, key: ArmKey, crossing = false): Pose {
       rot: -side * ((key.out ?? 0) - stretched(rig, q).rho),
       rotX: -(key.fwd ?? 0),
       rotY: -side * (key.across ?? 0),
-      y: -lift,
+      y: down - lift,
       z: slide,
     }, q)
   }
 
   const [s, up, front] = key.reach
-  const target = new THREE.Vector3(side * s, rig.pivot.y + up - (key.low ? rig.drop ?? 0 : 0), rig.chest + front)
+  const target = new THREE.Vector3(side * s, rig.pivot.y + up - (key.low ? rig.drop ?? 0 : 0) - down, rig.chest + front)
   // Shoulders sit at different depths (one arm is drawn behind the body), so
   // bring them forward to a common floor before aiming.
   const shoulder = rig.pivot.clone().add(new THREE.Vector3(0, lift, slide))

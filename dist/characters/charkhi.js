@@ -19,6 +19,10 @@ const headlight = (cx) => `<ellipse cx="${cx}" cy="140" rx="7" ry="8" fill="#ffe
 const antenna = (x0, y0, xc, yc, tx, ty) => `<path d="M${x0} ${y0} Q${xc} ${yc} ${tx} ${ty}" stroke="#3f454e" stroke-width="3.6" stroke-linecap="round" fill="none"/>` +
     `<circle cx="${tx}" cy="${ty}" r="5.5" fill="#ea5220" ${EDGE}/>` +
     `<circle cx="${tx - 1.7}" cy="${ty - 1.8}" r="1.7" fill="#fff" opacity=".85"/>`;
+const sculptedTaps = (side) => clapBeats({ rot: -12 * side }, { rot: 0 }).map((pose, i) => {
+    const deg = [undefined, 62, undefined, 70, undefined, 66, 44][i];
+    return deg === undefined ? pose : { rot: deg * side, sx: 1.09, sy: 1.09 };
+});
 export const charkhi = {
     slug: 'charkhi', name: 'Charkhi', role: 'Roads',
     eyes: { x: [76, 124], y: 104, r: 13 }, lidColor: '#e1f5fe', browColor: '#2a2a2a',
@@ -48,6 +52,9 @@ export const charkhi = {
         body: { lean: { roll: 2 } },
     },
     body3d: {
+        gestureArms: {
+            clap: { 'lyr-earL': sculptedTaps(1), 'lyr-earR': sculptedTaps(-1) },
+        },
         layers: {
             torso: {
                 pivot: [100, 148, 0],

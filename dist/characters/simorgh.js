@@ -33,6 +33,7 @@ function talon(x) {
         `<path d="${d}" fill="none" stroke="#f5a400" stroke-width="4.4" stroke-linecap="round"/>`);
 }
 export const simorgh = {
+    meetDrop: 6,
     slug: 'simorgh', name: 'Simorgh', role: 'Guide',
     eyes: { x: [81, 119], y: 76, r: 12.5 }, lidColor: '#fbb26a', browColor: '#9a3f06',
     lid: LID,

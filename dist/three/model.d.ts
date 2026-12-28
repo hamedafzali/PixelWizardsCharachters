@@ -194,8 +194,8 @@ export declare class ActorModel {
     private dropOrphans;
     /** Report `how` to every `onEnd` whose gesture has no part left playing. */
     private endGone;
-    /** Turned far enough, and the way, that the near arm is between body and viewer. */
-    private nearArmForward;
+    /** The arm that the turn brings between the body and the viewer, if it is turned. */
+    private forwardArm;
     /** How this gesture would play right now. */
     planFor(g: Gesture): GesturePlan | null;
     private tickGestures;

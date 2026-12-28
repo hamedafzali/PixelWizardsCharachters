@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+**Faces stay clear in 3D**
+
+- A new optional character field, `meetDrop`, lowers where hands or wings close
+  in a `clap` or `hug`. Khersi, Boomi and Simorgh use it.
+- A character turned to `left` waves with its far arm held further from its head.
+- Turned `left` or `right`, a `cheer` holds the arm on the viewer's side out and
+  back, so that it no longer covers an eye.
+- Charkhi's antenna clap stays above the sculpted roof in 3D, through a new
+  optional `body3d.gestureArms`. The 2D clap is as it was.
+
 **No more one-frame jumps**
 
 - The plain walk eases into and out of its stride, in 2D and 3D.

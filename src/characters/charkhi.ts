@@ -1,5 +1,6 @@
 import { eyes, brows } from '../draw.js'
 import { clapBeats } from '../gestures.js'
+import type { Pose } from '../timing.js'
 import type { CharacterSpec } from '../types.js'
 import { CHARKHI_SCULPT, CHARKHI_TONE } from './charkhi3d.js'
 
@@ -31,6 +32,13 @@ const antenna = (x0: number, y0: number, xc: number, yc: number, tx: number, ty:
   `<path d="M${x0} ${y0} Q${xc} ${yc} ${tx} ${ty}" stroke="#3f454e" stroke-width="3.6" stroke-linecap="round" fill="none"/>` +
   `<circle cx="${tx}" cy="${ty}" r="5.5" fill="#ea5220" ${EDGE}/>` +
   `<circle cx="${tx - 1.7}" cy="${ty - 1.8}" r="1.7" fill="#fff" opacity=".85"/>`
+
+/** One antenna's clap on the sculpt: open, then in to each tap. */
+const sculptedTaps = (side: 1 | -1): Pose[] =>
+  clapBeats({ rot: -12 * side }, { rot: 0 }).map((pose, i) => {
+    const deg = [undefined, 62, undefined, 70, undefined, 66, 44][i]
+    return deg === undefined ? pose : { rot: deg * side, sx: 1.09, sy: 1.09 }
+  })
 
 /**
  * Charkhi — the roster's first vehicle, and its first character with no `head`,
@@ -129,6 +137,12 @@ export const charkhi: CharacterSpec = {
   // middle. The eyes on the windscreen sit at z≈39, the brows at z≈36 and the
   // mouth on the bumper at z≈37. The wheels face the viewer, as drawn.
   body3d: {
+    // The sculpted roof and windscreen stand higher than the drawn roof. The
+    // antennas lag their poses, by less on each beat, so each tap is aimed by
+    // itself to meet above the roof: the last one, held, is aimed lowest.
+    gestureArms: {
+      clap: { 'lyr-earL': sculptedTaps(1), 'lyr-earR': sculptedTaps(-1) },
+    },
     layers: {
       torso: {
         pivot: [100, 148, 0],

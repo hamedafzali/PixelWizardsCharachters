@@ -455,7 +455,7 @@ export class ActorModel {
             return onEnd?.('skipped');
         }
         const driven = this.drivenGait();
-        const parts = resolveGesture3D(g, plan, this.spec, this.has, driven ? gaitDrivenLayers(driven) : undefined, this.nearArmForward());
+        const parts = resolveGesture3D(g, plan, this.spec, this.has, driven ? gaitDrivenLayers(driven) : undefined, this.forwardArm());
         if (!parts.length) {
             this.clearGesture(g);
             if (this.disposed)
@@ -537,8 +537,9 @@ export class ActorModel {
             onEnd(how);
         }
     }
-    nearArmForward() {
-        return HEADING_DEG[this.heading] * Math.sign(this.object.scale.x) < 0;
+    forwardArm() {
+        const way = HEADING_DEG[this.heading] * Math.sign(this.object.scale.x);
+        return way < 0 ? 'nearArm' : way > 0 ? 'farArm' : undefined;
     }
     planFor(g) {
         if (!isKnownGesture(g)) {

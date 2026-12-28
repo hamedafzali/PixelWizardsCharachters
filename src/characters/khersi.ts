@@ -39,6 +39,7 @@ function foot(cx: number): string {
  * turned to the front.
  */
 export const khersi: CharacterSpec = {
+  meetDrop: 11,
   slug: 'khersi', name: 'Khersi', role: 'Math',
   eyes: { x: [82, 118], y: 80, r: 10.5 }, lidColor: '#d9b985', browColor: '#6a4526',
   lid: LID,

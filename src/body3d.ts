@@ -20,7 +20,7 @@
  * subtraction, so moving a pivot never moves the art.
  */
 
-import type { BrowKey, LayerName } from './types.js'
+import type { BrowKey, CharacterSpec, LayerName } from './types.js'
 
 export type Shape3D = 'sphere' | 'capsule' | 'cone' | 'cylinder' | 'box' | 'torus'
 
@@ -245,6 +245,12 @@ export interface Body3DSpec {
   shadow?: number
   /** default {@link DEFAULT_TURN3D} */
   turn?: Partial<Turn3D>
+  /**
+   * Poses that replace the character's `gestureArms` on the 3D model, for a
+   * part whose sculpt leaves it less room than the drawing does. Only for
+   * gestures the character acts out itself.
+   */
+  gestureArms?: CharacterSpec['gestureArms']
 }
 
 export const DEFAULT_TURN3D: Turn3D = { body: 38, head: 18, pitch: 14 }

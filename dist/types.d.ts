@@ -333,6 +333,11 @@ export interface CharacterSpec {
      */
     clapDrop?: number;
     /**
+     * 3D only: how much lower hands or wings close in a `clap` or `hug`, art
+     * units, so that they stay under the mouth. Counts for broad wings too.
+     */
+    meetDrop?: number;
+    /**
      * How far, in degrees, the near arm may swing **up** in gestures and 2D
      * performances. A gesture that asks for more is scaled down to fit, keeping
      * its shape. For a near arm that roots on the face and would cross the eyes,

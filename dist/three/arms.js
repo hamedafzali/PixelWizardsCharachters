@@ -41,7 +41,7 @@ export function armRig(spec, layer) {
     }
     const front = new THREE.Vector3(0, 0, 1);
     const chest = Math.max(0, ...[layers.torso, layers.torsoFront].flatMap((l) => l?.parts ?? []).map((p) => p.at[2] + support(p, front)));
-    return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, drop: spec.clapDrop, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined };
+    return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, drop: spec.clapDrop, meetDrop: spec.meetDrop, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined };
 }
 const alongX = (rig) => Math.abs(rig.rho) > 45;
 function stretched(rig, q) {
@@ -92,16 +92,17 @@ export function boundKey(rig, key) {
 export function armPose(rig, key) {
     return aim(rig, key);
 }
-function aim(rig, key, crossing = false) {
+function aim(rig, key, crossing = false, meet = key !== 'rest' && 'meet' in key && key.meet === true) {
     if (key === 'rest')
         return {};
     if (key.stubby && rig.length < 0.5 * rig.chest)
-        return aim(rig, key.stubby);
+        return aim(rig, key.stubby, false, meet);
     if (key.broad && rig.broad)
-        return aim(rig, key.broad, true);
+        return aim(rig, key.broad, true, meet);
     const { side } = rig;
     const longest = rig.broad ? 1.15 : 1.5;
     const lift = key.lift ?? 0;
+    const down = meet ? rig.meetDrop ?? 0 : 0;
     let slide = key.slide ?? 0;
     if (crossing)
         slide += Math.max(0, 0.35 * rig.chest - rig.pivot.z);
@@ -111,12 +112,12 @@ function aim(rig, key, crossing = false) {
             rot: -side * ((key.out ?? 0) - stretched(rig, q).rho),
             rotX: -(key.fwd ?? 0),
             rotY: -side * (key.across ?? 0),
-            y: -lift,
+            y: down - lift,
             z: slide,
         }, q);
     }
     const [s, up, front] = key.reach;
-    const target = new THREE.Vector3(side * s, rig.pivot.y + up - (key.low ? rig.drop ?? 0 : 0), rig.chest + front);
+    const target = new THREE.Vector3(side * s, rig.pivot.y + up - (key.low ? rig.drop ?? 0 : 0) - down, rig.chest + front);
     const shoulder = rig.pivot.clone().add(new THREE.Vector3(0, lift, slide));
     shoulder.z = Math.max(shoulder.z, 0.35 * rig.chest);
     const to = target.sub(shoulder);
