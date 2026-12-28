@@ -957,6 +957,7 @@ export class ActorRig {
                     if (this.owners.get(part.el) !== run)
                         continue;
                     this.owners.delete(part.el);
+                    const shown = part.el.getAnimations?.().find((a) => a.animationName === part.name)?.currentTime;
                     part.el.style.animation = '';
                     part.el.style.animationDelay = '';
                     stopped.add(part.el);
@@ -964,7 +965,7 @@ export class ActorRig {
                     if (!target)
                         continue;
                     this.cssGestures = this.cssGestures.filter((c) => c.target !== target);
-                    const u = (now - run.start) / (part.action.dur * 1000);
+                    const u = (typeof shown === 'number' ? shown : now - run.start) / (part.action.dur * 1000);
                     poses.set(target, sampleAction(part.action, Math.max(0, Math.min(1, u))));
                 }
             }

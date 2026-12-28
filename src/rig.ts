@@ -1421,13 +1421,15 @@ export class ActorRig {
         for (const part of run.parts) {
           if (this.owners.get(part.el) !== run) continue
           this.owners.delete(part.el)
+          // Where the drawing really is: a CSS animation starts a frame after it is set.
+          const shown = part.el.getAnimations?.().find((a) => (a as CSSAnimation).animationName === part.name)?.currentTime
           part.el.style.animation = ''
           part.el.style.animationDelay = ''
           stopped.add(part.el)
           const target = gestureTarget(part.layer)
           if (!target) continue
           this.cssGestures = this.cssGestures.filter((c) => c.target !== target)
-          const u = (now - run.start) / (part.action.dur * 1000)
+          const u = (typeof shown === 'number' ? shown : now - run.start) / (part.action.dur * 1000)
           poses.set(target, sampleAction(part.action, Math.max(0, Math.min(1, u))))
         }
       }
