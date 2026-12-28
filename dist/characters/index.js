@@ -14,6 +14,7 @@ import { boomi } from './boomi.js';
 import { tondpa } from './tondpa.js';
 import { penguin } from './penguin.js';
 import { elephant } from './elephant.js';
+import { simorgh } from './simorgh.js';
 import { PENGUIN, ELEPHANT } from './provisional.js';
 const ROOZI_LID = { cover: 0.74, line: 0.15 };
 function both(s) {
@@ -651,125 +652,6 @@ export const laki = {
         };
     },
 };
-export const simorgh = {
-    slug: 'simorgh', name: 'Simorgh', role: 'Guide',
-    eyes: { x: [80, 120], y: 76, r: 11 }, lidColor: '#fbb26a', browColor: '#b45309',
-    gaits: ['fly'],
-    posture: {
-        sad: { spine: 6, tail: 10 },
-        sleepy: { sink: 4, tail: 6 },
-        proud: { headDrop: -3 },
-    },
-    body3d: {
-        layers: {
-            tail: {
-                pivot: [100, 132, -16],
-                parts: [
-                    { shape: 'sphere', at: [54, 152, -18], size: [30, 12, 5], rot: [0, 0, -32], color: '#ef4444' },
-                    { shape: 'sphere', at: [74, 162, -17], size: [30, 11, 5], rot: [0, 0, -16], color: '#f97316' },
-                    { shape: 'sphere', at: [100, 166, -16], size: [30, 11, 5], color: '#eab308' },
-                    { shape: 'sphere', at: [126, 162, -17], size: [30, 11, 5], rot: [0, 0, 16], color: '#22c55e' },
-                    { shape: 'sphere', at: [146, 152, -18], size: [30, 12, 5], rot: [0, 0, 32], color: '#3b82f6' },
-                ],
-            },
-            farArm: {
-                pivot: [74, 132, -10],
-                parts: [
-                    { shape: 'sphere', at: [52, 128, -10], size: [24, 13, 8], rot: [0, 0, -20], color: '#fb923c' },
-                    { shape: 'sphere', at: [54, 126, -5], size: [17, 9, 3], rot: [0, 0, -20], color: '#fdba74', noOutline: true },
-                ],
-            },
-            torso: {
-                pivot: [100, 176, 0],
-                parts: [
-                    { shape: 'sphere', at: [100, 140, 0], size: [40, 42, 34], color: '#f4820f' },
-                    { shape: 'sphere', at: [100, 146, 18], size: [26, 30, 16], color: '#ffe8bd' },
-                    { shape: 'capsule', at: [84, 186, 4], size: [2, 8, 2], color: '#d97706' },
-                    { shape: 'capsule', at: [116, 186, 4], size: [2, 8, 2], color: '#d97706' },
-                ],
-            },
-            nearArm: {
-                pivot: [126, 132, 10],
-                parts: [
-                    { shape: 'sphere', at: [148, 128, 10], size: [24, 13, 8], rot: [0, 0, 20], color: '#fb923c' },
-                    { shape: 'sphere', at: [146, 126, 15], size: [17, 9, 3], rot: [0, 0, 20], color: '#fdba74', noOutline: true },
-                ],
-            },
-            head: {
-                pivot: [100, 112, 0],
-                parts: [
-                    { shape: 'sphere', at: [100, 80, 0], size: [42, 42, 38], color: '#f9852f' },
-                    { shape: 'sphere', at: [84, 30, -8], size: [7, 18, 5], rot: [0, 0, -16], color: '#ef4444' },
-                    { shape: 'sphere', at: [100, 26, -8], size: [7, 20, 5], color: '#eab308' },
-                    { shape: 'sphere', at: [116, 30, -8], size: [7, 18, 5], rot: [0, 0, 16], color: '#3b82f6' },
-                    { shape: 'sphere', at: [72, 94, 30], size: [8, 5, 1.2], rot: [0, -40, 0], color: '#fca5a5', flat: true, opacity: 0.5, noOutline: true },
-                    { shape: 'sphere', at: [128, 94, 30], size: [8, 5, 1.2], rot: [0, 40, 0], color: '#fca5a5', flat: true, opacity: 0.5, noOutline: true },
-                ],
-            },
-        },
-        face: {
-            layer: 'head',
-            center: [100, 80, 0],
-            eyes: { z: 33, iris: '#3a2410' },
-            brows: { y: 58, z: 27 },
-            mouth: { x: 100, y: 100, z: 34, color: '#e0850e' },
-        },
-        shadow: 52,
-    },
-    render({ emotion, intensity }) {
-        const e = eyes(80, 120, 76, 11, 'smIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
-        const b = brows(80, 120, 58, emotion.brow, '#b45309');
-        return {
-            grads: `
-      <radialGradient id="smH" cx="40%" cy="26%" r="80%"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".55" stop-color="#f9852f"/><stop offset="1" stop-color="#d9660f"/></radialGradient>
-      <radialGradient id="smB" cx="42%" cy="28%" r="82%"><stop offset="0" stop-color="#fbb26a"/><stop offset=".6" stop-color="#f4820f"/><stop offset="1" stop-color="#c05a0c"/></radialGradient>
-      <linearGradient id="smC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset="1" stop-color="#ffe0ad"/></linearGradient>
-      <radialGradient id="smIris" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#6a4a2a"/><stop offset=".6" stop-color="#3a2410"/><stop offset="1" stop-color="#1a0e04"/></radialGradient>
-      <radialGradient id="smCo" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#7a3a00" stop-opacity=".18"/></radialGradient>`,
-            art: '',
-            layers: {
-                shadow: { art: `<ellipse cx="100" cy="188" rx="52" ry="8" fill="#000" opacity=".10"/>` },
-                tail: {
-                    origin: [100, 132],
-                    art: `<ellipse cx="54" cy="152" rx="30" ry="12" transform="rotate(-32 54 152)" fill="#ef4444" opacity=".85"/>` +
-                        `<ellipse cx="74" cy="162" rx="30" ry="11" transform="rotate(-16 74 162)" fill="#f97316" opacity=".85"/>` +
-                        `<ellipse cx="100" cy="166" rx="30" ry="11" fill="#eab308" opacity=".85"/>` +
-                        `<ellipse cx="126" cy="162" rx="30" ry="11" transform="rotate(16 126 162)" fill="#22c55e" opacity=".85"/>` +
-                        `<ellipse cx="146" cy="152" rx="30" ry="12" transform="rotate(32 146 152)" fill="#3b82f6" opacity=".85"/>`,
-                },
-                farArm: {
-                    origin: [74, 132],
-                    art: `<ellipse cx="52" cy="128" rx="24" ry="13" transform="rotate(-20 52 128)" fill="#fb923c"/>` +
-                        `<ellipse cx="54" cy="126" rx="17" ry="9" transform="rotate(-20 54 126)" fill="#fdba74"/>`,
-                },
-                torso: {
-                    origin: [100, 176],
-                    art: `<ellipse cx="100" cy="140" rx="40" ry="42" fill="url(#smB)"/><ellipse cx="100" cy="146" rx="26" ry="30" fill="url(#smC)"/><ellipse cx="100" cy="140" rx="40" ry="42" fill="url(#smCo)"/>` +
-                        `<ellipse cx="100" cy="150" rx="14" ry="16" fill="#fef3c7" opacity=".5"/>` +
-                        `<path d="M84 180 l-6 12 M84 180 v13 M84 180 l6 12" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>` +
-                        `<path d="M116 180 l-6 12 M116 180 v13 M116 180 l6 12" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>`,
-                },
-                nearArm: {
-                    origin: [126, 132],
-                    art: `<ellipse cx="148" cy="128" rx="24" ry="13" transform="rotate(20 148 128)" fill="#fb923c"/>` +
-                        `<ellipse cx="146" cy="126" rx="17" ry="9" transform="rotate(20 146 126)" fill="#fdba74"/>`,
-                },
-                head: {
-                    origin: [100, 112],
-                    art: `<ellipse cx="84" cy="30" rx="7" ry="18" transform="rotate(-16 84 30)" fill="#ef4444"/>` +
-                        `<ellipse cx="100" cy="26" rx="7" ry="20" fill="#eab308"/>` +
-                        `<ellipse cx="116" cy="30" rx="7" ry="18" transform="rotate(16 116 30)" fill="#3b82f6"/>` +
-                        `<circle cx="100" cy="80" r="42" fill="url(#smH)"/><circle cx="100" cy="80" r="42" fill="url(#smCo)"/>` +
-                        `<ellipse cx="100" cy="90" rx="22" ry="15" fill="url(#smC)" opacity=".55"/>` +
-                        e + b +
-                        `<ellipse cx="72" cy="94" rx="8" ry="5" fill="#fca5a5" opacity=".5"/><ellipse cx="128" cy="94" rx="8" ry="5" fill="#fca5a5" opacity=".5"/>` +
-                        `<g id="mouthG"></g>`,
-                },
-            },
-            mouth: { cx: 100, cy: 100, color: '#e0850e', beak: true },
-        };
-    },
-};
 export const charkhi = {
     slug: 'charkhi', name: 'Charkhi', role: 'Roads',
     eyes: { x: [76, 124], y: 104, r: 13 }, lidColor: '#e1f5fe', browColor: '#2a2a2a',
@@ -999,6 +881,6 @@ export const CHARACTERS = {
     roozi, ava, pashmak, laki, tondpa, boomi, khersi, simorgh, charkhi, robo, kian, nova,
     dino, [PENGUIN.slug]: penguin, [ELEPHANT.slug]: elephant,
 };
-export { dino, penguin, elephant, pashmak, khersi, boomi, tondpa };
+export { dino, penguin, elephant, pashmak, khersi, boomi, tondpa, simorgh };
 export { DINO_FIRE_ANCHOR } from './dino.js';
 export const CHARACTER_SLUGS = /* @__PURE__ */ Object.keys(CHARACTERS);

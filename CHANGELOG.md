@@ -88,6 +88,10 @@
   that places things over them should check them.
 - Tondpa has longer arms (arm pivots `[77, 130]` and `[123, 130]`), and Tondpa
   and Khersi wave beside the face, not across it.
+- Simorgh is redrawn in the same style and has moved to its own file. Its wings
+  and tail are opaque, layered feathers, its wing pivots are now `[69, 128]` and
+  `[131, 128]`, its eyes are larger, and it has its own wing poses for `clap`,
+  `hug`, `wave`, `cheer`, `stretch` and `highfive`.
 
 **Turning sideways**
 

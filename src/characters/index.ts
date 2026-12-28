@@ -18,6 +18,7 @@ import { boomi } from './boomi.js'
 import { tondpa } from './tondpa.js'
 import { penguin } from './penguin.js'
 import { elephant } from './elephant.js'
+import { simorgh } from './simorgh.js'
 import { PENGUIN, ELEPHANT } from './provisional.js'
 
 /**
@@ -817,187 +818,6 @@ export const laki: CharacterSpec = {
 }
 
 /**
- * Simorgh — the last unconverted character, and the one most likely to need to
- * point, wave and nuzzle, since it is the app's guide. Converting it follows
- * Boomi's playbook (owl → phoenix, wings map to `farArm`/`nearArm`, the legacy
- * `.wingL`/`.wingR` hooks are dropped) with two decisions of its own:
- *
- * - **The three crest feathers stay inside `head`**, painted before the head
- *   circle exactly as before. They are not `earL`/`earR`: there are three
- *   feathers, not a mirrored pair, and forcing a pair onto them would be the
- *   same invented-pivot mistake the authoring rule on `LayerName` warns
- *   against. Keeping them inside one layer's art string preserves their paint
- *   order, so the picture does not change.
- * - **The tail is its own layer**, not baked into `torso` — five feathers
- *   fanned out behind the body, the closest thing on the roster to Laki's
- *   shell in that it reads as a single ornamental mass, but one that a
- *   `tail`-driven posture (sad droop, excited perk) can now actually reach.
- *   Its pivot is `[100, 132]`: not the visual centroid of the five ellipses
- *   (≈`[100, 158]`, which sits only 18–28 units from the torso pivot below —
- *   see the note on that number), but level with the wing pivots at `cy=132`,
- *   reading the tail as rooted at the same shoulder line the wings root from,
- *   which the art supports (the two outer feathers' own major axes project
- *   back toward `x≈100, y≈132–136` — see the working in the plan doc, not
- *   reproduced here since ellipses don't carry a drawn base the way a path
- *   does).
- * - **The feet move from the end of the flat art string into `torso`.** In
- *   the old unlayered art they painted *after* the face because they were
- *   simply last in the string; nothing made that order meaningful. They sit
- *   at y 180–205 and the head circle ends at y 122, so the two never overlap
- *   and folding the feet into `torso` (paint order: shadow → tail → farArm →
- *   torso → nearArm → head) changes nothing visible.
- * - **One real visual change, same as Boomi's: `nearArm` now paints after
- *   `torso`.** The right wing moves from behind the body to in front of it —
- *   that is what near/far means, and it is a correction, not a regression,
- *   but `npm run sheet` is where to actually look at it.
- * - **Why the tail pivot is not the feathers' own centroid.** `pet.ts` reads
- *   `back` off `torso.origin` and `tail` off `tail.origin` directly, and
- *   `pet.test.mjs` guards a 40-unit floor between every pair of zones on every
- *   character (Charkhi's 44-unit head/back pair is the tightest on the roster
- *   today). `torso.origin` sits at `[100, 176]`, the same near-the-feet hip
- *   pivot every other character's spine lean uses; a tail pivot at the
- *   feathers' own centroid would land 18–28 units away from that, inside the
- *   guard's floor. `[100, 132]` was chosen for the shoulder-line reading
- *   above, and it happens to also clear the guard by a comfortable margin
- *   (44 units from `torso`, 56 from the head zone) — the geometry did not
- *   need bending to pass the test, but the test is what caught the naive
- *   choice before it shipped.
- */
-export const simorgh: CharacterSpec = {
-  slug: 'simorgh', name: 'Simorgh', role: 'Guide',
-  eyes: { x: [80, 120], y: 76, r: 11 }, lidColor: '#fbb26a', browColor: '#b45309',
-  // `nearArm`/`farArm` satisfy `GAITS.fly.requires`, so this is no longer the
-  // CSS fallback — it is phase-driven like Boomi. No `walk`: there is still no
-  // `farLeg`/`nearLeg` layer (a phoenix does not walk in this rig), so that
-  // gait keeps taking the CSS body animation, unchanged from before.
-  gaits: ['fly'],
-  // Read off the layers below. The head is a 42-radius ball at (100, 80): the
-  // eyes at (±20, −4) sit at z≈33, the brows 22 higher at z≈27 and the beak
-  // 20 lower at z≈34. The tail fans out behind the body and the crest
-  // feathers rise from the back of the crown.
-  // The long crest and tail leave the frame at the shared preset's extremes.
-  posture: {
-    sad: { spine: 6, tail: 10 },
-    sleepy: { sink: 4, tail: 6 },
-    proud: { headDrop: -3 },
-  },
-  body3d: {
-    layers: {
-      tail: {
-        pivot: [100, 132, -16],
-        parts: [
-          { shape: 'sphere', at: [54, 152, -18], size: [30, 12, 5], rot: [0, 0, -32], color: '#ef4444' },
-          { shape: 'sphere', at: [74, 162, -17], size: [30, 11, 5], rot: [0, 0, -16], color: '#f97316' },
-          { shape: 'sphere', at: [100, 166, -16], size: [30, 11, 5], color: '#eab308' },
-          { shape: 'sphere', at: [126, 162, -17], size: [30, 11, 5], rot: [0, 0, 16], color: '#22c55e' },
-          { shape: 'sphere', at: [146, 152, -18], size: [30, 12, 5], rot: [0, 0, 32], color: '#3b82f6' },
-        ],
-      },
-      farArm: {
-        pivot: [74, 132, -10],
-        parts: [
-          { shape: 'sphere', at: [52, 128, -10], size: [24, 13, 8], rot: [0, 0, -20], color: '#fb923c' },
-          { shape: 'sphere', at: [54, 126, -5], size: [17, 9, 3], rot: [0, 0, -20], color: '#fdba74', noOutline: true },
-        ],
-      },
-      torso: {
-        pivot: [100, 176, 0],
-        parts: [
-          { shape: 'sphere', at: [100, 140, 0], size: [40, 42, 34], color: '#f4820f' },
-          { shape: 'sphere', at: [100, 146, 18], size: [26, 30, 16], color: '#ffe8bd' },
-          { shape: 'capsule', at: [84, 186, 4], size: [2, 8, 2], color: '#d97706' },
-          { shape: 'capsule', at: [116, 186, 4], size: [2, 8, 2], color: '#d97706' },
-        ],
-      },
-      nearArm: {
-        pivot: [126, 132, 10],
-        parts: [
-          { shape: 'sphere', at: [148, 128, 10], size: [24, 13, 8], rot: [0, 0, 20], color: '#fb923c' },
-          { shape: 'sphere', at: [146, 126, 15], size: [17, 9, 3], rot: [0, 0, 20], color: '#fdba74', noOutline: true },
-        ],
-      },
-      head: {
-        pivot: [100, 112, 0],
-        parts: [
-          { shape: 'sphere', at: [100, 80, 0], size: [42, 42, 38], color: '#f9852f' },
-          { shape: 'sphere', at: [84, 30, -8], size: [7, 18, 5], rot: [0, 0, -16], color: '#ef4444' },
-          { shape: 'sphere', at: [100, 26, -8], size: [7, 20, 5], color: '#eab308' },
-          { shape: 'sphere', at: [116, 30, -8], size: [7, 18, 5], rot: [0, 0, 16], color: '#3b82f6' },
-          { shape: 'sphere', at: [72, 94, 30], size: [8, 5, 1.2], rot: [0, -40, 0], color: '#fca5a5', flat: true, opacity: 0.5, noOutline: true },
-          { shape: 'sphere', at: [128, 94, 30], size: [8, 5, 1.2], rot: [0, 40, 0], color: '#fca5a5', flat: true, opacity: 0.5, noOutline: true },
-        ],
-      },
-    },
-    face: {
-      layer: 'head',
-      center: [100, 80, 0],
-      eyes: { z: 33, iris: '#3a2410' },
-      brows: { y: 58, z: 27 },
-      mouth: { x: 100, y: 100, z: 34, color: '#e0850e' },
-    },
-    shadow: 52,
-  },
-  render({ emotion, intensity }) {
-    const e = eyes(80, 120, 76, 11, 'smIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)
-    const b = brows(80, 120, 58, emotion.brow, '#b45309')
-    return {
-      grads: `
-      <radialGradient id="smH" cx="40%" cy="26%" r="80%"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".55" stop-color="#f9852f"/><stop offset="1" stop-color="#d9660f"/></radialGradient>
-      <radialGradient id="smB" cx="42%" cy="28%" r="82%"><stop offset="0" stop-color="#fbb26a"/><stop offset=".6" stop-color="#f4820f"/><stop offset="1" stop-color="#c05a0c"/></radialGradient>
-      <linearGradient id="smC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset="1" stop-color="#ffe0ad"/></linearGradient>
-      <radialGradient id="smIris" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#6a4a2a"/><stop offset=".6" stop-color="#3a2410"/><stop offset="1" stop-color="#1a0e04"/></radialGradient>
-      <radialGradient id="smCo" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#7a3a00" stop-opacity=".18"/></radialGradient>`,
-      art: '',
-      layers: {
-        shadow: { art: `<ellipse cx="100" cy="188" rx="52" ry="8" fill="#000" opacity=".10"/>` },
-        tail: {
-          origin: [100, 132],
-          art:
-            `<ellipse cx="54" cy="152" rx="30" ry="12" transform="rotate(-32 54 152)" fill="#ef4444" opacity=".85"/>` +
-            `<ellipse cx="74" cy="162" rx="30" ry="11" transform="rotate(-16 74 162)" fill="#f97316" opacity=".85"/>` +
-            `<ellipse cx="100" cy="166" rx="30" ry="11" fill="#eab308" opacity=".85"/>` +
-            `<ellipse cx="126" cy="162" rx="30" ry="11" transform="rotate(16 126 162)" fill="#22c55e" opacity=".85"/>` +
-            `<ellipse cx="146" cy="152" rx="30" ry="12" transform="rotate(32 146 152)" fill="#3b82f6" opacity=".85"/>`,
-        },
-        farArm: {
-          origin: [74, 132],
-          art:
-            `<ellipse cx="52" cy="128" rx="24" ry="13" transform="rotate(-20 52 128)" fill="#fb923c"/>` +
-            `<ellipse cx="54" cy="126" rx="17" ry="9" transform="rotate(-20 54 126)" fill="#fdba74"/>`,
-        },
-        torso: {
-          origin: [100, 176],
-          art:
-            `<ellipse cx="100" cy="140" rx="40" ry="42" fill="url(#smB)"/><ellipse cx="100" cy="146" rx="26" ry="30" fill="url(#smC)"/><ellipse cx="100" cy="140" rx="40" ry="42" fill="url(#smCo)"/>` +
-            `<ellipse cx="100" cy="150" rx="14" ry="16" fill="#fef3c7" opacity=".5"/>` +
-            `<path d="M84 180 l-6 12 M84 180 v13 M84 180 l6 12" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>` +
-            `<path d="M116 180 l-6 12 M116 180 v13 M116 180 l6 12" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>`,
-        },
-        nearArm: {
-          origin: [126, 132],
-          art:
-            `<ellipse cx="148" cy="128" rx="24" ry="13" transform="rotate(20 148 128)" fill="#fb923c"/>` +
-            `<ellipse cx="146" cy="126" rx="17" ry="9" transform="rotate(20 146 126)" fill="#fdba74"/>`,
-        },
-        head: {
-          origin: [100, 112],
-          art:
-            `<ellipse cx="84" cy="30" rx="7" ry="18" transform="rotate(-16 84 30)" fill="#ef4444"/>` +
-            `<ellipse cx="100" cy="26" rx="7" ry="20" fill="#eab308"/>` +
-            `<ellipse cx="116" cy="30" rx="7" ry="18" transform="rotate(16 116 30)" fill="#3b82f6"/>` +
-            `<circle cx="100" cy="80" r="42" fill="url(#smH)"/><circle cx="100" cy="80" r="42" fill="url(#smCo)"/>` +
-            `<ellipse cx="100" cy="90" rx="22" ry="15" fill="url(#smC)" opacity=".55"/>` +
-            e + b +
-            `<ellipse cx="72" cy="94" rx="8" ry="5" fill="#fca5a5" opacity=".5"/><ellipse cx="128" cy="94" rx="8" ry="5" fill="#fca5a5" opacity=".5"/>` +
-            `<g id="mouthG"></g>`,
-        },
-      },
-      mouth: { cx: 100, cy: 100, color: '#e0850e', beak: true },
-    }
-  },
-}
-
-/**
  * Charkhi — the roster's first vehicle, and its first character with no `head`,
  * no `farLeg`/`nearLeg`, and no `farArm`/`nearArm` at all.
  *
@@ -1354,7 +1174,7 @@ export const CHARACTERS: Record<string, CharacterSpec> = {
   dino, [PENGUIN.slug]: penguin, [ELEPHANT.slug]: elephant,
 }
 
-export { dino, penguin, elephant, pashmak, khersi, boomi, tondpa }
+export { dino, penguin, elephant, pashmak, khersi, boomi, tondpa, simorgh }
 export { DINO_FIRE_ANCHOR } from './dino.js'
 
 /** `CHARACTERS`' own keys, so the roster list can never drift from the registry it lists. */
