@@ -48,6 +48,19 @@ function shapeField(s: SculptShape): Field {
   const [cx, cy, cz] = world(s.at)
   const [a, b, c] = s.r
   const cos = Math.cos((s.rot ?? 0) * D2R), sin = Math.sin((s.rot ?? 0) * D2R)
+  if ('corner' in s) {
+    const k = s.corner, e = Math.min(s.edge ?? 2, c, k)
+    const yc = Math.cos((s.yaw ?? 0) * D2R), ys = Math.sin((s.yaw ?? 0) * D2R)
+    return (x, y, z) => {
+      const dx = x - cx, dy = y - cy, dz = z - cz
+      const lx = dx * yc - dz * ys, lz = dx * ys + dz * yc
+      const qx = Math.abs(lx * cos - dy * sin) - a + k, qy = Math.abs(lx * sin + dy * cos) - b + k
+      // the outline seen face on, then its depth, with the rim rounded over
+      const u = len3(Math.max(qx, 0), Math.max(qy, 0), 0) + Math.min(Math.max(qx, qy), 0) - k + e
+      const w = Math.abs(lz) - c + e
+      return len3(Math.max(u, 0), Math.max(w, 0), 0) + Math.min(Math.max(u, w), 0) - e
+    }
+  }
   const min = Math.min(a, b, c)
   return (x, y, z) => {
     const dx = x - cx, dy = y - cy, pz = z - cz
@@ -95,7 +108,9 @@ function bounds(shapes: readonly SculptShape[], pad: number): [number[], number[
       take(world(s.to), [s.r[1], s.r[1], s.r[1]])
     } else {
       const m = Math.max(s.r[0], s.r[1])
-      take(world(s.at), s.rot ? [m, m, s.r[2]] : [...s.r])
+      const r = s.rot ? [m, m, s.r[2]] : [...s.r]
+      if ('yaw' in s && s.yaw) r[0] = r[2] = Math.hypot(r[0]!, r[2]!)
+      take(world(s.at), r)
     }
   }
   return [lo, hi]

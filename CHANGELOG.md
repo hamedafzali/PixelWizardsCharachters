@@ -107,6 +107,11 @@
 - Tondpa has a sculpted 3D body: one silver white fur with a lighter belly, hollow pink-fronted ears
   with the near one folded, a cotton tail, short front paws and long hind feet.
   Its 3D paws sit a little further back; no pivot has moved.
+- Simorgh has a sculpted 3D body with feathered wings, crest and tail.
+- Robo has a sculpted 3D body: a rounded head with a glass screen, jointed arms
+  with pale claws, a tread base on wheels and a hatch on the back. Its 3D arm
+  pivots move to the middle of the body (`z` 0). Sculpted shapes gain a hard,
+  round-cornered part (`corner`, `edge`, `yaw`).
 
 **Turning sideways**
 

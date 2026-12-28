@@ -1,0 +1,96 @@
+import { chain } from './sculpt-kit.js';
+const BODY = '#8089f5', DEEP = '#4f46e5', PANEL = '#2f2b78', BEZEL = '#3730a3';
+const METAL = '#d3dbff', METAL_FAR = '#bcc5f6', GLASS = '#dcf8fc', CYAN = '#22d3ee', EDGE = '#2a2478';
+export const ROBO_TONE = { line: EDGE, eyeLine: '#8aa9c4', shade: [0.68, 0.69, 0.85], turn: [0.82, 0.83, 0.94], rim: [0.72, 0.9, 1], glint: [0.2, 0.22, 0.24] };
+const GLASS_TONE = { shade: [0.86, 0.92, 0.96], turn: [0.9, 0.95, 0.98], glint: [0.1, 0.06, 0.04] };
+const slab = (at, r, corner, edge, yaw) => ({ at, r, corner, edge, yaw });
+const disc = (at, radius, depth, edge = 1, yaw) => slab(at, [radius, radius, depth], radius, edge, yaw);
+const part = (name, color, shapes, more = {}) => ({ name, color, shapes, cell: 1.2, outline: 0.6, ...more });
+const screen = [
+    part('glass', GLASS, [slab([100, 70.75, 27], [39.5, 26.5, 2.6], 14, 1.6)], {
+        cell: 1.6, tone: GLASS_TONE, gloss: 0.25, outline: 0,
+        paint: [
+            { at: [100, 100, 30], r: [52, 22, 12], color: '#b9ecf5', soft: 9 },
+            { at: [70, 83, 30], r: [5.5, 3.5, 6], color: '#f472b6', opacity: 0.55 },
+            { at: [130, 83, 30], r: [5.5, 3.5, 6], color: '#f472b6', opacity: 0.55 },
+        ],
+    }),
+    part('bezel', BEZEL, [slab([100, 70.5, 27], [43, 29.8, 3.4], 17, 2), { ...slab([100, 70.5, 30], [39, 26.2, 9], 14), cut: true, k: 0.8 }], { cell: 1.4, gloss: 0.3 }),
+];
+const head = part('head', BODY, [slab([100, 69, 0], [50, 33, 26], 21, 13)], { cell: 2.1, outline: 0.8, gloss: 0.18 });
+const sides = part('side', DEEP, [-1, 1].map((s) => slab([100 + 51 * s, 70, 0], [6, 12, 12], 6, 4)), { cell: 1.6, gloss: 0.25 });
+const vents = [-1, 1].flatMap((s) => [66, 73].map((y) => [[100 + 49 * s, y, 12.3], [100 + 55 * s, y, 11.6]]));
+const torso = [
+    part('torso', BODY, [slab([100, 136, 0], [40, 28, 24], 16, 9)], { cell: 2.1, outline: 0.8, gloss: 0.18 }),
+    part('neck', DEEP, [slab([100, 104, -2], [10, 10, 10], 6, 4)], { cell: 1.7 }),
+    part('rim', METAL, [slab([100, 134, 23], [24.5, 18.5, 2.4], 9, 1.4)], { cell: 1.5, gloss: 0.3 }),
+    part('panel', PANEL, [slab([100, 134, 24.4], [22.5, 16.5, 2.4], 7.5, 1.4)], { cell: 1.7, outline: 0, gloss: 0.2 }),
+    part('core', CYAN, [disc([100, 131, 27], 8.5, 2.6, 2.2)], { gloss: 0.6, tone: GLASS_TONE, paint: [{ at: [97.4, 128.4, 30], r: [2.4, 2.4, 4], color: '#ffffff' }] }),
+    part('led-amber', '#fbbf24', [disc([89, 145, 27], 2.5, 1.6)], { cell: 0.8, outline: 0.3, gloss: 0.5 }),
+    part('led-green', '#34d399', [disc([100, 145, 27], 2.5, 1.6)], { cell: 0.8, outline: 0.3, gloss: 0.5 }),
+    part('led-pink', '#f472b6', [disc([111, 145, 27], 2.5, 1.6)], { cell: 0.8, outline: 0.3, gloss: 0.5 }),
+    part('bolts', METAL, [68, 132].map((x) => disc([x, 156, 23], 2.4, 1.6)), { cell: 0.8, outline: 0.4 }),
+    part('sockets', BEZEL, [60, 140].map((x) => disc([x, 122, 0], 6, 8, 3, 90)), { cell: 1.6 }),
+    part('base', PANEL, [slab([100, 171.5, 0], [34, 12.5, 21], 12.5, 6)], { cell: 1.9, outline: 0.8, gloss: 0.15 }),
+    part('wheels', METAL, [
+        ...[81, 100, 119].flatMap((x) => [disc([x, 171.5, 21], 8, 2), disc([x, 171.5, -21], 8, 2)]),
+        disc([66, 171.5, 0], 8, 2, 1, 90), disc([134, 171.5, 0], 8, 2, 1, 90),
+    ], { cell: 1.2, gloss: 0.35 }),
+    part('hubs', BEZEL, [
+        ...[81, 100, 119].flatMap((x) => [disc([x, 171.5, 23], 2.8, 1.2), disc([x, 171.5, -23], 2.8, 1.2)]),
+        disc([64, 171.5, 0], 2.8, 1.2, 1, 90), disc([136, 171.5, 0], 2.8, 1.2, 1, 90),
+    ], { cell: 0.9, outline: 0 }),
+    part('hatch', DEEP, [slab([100, 134, -23.5], [21, 16, 2], 7, 1.2)], { cell: 1.8, gloss: 0.2 }),
+];
+const lines = [
+    { name: 'slot', color: BEZEL, r: 1.2, points: [[[84, 157, 23.6], [116, 157, 23.6]]] },
+    { name: 'vent', color: METAL, r: 1, points: [127, 134, 141].map((y) => [[88, y, -25.8], [112, y, -25.8]]) },
+];
+function arm(side, z) {
+    const x = (v) => 100 + (v - 100) * side;
+    const who = side > 0 ? 'nearArm' : 'farArm';
+    const pale = side > 0 ? METAL : METAL_FAR;
+    const finger = (pts) => chain(pts.map(([px, y, r]) => [x(px), y, z, r]), 2, 0.8);
+    return {
+        meshes: [
+            part(who, BODY, [
+                ...chain([[x(140), 122, z, 5.2], [x(151), 138, z, 4.8]]),
+                ...chain([[x(151), 138, z, 4.8], [x(154), 151, z, 4.6]]),
+            ], { gloss: 0.3, outline: 0.8 }),
+            part(`${who}-joints`, pale, [
+                disc([x(140), 122, z + 3], 7.5, 5, 3), disc([x(151), 138, z + 2], 6.4, 4.6, 2.6),
+                slab([x(154), 150.5, z], [6.4, 3, 6.4], 3, 2),
+            ], { cell: 1.1, gloss: 0.45 }),
+            part(`${who}-lamps`, CYAN, [disc([x(140), 122, z + 8], 3, 1.4), disc([x(151), 138, z + 6.6], 2.6, 1.3)], { cell: 0.6, outline: 0.4, gloss: 0.7, tone: GLASS_TONE }),
+            part(`${who}-claw`, pale, [
+                { at: [x(154), 155, z], r: [7, 5.5, 6] },
+                ...finger([[150, 155, 4.6], [145.5, 161, 4], [147, 167, 3.2], [151, 168.5, 2.4]]),
+                ...finger([[158, 155, 4.8], [163, 161, 4.4], [163.5, 166, 3.4], [160.5, 169, 2.4]]),
+            ], { cell: 1.05, gloss: 0.5, outline: 0.9 }),
+        ],
+    };
+}
+function antenna(side) {
+    const x = 100 + 18 * side, tx = 100 + 24 * side;
+    const who = side < 0 ? 'earL' : 'earR';
+    return {
+        meshes: [
+            part(who, DEEP, chain([[x, 37, -2, 2.6], [tx, 18, -2, 2.2]]), { cell: 0.8 }),
+            part(`${who}-lamp`, CYAN, [{ at: [tx, 16, -2], r: [6.2, 6.2, 6.2] }], { cell: 0.9, gloss: 0.7, tone: GLASS_TONE, paint: [{ at: [tx - 2, 14, 4], r: [2, 2, 3], color: '#ffffff' }] }),
+        ],
+    };
+}
+export const ROBO_SCULPT = {
+    head: {
+        meshes: [...screen, head, sides],
+        lines: [
+            { name: 'vents', color: '#a5b4fc', r: 0.9, points: vents },
+            { name: 'shine', color: '#ffffff', r: 1.2, points: [[[66, 61, 29.9], [67.5, 55, 29.9], [72, 51, 29.9], [80, 50, 29.9]]] },
+        ],
+    },
+    torso: { meshes: torso, lines },
+    earL: antenna(-1),
+    earR: antenna(1),
+    farArm: arm(-1, 0),
+    nearArm: arm(1, 0),
+};

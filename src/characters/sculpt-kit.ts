@@ -11,7 +11,9 @@ export type V3 = [number, number, number]
 /** A shape or marking mirrored across the middle of the art box, moved `dz` in depth. */
 export function flip<T extends SculptShape | SculptPaint>(s: T, dz = 0): T {
   const m = (p: V3): V3 => [200 - p[0], p[1], p[2] + dz]
-  return 'from' in s ? { ...s, from: m(s.from), to: m(s.to) } : { ...s, at: m(s.at), rot: -(s.rot ?? 0) }
+  if ('from' in s) return { ...s, from: m(s.from), to: m(s.to) }
+  const turned = { ...s, at: m(s.at), rot: -(s.rot ?? 0) }
+  return 'yaw' in turned && turned.yaw ? { ...turned, yaw: -turned.yaw } : turned
 }
 
 /** A shape or marking and its mirror image. */

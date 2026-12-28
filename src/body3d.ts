@@ -140,6 +140,13 @@ export interface Turn3D {
 export type SculptShape = (
   | { at: [number, number, number]; r: [number, number, number]; rot?: number }
   | { from: [number, number, number]; to: [number, number, number]; r: [number, number]; flat?: number }
+  /**
+   * A hard part: a rectangle of half sizes `r[0]`, `r[1]` with corners of radius
+   * `corner`, `r[2]` deep each way, its rim rounded by `edge` (default 2). With
+   * `corner` equal to both half sizes it is a disc. `yaw` turns it about the
+   * upright axis, degrees, positive toward the right of the drawing.
+   */
+  | { at: [number, number, number]; r: [number, number, number]; corner: number; edge?: number; yaw?: number; rot?: number }
 ) & {
   /** width of the blend with the shapes before it, default 4 */
   k?: number

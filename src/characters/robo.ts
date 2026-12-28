@@ -1,3 +1,4 @@
+import { ROBO_SCULPT, ROBO_TONE } from './robo3d.js'
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import { clapBeats } from '../gestures.js'
@@ -87,10 +88,10 @@ export const robo: CharacterSpec = {
   body3d: {
     layers: {
       farArm: {
-        pivot: [60, 122, -10],
+        pivot: [60, 122, 0],
         parts: [
-          { shape: 'capsule', at: [52, 137, -10], size: [5, 24, 5], rot: [0, 0, 28], color: '#6366f1' },
-          { shape: 'torus', at: [44, 160, -10], size: [6, 2.2, 200], rot: [0, 0, 10], color: '#6366f1' },
+          { shape: 'capsule', at: [52, 137, 0], size: [5, 24, 5], rot: [0, 0, 28], color: '#6366f1' },
+          { shape: 'torus', at: [44, 160, 0], size: [6, 2.2, 200], rot: [0, 0, 10], color: '#6366f1' },
         ],
       },
       torso: {
@@ -106,10 +107,10 @@ export const robo: CharacterSpec = {
         ],
       },
       nearArm: {
-        pivot: [140, 122, 10],
+        pivot: [140, 122, 0],
         parts: [
-          { shape: 'capsule', at: [148, 137, 10], size: [5, 24, 5], rot: [0, 0, -28], color: '#818cf8' },
-          { shape: 'torus', at: [156, 160, 10], size: [6, 2.2, 200], rot: [0, 0, 10], color: '#818cf8' },
+          { shape: 'capsule', at: [148, 137, 0], size: [5, 24, 5], rot: [0, 0, -28], color: '#818cf8' },
+          { shape: 'torus', at: [156, 160, 0], size: [6, 2.2, 200], rot: [0, 0, 10], color: '#818cf8' },
         ],
       },
       earL: {
@@ -140,10 +141,12 @@ export const robo: CharacterSpec = {
       layer: 'head',
       center: [100, 69, -100],
       eyes: { z: 28, iris: '#312e81' },
-      brows: { y: 52, z: 28 },
+      brows: { y: 54, z: 28 },
       mouth: { x: 100, y: 86, z: 28, color: '#3730a3' },
     },
     shadow: 46,
+    tone: ROBO_TONE,
+    sculpt: ROBO_SCULPT,
   },
   render({ emotion, intensity }) {
     const e = eyes(80, 120, 68, 11, 'rbIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes, LID)
