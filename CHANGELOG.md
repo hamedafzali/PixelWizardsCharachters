@@ -92,6 +92,9 @@
   and tail are opaque, layered feathers, its wing pivots are now `[69, 128]` and
   `[131, 128]`, its eyes are larger, and it has its own wing poses for `clap`,
   `hug`, `wave`, `cheer`, `stretch` and `highfive`.
+- Charkhi and Robo are redrawn in the same style and have moved to their own
+  files. Charkhi keeps its shape, face and antennas. Robo has jointed arms with
+  metal claws, and its own `clap` and `hug` poses. No pivot of either has moved.
 
 **Turning sideways**
 
