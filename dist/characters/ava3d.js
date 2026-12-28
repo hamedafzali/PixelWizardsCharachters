@@ -5,12 +5,23 @@ const cap = (t, u = 0) => {
     const a = (t * Math.PI) / 180, b = (u * Math.PI) / 180;
     return [100 + 42.1 * Math.sin(b), 63 - 41.3 * Math.cos(a) * Math.cos(b), -4 - 38.8 * Math.sin(a) * Math.cos(b)];
 };
+const groove = (points) => [1, -1].flatMap((s) => chain(points.map(([t, u]) => {
+    const [x, y, z] = cap(t, s * u);
+    return [100 + (x - 100) * 1.04, 63 + (y - 63) * 1.04, -4 + (z + 4) * 1.04, 3];
+}), 1).map((q) => ({ ...q, cut: true, k: 2.5 })));
 const hair = {
     name: 'hair', color: HAIR, cell: 1.5, line: LINE,
     shapes: [
         { at: [100, 63, -4], r: [41.8, 41, 38.5] },
         ...both({ at: [65, 78, -6], r: [9, 15, 14], k: 5 }),
-        { at: [100, 87, 31], r: [35.5, 39, 30], k: 1.2, cut: true },
+        { at: [100, 87, 31], r: [35.5, 39, 30], k: 2.6, cut: true },
+        ...chain([-22, 0, 25, 55, 85, 115, 140, 160].map((t) => {
+            const [x, y, z] = cap(t);
+            return [x, 63 + (y - 63) * 1.035, -4 + (z + 4) * 1.035, 2.8];
+        }), 1).map((q) => ({ ...q, cut: true, k: 2 })),
+        ...groove([[-12, 14], [8, 38], [45, 54], [90, 57], [130, 52]]),
+        ...groove([[42, 8], [72, 24], [105, 37], [138, 44]]),
+        ...groove([[88, 7], [118, 18], [145, 30], [165, 40]]),
         ...both({ from: [75, 50, 18], to: [68.5, 63, 17], r: [3.6, 1.4], k: 3 }),
     ],
 };
@@ -64,10 +75,10 @@ const torso = {
             ],
         },
         {
-            name: 'collar', color: WHITE, cell: 1.2, line: '#d79ab8',
+            name: 'collar', color: WHITE, cell: 1.1, line: '#d79ab8',
             shapes: [
                 ...both({ from: [97, 111.5, 12], to: [90.5, 110, 10], r: [2.8, 3.4], k: 3 }),
-                ...chain([[90.5, 110, 10, 2.8], [88.5, 110, 0, 2.4], [92, 110, -9, 2.4], [100, 111, -11, 2.4], [108, 110, -9, 2.4], [111.5, 110, 0, 2.4], [109.5, 110, 10, 2.8]], 5),
+                ...chain([[90.5, 110, 10, 2.9], [88.5, 110, 0, 2.7], [92, 110, -9, 2.7], [100, 111, -11, 2.7], [108, 110, -9, 2.7], [111.5, 110, 0, 2.7], [109.5, 110, 10, 2.9]], 1.6),
             ],
         },
         { name: 'neck', color: SKIN, cell: 1.4, outline: 0, shapes: [{ from: [100, 98, 0], to: [100, 117, 0], r: [8, 8] }] },
@@ -114,10 +125,6 @@ function leg3d(side) {
 export const AVA_SCULPT = {
     head: {
         meshes: [childHead([100, 68, 0], SKIN, '#d9907a', '#fb6f9e', [], false), hair, clip],
-        lines: [
-            { name: 'part', color: '#8a5a40', r: 0.8, points: [[-25, 0, 20, 45, 70, 95, 118].map((t) => cap(t))] },
-            { name: 'strand', color: '#7a4a33', r: 0.7, points: [-1, 1].map((s) => [cap(-18, s * 14), cap(5, s * 30), cap(30, s * 45), cap(55, s * 52)]) },
-        ],
     },
     earL: braid(-1),
     earR: braid(1),
