@@ -2,6 +2,7 @@ import { eyes, brows } from '../draw.js';
 import { clapBeats } from '../gestures.js';
 import { NOVA_SCULPT } from './nova3d.js';
 import { skinTone } from './people-kit.js';
+import { raised, level } from './arm-poses.js';
 const curlAt = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#nvHair)"/>`;
 const puff = (side) => {
     const x = (dx) => 100 + side * dx;
@@ -41,6 +42,8 @@ const bothArms = (far, near = far) => ({
     'lyr-nearArm': near.map((p) => ({ ...p, rot: -(p.rot ?? 0), x: -(p.x ?? 0) })),
 });
 const GESTURE_ARMS = {
+    wave: raised(35, 9, 2),
+    point: level(35),
     clap: bothArms(clapBeats({ rot: -57, y: -8, sx: 0.85, sy: 0.85 }, { rot: -22, y: -8, sx: 0.85, sy: 0.85 })),
     hug: bothArms([{ rot: 56 }, { rot: 52 }, { rot: -88, y: 1 }, { rot: -92, y: 1 }, { rot: -90, y: 1 }, { rot: -92, y: 1 }, { rot: 0 }], [{ rot: 56 }, { rot: 52 }, { rot: -88, y: -6 }, { rot: -92, y: -6 }, { rot: -90, y: -6 }, { rot: -92, y: -6 }, { rot: 0 }]),
     cheer: bothArms([{ rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 82, x: -4, sx: 1.18, sy: 1.18 }, { rot: 102, x: -4, sx: 1.18, sy: 1.18 }, { rot: 84, x: -4, sx: 1.18, sy: 1.18 }, { rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 0 }]),

@@ -59,6 +59,8 @@ type ArmShape =
       reach: [side: number, up: number, front: number]
       lift?: number
       slide?: number
+      /** the hand takes the character's `clapDrop` */
+      low?: boolean
     }
 
 export interface ArmRig {
@@ -74,6 +76,8 @@ export interface ArmRig {
   chest: number
   /** a broad wing rather than a limb */
   broad: boolean
+  /** the character's `clapDrop` */
+  drop?: number
   /** the character's `armReach`, for its near arm */
   reach?: number
   /** the other arm of a character with `armReach`: a trunk hangs where its hand would go */
@@ -132,7 +136,7 @@ export function armRig(spec: CharacterSpec, layer: 'nearArm' | 'farArm'): ArmRig
     0,
     ...[layers.torso, layers.torsoFront].flatMap((l) => l?.parts ?? []).map((p) => p.at[2] + support(p, front)),
   )
-  return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined }
+  return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, drop: spec.clapDrop, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined }
 }
 
 /** An arm drawn lying along x lengthens along x; a hanging one along y. */
@@ -177,7 +181,10 @@ export function boundArm(rig: ArmRig, pose: Pose): Pose {
   // Raised from where it roots, just under an eye, a trunk lies across it. It
   // swings out to its own side first, and goes up from there.
   if (out.rot !== undefined && out.rot < -25) {
-    Object.assign(out, { x: 10, y: 8, z: -3, rot: Math.max(out.rot, -48), rotX: -40, rotY: -10 })
+    // How far past level the key asked for, 0 to 1. A wave's two keys differ
+    // only there, so the trunk dips and turns by it instead of holding still.
+    const swing = clamp((-pose.rot! - 83) / 28, 0, 1)
+    Object.assign(out, { x: 10, y: 8, z: -3, rot: Math.max(out.rot, -48) + 20 * swing, rotX: -40, rotY: -10 - 25 * swing })
   }
   return out
 }
@@ -229,7 +236,7 @@ function aim(rig: ArmRig, key: ArmKey, crossing = false): Pose {
   }
 
   const [s, up, front] = key.reach
-  const target = new THREE.Vector3(side * s, rig.pivot.y + up, rig.chest + front)
+  const target = new THREE.Vector3(side * s, rig.pivot.y + up - (key.low ? rig.drop ?? 0 : 0), rig.chest + front)
   // Shoulders sit at different depths (one arm is drawn behind the body), so
   // bring them forward to a common floor before aiming.
   const shoulder = rig.pivot.clone().add(new THREE.Vector3(0, lift, slide))

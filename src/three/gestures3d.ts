@@ -58,20 +58,19 @@ const flipIn: ArmKey = { out: 5, fwd: 60, across: 55, slide: 34 }
 
 // Palms together just below the shoulders, in front of the chest. Open is wide
 // enough that the beat shows from across a room.
-const clapOpen: ArmKey = { reach: [21, -5, 11], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } }
-const clapShut: ArmKey = { reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } }
+const clapOpen: ArmKey = { low: true, reach: [21, -5, 11], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } }
+const clapShut: ArmKey = { low: true, reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } }
 
-// Beside the head and a little forward; the two differ only in how far out.
-// Raised arms stop well short of vertical throughout: ava's shoulders are so
-// close together under her head that a steeper arm crosses her face.
-const waveOut: ArmKey = { out: 120, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipMid }
-const waveIn: ArmKey = { out: 150, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipUp }
+// The hand up beside the head, palm to the viewer, swinging over the shoulder:
+// near vertical, so it reads apart from a level point and a forward high five.
+const waveOut: ArmKey = { out: 142, fwd: -12, lift: 2, slide: 6, stretch: 1.25, stubby: flipMid }
+const waveIn: ArmKey = { out: 164, fwd: -12, lift: 2, slide: 6, stretch: 1.25, stubby: flipUp }
 
 // Forearms out and forward, shoulders up: "who knows?"
 const shrugArms: ArmKey = { out: 40, fwd: 45, across: -40, lift: 12, slide: 4, stubby: { out: 95, lift: 14, slide: 30, stretch: 1.5 } }
 
-// To its own side, swung round toward the viewer so it does not lie flat.
-const pointArm: ArmKey = { out: 106, lift: 3, across: 38, slide: 5, stretch: 1.3, stubby: { out: 105, across: 25, lift: 9, slide: 34, stretch: 1.5 } }
+// To its own side and level, swung round toward the viewer so it does not lie flat.
+const pointArm: ArmKey = { out: 90, lift: 3, across: 38, slide: 5, stretch: 1.3, stubby: { out: 92, across: 25, lift: 9, slide: 34, stretch: 1.5 } }
 
 // Raised beside the head, then pushed at the viewer's hand. A direction with
 // only part of its swing forward, not a point straight ahead: a flat wing
@@ -131,6 +130,18 @@ const twist = (...deg: number[]): Part3DMotion[] => [
 /** The tail dipped out of the way of a raised near arm. */
 const tailAside = add('tail', [{ rot: 18 }, { rot: 20 }, { rot: 18 }, {}])
 
+/**
+ * Ears that trail a beat: still while the arms start, then flung out and left
+ * to die down. `deg` is how far the first swing goes.
+ */
+const flick = (deg: number): Part3DMotion[] => {
+  const swing = [0, 0, 1, -0.7, 0.45, -0.2, 0]
+  return [
+    add('earL', swing.map((k) => ({ rot: -deg * k }))),
+    add('earR', swing.map((k) => ({ rot: deg * k }))),
+  ]
+}
+
 /** A tail wagging for `beats` swings, then still. */
 const wag = (beats: number): Part3DMotion =>
   add('tail', [...Array.from({ length: beats }, (_, i) => {
@@ -141,7 +152,11 @@ const wag = (beats: number): Part3DMotion =>
 export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   wave: {
     parts: [{ on: 'nearArm', keys: [waveOut, waveIn, waveOut, waveIn, waveOut, 'rest'] }],
-    extras: [add('head', [{ rot: -8 }, { rot: -9 }, { rot: -8 }, { rot: -9 }, { rot: -7 }, {}]), tailAside],
+    extras: [
+      ...flick(7),
+      add('head', [{ rot: -8 }, { rot: -9 }, { rot: -8 }, { rot: -9 }, { rot: -7 }, {}]),
+      tailAside,
+    ],
     fallback: [
       { on: 'body', poses: [{ rot: -9, rotY: -20 }, { rot: 9, rotY: 20 }, { rot: -7, rotY: -15 }, {}] },
       wag(3),
@@ -151,6 +166,7 @@ export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   clap: {
     parts: [{ on: 'arms', settle: QUIET, settleTime: 0.03, keys: [clapOpen, clapShut, clapOpen, clapShut, clapOpen, clapShut, clapShut, 'rest'] }],
     extras: [
+      ...flick(10), wag(5),
       add('body', [{ y: -1 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: 1 }, {}]),
       add('head', pitch(-4, 8, -4, 8, -4, 8, 5, 0)),
     ],
@@ -186,6 +202,7 @@ export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   cheer: {
     parts: [{ on: 'arms', settle: QUIET, settleTime: 0.05, keys: [cheerUp, cheerPump, cheerUp, cheerPump, cheerUp, cheerUp, 'rest'] }],
     extras: [
+      ...flick(9),
       add('body', [{ y: -11 }, { y: 0 }, { y: -12 }, { y: 0 }, { y: -8 }, {}]),
       add('head', pitch(-14, -8, -15, -8, -13, 0)),
       wag(5),
@@ -206,6 +223,7 @@ export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   highfive: {
     parts: [{ on: 'nearArm', settle: QUIET, settleTime: 0.08, keys: [fiveUp, fiveUp, fivePush, fivePush, fivePush, fiveUp, 'rest'] }],
     extras: [
+      ...flick(11),
       ...lean(-3, -4, 9, 9, 1, 0),
       add('body', [{}, {}, { z: 7 }, { z: 7 }, {}, {}]),
       tailAside,

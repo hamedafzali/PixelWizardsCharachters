@@ -1,5 +1,5 @@
 import { eyes, brows, mapPath } from '../draw.js';
-import { mirrored, crossed } from './arm-poses.js';
+import { mirrored, crossed, raised, level } from './arm-poses.js';
 import { clapBeats } from '../gestures.js';
 import { both, chain, bumps, dots, flip } from './sculpt-kit.js';
 const SKIN = '#38bea8', DEEP = '#29a293', CREAM = '#effbd6', ORANGE = '#ffa02e', CLAW = '#fdfbe6';
@@ -51,7 +51,8 @@ export const dino = {
     gestureArms: {
         clap: mirrored(clapBeats({ rot: -44, y: -6 }, { rot: -70, x: 4, y: -10 })),
         hug: crossed,
-        wave: { 'lyr-nearArm': [-126, -98, -130, -100, 0].map((rot) => (rot ? { rot, x: 8 } : { rot })) },
+        wave: raised(36, 11, 0, 1.15),
+        point: level(36),
     },
     slug: 'dino', name: 'Dino', role: 'Science',
     eyes: { x: [84, 116], y: 66, r: 10.5 }, lidColor: '#35bfa9', browColor: '#146a66',

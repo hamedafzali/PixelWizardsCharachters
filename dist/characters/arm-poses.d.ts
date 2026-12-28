@@ -3,6 +3,19 @@
  * across the front of the body to be seen meeting.
  */
 import type { Pose } from '../timing.js';
+/**
+ * A wave as a forearm held up beside the head, palm to the viewer. The arm is
+ * one piece, so the elbow is faked: the shoulder end moves out (`x`) and down
+ * (`y`) to where the elbow would be. `rho` is the arm's drawn angle from
+ * hanging straight down, degrees, so the swing is the same on every character.
+ */
+export declare const raised: (rho: number, x: number, y: number, s?: number) => {
+    "lyr-nearArm": Pose[];
+};
+/** A point: the arm straight out and level, held. */
+export declare const level: (rho: number, x?: number, y?: number, s?: number) => {
+    "lyr-nearArm": Pose[];
+};
 /** Both arms from the far arm's poses; the near arm is their mirror image. */
 export declare const mirrored: (far: Pose[]) => {
     'lyr-farArm': Pose[];

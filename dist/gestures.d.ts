@@ -37,6 +37,11 @@ export interface GesturePart {
     action: TimedAction;
     /** set on the planned copy of a `GestureDef.extras` entry */
     optional?: boolean;
+    /**
+     * For an extra that only adds to where its layer already is (an ear held
+     * down by a mood), instead of replacing it for the length of the gesture.
+     */
+    add?: boolean;
     /** for an extra: a second layer the character must have, or the part is left out */
     needs?: string;
 }

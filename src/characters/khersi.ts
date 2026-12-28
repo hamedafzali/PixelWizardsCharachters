@@ -1,6 +1,8 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import { clapBeats } from '../gestures.js'
+import { raised, level } from './arm-poses.js'
+import { KHERSI_SCULPT, KHERSI_TONE } from './khersi3d.js'
 
 const LID = { cover: 0.74, line: 0.15 }
 /** the one edge colour, and its width */
@@ -65,9 +67,8 @@ export const khersi: CharacterSpec = {
       'lyr-farArm': [{ rot: 30 }, { rot: 28 }, { rot: -96 }, { rot: -102 }, { rot: -98 }, { rot: -102 }, { rot: 0 }],
       'lyr-nearArm': [{ rot: -30 }, { rot: -28 }, { rot: 96 }, { rot: 102 }, { rot: 98 }, { rot: 102 }, { rot: 0 }],
     },
-    wave: {
-      'lyr-nearArm': [{ rot: -110 }, { rot: -82 }, { rot: -116 }, { rot: -84 }, { rot: 0 }],
-    },
+    wave: raised(26, 10, 0, 1.15),
+    point: level(26),
   },
   body3d: {
     layers: {
@@ -139,6 +140,8 @@ export const khersi: CharacterSpec = {
       mouth: { x: 100, y: 114, z: 37, color: '#5a3a1e' },
     },
     shadow: 56,
+    sculpt: KHERSI_SCULPT,
+    tone: KHERSI_TONE,
   },
   render({ emotion, intensity }) {
     const e = eyes(82, 118, 80, 10.5, 'khIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes, LID)

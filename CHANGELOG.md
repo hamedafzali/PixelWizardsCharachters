@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**Wave, clap and follow-through**
+
+- `wave` holds the hand up beside the head, so it no longer looks like
+  `point`, and `point` is level.
+- Ears and tails trail `wave`, `clap`, `cheer` and `highfive`. Ear motion in a
+  gesture now adds to the mood's posture instead of replacing it.
+- In 3D a new optional character field, `clapDrop`, lowers where the hands meet.
+  Roozi and Nilu use it so their hands no longer cover the face.
+
 **The 3D walk steps forward**
 
 - In 3D a walking character's legs and arms swing forward and back, toward

@@ -119,7 +119,7 @@ test('a multi-part gesture falls back if *any* of its layers is missing', () => 
   const onlyFar = (l) => l !== 'lyr-nearArm'
   assert.equal(planGesture('clap', 'idle', null, onlyFar).mode, 'fallback',
     'one arm is not a clap')
-  assert.equal(planGesture('clap', 'idle', null, () => true).parts.length, 2)
+  assert.equal(planGesture('clap', 'idle', null, () => true).parts.filter((p) => !p.optional).length, 2)
 })
 
 test('the two arms of a clap and a shrug are mirrored, not copied', () => {
@@ -261,7 +261,7 @@ test('a played gesture actually animates the planned layers in the DOM', () => {
       .filter((e) => /caG_/.test(e.style.animation || ''))
       .map((e) => e.getAttribute('class'))
       .sort()
-    assert.deepEqual(animated, ['lyr-farArm', 'lyr-nearArm'],
+    assert.deepEqual(animated, ['lyr-earL ca-spring', 'lyr-earR ca-spring', 'lyr-farArm', 'lyr-nearArm', 'lyr-tail ca-spring'],
       'both arms must start in the same tick, or they drift a frame apart')
   } finally { d.restore() }
 })

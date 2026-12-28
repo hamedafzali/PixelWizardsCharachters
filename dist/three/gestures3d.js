@@ -4,12 +4,12 @@ const quiet = { anticipation: QUIET, settle: QUIET };
 const flipUp = { out: 135, lift: 16, slide: 32, stretch: 1.5 };
 const flipMid = { out: 90, lift: 7, slide: 30, stretch: 1.5 };
 const flipIn = { out: 5, fwd: 60, across: 55, slide: 34 };
-const clapOpen = { reach: [21, -5, 11], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } };
-const clapShut = { reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } };
-const waveOut = { out: 120, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipMid };
-const waveIn = { out: 150, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipUp };
+const clapOpen = { low: true, reach: [21, -5, 11], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } };
+const clapShut = { low: true, reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } };
+const waveOut = { out: 142, fwd: -12, lift: 2, slide: 6, stretch: 1.25, stubby: flipMid };
+const waveIn = { out: 164, fwd: -12, lift: 2, slide: 6, stretch: 1.25, stubby: flipUp };
 const shrugArms = { out: 40, fwd: 45, across: -40, lift: 12, slide: 4, stubby: { out: 95, lift: 14, slide: 30, stretch: 1.5 } };
-const pointArm = { out: 106, lift: 3, across: 38, slide: 5, stretch: 1.3, stubby: { out: 105, across: 25, lift: 9, slide: 34, stretch: 1.5 } };
+const pointArm = { out: 90, lift: 3, across: 38, slide: 5, stretch: 1.3, stubby: { out: 92, across: 25, lift: 9, slide: 34, stretch: 1.5 } };
 const fiveUp = { out: 152, fwd: -18, lift: 10, slide: 2, stretch: 1.5 };
 const fivePush = { out: 150, fwd: -36, lift: 11, slide: 3, stretch: 1.5 };
 const hugOpen = { out: 96, fwd: 25, across: -15, stretch: 1.15, stubby: flipMid };
@@ -41,6 +41,13 @@ const twist = (...deg) => [
     add('farLeg', deg.map((rotY) => ({ rotY: -rotY }))),
 ];
 const tailAside = add('tail', [{ rot: 18 }, { rot: 20 }, { rot: 18 }, {}]);
+const flick = (deg) => {
+    const swing = [0, 0, 1, -0.7, 0.45, -0.2, 0];
+    return [
+        add('earL', swing.map((k) => ({ rot: -deg * k }))),
+        add('earR', swing.map((k) => ({ rot: deg * k }))),
+    ];
+};
 const wag = (beats) => add('tail', [...Array.from({ length: beats }, (_, i) => {
         const s = i % 2 ? -1 : 1;
         return { rot: 13 * s, rotY: 30 * s };
@@ -48,7 +55,11 @@ const wag = (beats) => add('tail', [...Array.from({ length: beats }, (_, i) => {
 export const GESTURES_3D = {
     wave: {
         parts: [{ on: 'nearArm', keys: [waveOut, waveIn, waveOut, waveIn, waveOut, 'rest'] }],
-        extras: [add('head', [{ rot: -8 }, { rot: -9 }, { rot: -8 }, { rot: -9 }, { rot: -7 }, {}]), tailAside],
+        extras: [
+            ...flick(7),
+            add('head', [{ rot: -8 }, { rot: -9 }, { rot: -8 }, { rot: -9 }, { rot: -7 }, {}]),
+            tailAside,
+        ],
         fallback: [
             { on: 'body', poses: [{ rot: -9, rotY: -20 }, { rot: 9, rotY: 20 }, { rot: -7, rotY: -15 }, {}] },
             wag(3),
@@ -57,6 +68,7 @@ export const GESTURES_3D = {
     clap: {
         parts: [{ on: 'arms', settle: QUIET, settleTime: 0.03, keys: [clapOpen, clapShut, clapOpen, clapShut, clapOpen, clapShut, clapShut, 'rest'] }],
         extras: [
+            ...flick(10), wag(5),
             add('body', [{ y: -1 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: 1 }, {}]),
             add('head', pitch(-4, 8, -4, 8, -4, 8, 5, 0)),
         ],
@@ -88,6 +100,7 @@ export const GESTURES_3D = {
     cheer: {
         parts: [{ on: 'arms', settle: QUIET, settleTime: 0.05, keys: [cheerUp, cheerPump, cheerUp, cheerPump, cheerUp, cheerUp, 'rest'] }],
         extras: [
+            ...flick(9),
             add('body', [{ y: -11 }, { y: 0 }, { y: -12 }, { y: 0 }, { y: -8 }, {}]),
             add('head', pitch(-14, -8, -15, -8, -13, 0)),
             wag(5),
@@ -107,6 +120,7 @@ export const GESTURES_3D = {
     highfive: {
         parts: [{ on: 'nearArm', settle: QUIET, settleTime: 0.08, keys: [fiveUp, fiveUp, fivePush, fivePush, fivePush, fiveUp, 'rest'] }],
         extras: [
+            ...flick(11),
             ...lean(-3, -4, 9, 9, 1, 0),
             add('body', [{}, {}, { z: 7 }, { z: 7 }, {}, {}]),
             tailAside,

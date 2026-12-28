@@ -1,5 +1,7 @@
 import { eyes, brows } from '../draw.js';
 import { clapBeats } from '../gestures.js';
+import { raised, level } from './arm-poses.js';
+import { BOOMI_SCULPT, BOOMI_TONE } from './boomi3d.js';
 const LID = { cover: 0.74, line: 0.15 };
 const EDGE = 'stroke="#3f37a6" stroke-width="1.5" stroke-linejoin="round"';
 const BODY = 'M100 94C128 94 145 113 145 136C145 160 127 176 100 176C73 176 55 160 55 136C55 113 72 94 100 94Z';
@@ -52,9 +54,8 @@ export const boomi = {
             'lyr-farArm': [{ rot: 24 }, { rot: 22 }, { rot: -72 }, { rot: -78 }, { rot: -74 }, { rot: -78 }, { rot: 0 }],
             'lyr-nearArm': [{ rot: -24 }, { rot: -22 }, { rot: 72 }, { rot: 78 }, { rot: 74 }, { rot: 78 }, { rot: 0 }],
         },
-        wave: {
-            'lyr-nearArm': [{ rot: -104 }, { rot: -76 }, { rot: -108 }, { rot: -76 }, { rot: 0 }],
-        },
+        wave: raised(31, 8, 0, 1.1),
+        point: level(31),
     },
     body3d: {
         layers: {
@@ -110,6 +111,8 @@ export const boomi = {
             mouth: { x: 100, y: 107, z: 40, color: '#f19100' },
         },
         shadow: 50,
+        tone: BOOMI_TONE,
+        sculpt: BOOMI_SCULPT,
     },
     render({ emotion, intensity }) {
         const e = eyes(78, 122, 84, 14.5, 'bmIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes, LID)

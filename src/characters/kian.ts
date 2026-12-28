@@ -15,6 +15,7 @@ import { both, chain, flip, type V3 } from './sculpt-kit.js'
  * the hoodie's waistband is `torsoFront` so it stays over the near leg.
  */
 import { clapBeats } from '../gestures.js'
+import { raised, level } from './arm-poses.js'
 
 const HEAD = 'M100 30C125 30 139 46 139 67C139 90 122 105 100 105C78 105 61 90 61 67C61 46 75 30 100 30Z'
 
@@ -62,6 +63,8 @@ const bothArms = (far: Pose[], near: Pose[] = far) => ({
 // the chest (the arms come forward, so they are drawn a little shorter), and
 // raised hands go out wide and a little further, clear of the head.
 const GESTURE_ARMS: CharacterSpec['gestureArms'] = {
+  wave: raised(24, 9, 2),
+  point: level(24),
   clap: bothArms(clapBeats({ rot: -51, y: -6, sx: 0.85, sy: 0.85 }, { rot: -22, y: -6, sx: 0.85, sy: 0.85 })),
   // each hand crosses to the other side, one above the other
   hug: bothArms(

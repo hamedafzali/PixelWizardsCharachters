@@ -2,6 +2,7 @@ import { eyes, brows, mapPath } from '../draw.js';
 import { both, chain, bumps, flip } from './sculpt-kit.js';
 import { clapBeats } from '../gestures.js';
 import { PENGUIN } from './provisional.js';
+import { raised, level } from './arm-poses.js';
 const NAVY = '#2d5688', NAVY_FAR = '#22436e', WHITE = '#f6faff', AMBER = '#ffb51f', CORAL = '#ff6b6b', MINT = '#bdf3e2';
 const WARM = { shade: [0.87, 0.64, 0.42], turn: [0.9, 0.8, 0.74], rim: [1, 0.72, 0.45] };
 const RED = { shade: [0.84, 0.6, 0.66], turn: [0.9, 0.8, 0.82], rim: [1, 0.75, 0.7] };
@@ -59,6 +60,7 @@ function curl() {
 }
 export const penguin = {
     ...PENGUIN, role: 'Music',
+    clapDrop: 8,
     eyes: { x: [85, 115], y: 66, r: 10 }, lidColor: '#f3f8ff', browColor: '#1d3557',
     gaits: ['walk'],
     stacking: { front: ['farArm'] },
@@ -67,7 +69,8 @@ export const penguin = {
             'lyr-farArm': clapBeats({ rot: -64 }, { rot: -26 }),
             'lyr-nearArm': clapBeats({ rot: 64 }, { rot: 26 }),
         },
-        wave: { 'lyr-nearArm': [{ rot: -106 }, { rot: -78 }, { rot: -112 }, { rot: -80 }, { rot: 0 }] },
+        wave: raised(35, 9, 0, 1.1),
+        point: level(35),
     },
     posture: {
         sad: { spine: 6, sink: 3, headDrop: 3, tail: 14, arms: -12 },

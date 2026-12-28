@@ -302,6 +302,8 @@ export class Expression3D {
         const symbolZ = skin ? 0 : this.onHead((x1 + x2) / 2, y, 0)[2] * 0.6;
         this.mark.set(svg && `${mark}`, () => shapesOf(svg), (x, yy, order) => {
             const p = this.onHead(x, yy, 1.2 + order * 0.3);
+            if (mark === 'tear' && this.art.beak)
+                p[2] = this.onHead(x2 + r * 0.25, Math.min(yy, y + r * 1.6), 1.2 + order * 0.3)[2];
             return skin ? p : [p[0], p[1], symbolZ + order * 0.05];
         }, !skin);
     }

@@ -5,7 +5,7 @@ import { AVA_SCULPT } from './ava3d.js'
 import { LAKI_SCULPT, LAKI_TONE } from './laki3d.js'
 import { skinTone } from './people-kit.js'
 import type { Pose } from '../timing.js'
-import { mirrored, crossed } from './arm-poses.js'
+import { mirrored, crossed, raised, level } from './arm-poses.js'
 import { clapBeats } from '../gestures.js'
 import { kian } from './kian.js'
 import { nova } from './nova.js'
@@ -117,15 +117,16 @@ function arm(side: 1 | -1): SculptMesh {
 export const roozi: CharacterSpec = {
   // Short arms drawn behind the body: brought to the front, and thrown further.
   gestureArms: {
-    clap: mirrored(clapBeats({ rot: -38, y: -4 }, { rot: -68, x: 10, y: -9 })),
+    clap: mirrored(clapBeats({ rot: -34, y: -1 }, { rot: -60, x: 10, y: -3 })),
     hug: crossed,
-    wave: { 'lyr-nearArm': [-124, -96, -128, -98, 0].map((rot) => (rot ? { rot, x: 7, sx: 1.18, sy: 1.18 } : { rot })) },
-    point: { 'lyr-nearArm': [-78, -82, -80, 0].map((rot) => (rot ? { rot, x: 6, y: -6, sx: 1.3, sy: 1.3 } : { rot })) },
+    wave: raised(22, 11, 2, 1.18),
+    point: level(22, 6, -6, 1.3),
     highfive: {
       'lyr-nearArm': [-108, -112, -110, -124, -106, 0].map((rot) => (rot ? { rot, x: 10, y: -4, sx: 1.3, sy: 1.3 } : { rot })),
     },
   },
   slug: 'roozi', name: 'Roozi', role: 'Words',
+  clapDrop: 11,
   eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#fca750', browColor: '#8a3a12',
   mouths: 'full',
   lipColor: '#f6cfae',
@@ -433,6 +434,8 @@ const bothArms = (far: Pose[], near: Pose[] = far) => ({
 // the chest (the arms come forward, so they are drawn a little shorter), and
 // raised hands go out wide and a little further, clear of the pigtails.
 const GESTURE_ARMS: CharacterSpec['gestureArms'] = {
+  wave: raised(27, 9, 2),
+  point: level(27),
   clap: bothArms(clapBeats({ rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 })),
   // each hand crosses to the other side, one above the other
   hug: bothArms(
@@ -691,7 +694,8 @@ export const laki: CharacterSpec = {
   gestureFallback: ['cheer', 'highfive', 'stretch', 'clap', 'hug'],
   // A wave has to come out past the shell to be seen at all.
   gestureArms: {
-    wave: { 'lyr-nearArm': [-124, -98, -128, -100, 0].map((rot) => (rot ? { rot, x: 8, y: -8, sx: 1.3, sy: 1.3 } : { rot })) },
+    wave: raised(27, 12, -8, 1.3),
+    point: level(27, 8, -8, 1.3),
   },
   // Read off the layers below. The head pokes out ahead of the shell, so it is
   // centred 14 forward: a 30-radius ball at (100, 52, 14) puts the eyes at

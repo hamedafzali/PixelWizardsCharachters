@@ -41,7 +41,7 @@ export function armRig(spec, layer) {
     }
     const front = new THREE.Vector3(0, 0, 1);
     const chest = Math.max(0, ...[layers.torso, layers.torsoFront].flatMap((l) => l?.parts ?? []).map((p) => p.at[2] + support(p, front)));
-    return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined };
+    return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, drop: spec.clapDrop, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined };
 }
 const alongX = (rig) => Math.abs(rig.rho) > 45;
 function stretched(rig, q) {
@@ -75,7 +75,8 @@ export function boundArm(rig, pose) {
     if (out.y !== undefined)
         out.y = Math.max(out.y, 0);
     if (out.rot !== undefined && out.rot < -25) {
-        Object.assign(out, { x: 10, y: 8, z: -3, rot: Math.max(out.rot, -48), rotX: -40, rotY: -10 });
+        const swing = clamp((-pose.rot - 83) / 28, 0, 1);
+        Object.assign(out, { x: 10, y: 8, z: -3, rot: Math.max(out.rot, -48) + 20 * swing, rotX: -40, rotY: -10 - 25 * swing });
     }
     return out;
 }
@@ -115,7 +116,7 @@ function aim(rig, key, crossing = false) {
         }, q);
     }
     const [s, up, front] = key.reach;
-    const target = new THREE.Vector3(side * s, rig.pivot.y + up, rig.chest + front);
+    const target = new THREE.Vector3(side * s, rig.pivot.y + up - (key.low ? rig.drop ?? 0 : 0), rig.chest + front);
     const shoulder = rig.pivot.clone().add(new THREE.Vector3(0, lift, slide));
     shoulder.z = Math.max(shoulder.z, 0.35 * rig.chest);
     const to = target.sub(shoulder);

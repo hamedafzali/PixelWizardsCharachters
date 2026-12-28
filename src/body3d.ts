@@ -196,6 +196,8 @@ export interface Tone3D {
   turn?: [number, number, number]
   /** colour of the light on the far edge; default [1, 0.72, 0.45] */
   rim?: [number, number, number]
+  /** colour added where the light is strongest; default [0.02, 0.13, 0.17], a cool glint */
+  glint?: [number, number, number]
 }
 
 /** A chin that drops as the mouth opens, on a sculpted face layer. */

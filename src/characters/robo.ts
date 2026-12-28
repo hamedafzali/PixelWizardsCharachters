@@ -1,7 +1,7 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import { clapBeats } from '../gestures.js'
-import { mirrored, crossed } from './arm-poses.js'
+import { mirrored, crossed, raised, level } from './arm-poses.js'
 
 const LID = { cover: 0.74, line: 0.15 }
 /** the one edge colour, and its width */
@@ -81,6 +81,8 @@ export const robo: CharacterSpec = {
   gestureArms: {
     clap: mirrored(clapBeats({ rot: -44, y: -4 }, { rot: -78, y: -8 })),
     hug: crossed,
+    wave: raised(23, 9, 0),
+    point: level(23, 0, -4, 1.05),
   },
   body3d: {
     layers: {

@@ -6,7 +6,20 @@ const mirrorRot = (a) => ({
     ...a,
     poses: a.poses.map((p) => (p.rot === undefined ? p : { ...p, rot: -p.rot })),
 });
-const headGroup = (action) => ['lyr-head', 'lyr-earL', 'lyr-earR'].map((layer) => ({ layer, action, needs: 'lyr-head' }));
+const headGroup = (action, flop) => [
+    { layer: 'lyr-head', action, needs: 'lyr-head' },
+    ...[['lyr-earL', -1], ['lyr-earR', 1]].map(([layer, side]) => ({
+        layer, needs: 'lyr-head', add: true,
+        action: { ...action, poses: action.poses.map((p, i) => ({ ...p, rot: side * (flop[i] ?? 0) })) },
+    })),
+];
+const followThrough = (dur, ears, tail = 0) => {
+    const part = (layer, deg) => ({
+        layer, add: true,
+        action: { dur, poses: [0, 0, 1, -0.7, 0.45, -0.2, 0].map((k) => ({ rot: deg * k })), anticipation: 0, settle: 0.001 },
+    });
+    return [part('lyr-earL', -ears), part('lyr-earR', ears), ...(tail ? [part('lyr-tail', tail)] : [])];
+};
 const armWave = {
     dur: 0.95,
     poses: [{ rot: -122 }, { rot: -92 }, { rot: -126 }, { rot: -94 }, { rot: 0 }],
@@ -60,6 +73,7 @@ export const GESTURES = {
     },
     wave: {
         parts: [{ layer: 'lyr-nearArm', action: armWave }],
+        extras: followThrough(0.95, 7),
         fallback: {
             layer: 'rig-body',
             action: { dur: 0.85, poses: [{ rot: -8 }, { rot: 8 }, { rot: -6 }, { rot: 0 }], settle: 0.5 },
@@ -79,7 +93,7 @@ export const GESTURES = {
             dur: 0.8,
             poses: [{ y: -4 }, { y: 11 }, { y: -2 }, { y: 9 }, { y: 0 }],
             anticipation: 0.25, settle: 0.35, antTime: 0.12, settleTime: 0.18,
-        }).slice(1),
+        }, [0, -6, 10, -6, 0]).slice(1),
         fallback: {
             layer: 'rig-body',
             action: {
@@ -114,7 +128,7 @@ export const GESTURES = {
             { layer: 'lyr-farArm', action: armShrug },
             { layer: 'lyr-nearArm', action: mirrorRot(armShrug) },
         ],
-        extras: headGroup({ dur: 0.9, poses: [{ y: 4 }, { y: 5 }, { y: 5 }, { y: 0 }], anticipation: 0, settle: 0.001, settleTime: 0.24 }),
+        extras: headGroup({ dur: 0.9, poses: [{ y: 4 }, { y: 5 }, { y: 5 }, { y: 0 }], anticipation: 0, settle: 0.001, settleTime: 0.24 }, [0, 6, 9, 0]),
         fallback: {
             layer: 'rig-body',
             action: {
@@ -131,6 +145,7 @@ export const GESTURES = {
             { layer: 'lyr-farArm', action: armClap },
             { layer: 'lyr-nearArm', action: mirrorRot(armClap) },
         ],
+        extras: followThrough(0.85, 9, 10),
         fallback: {
             layer: 'rig-body',
             action: {
@@ -195,6 +210,7 @@ export const GESTURES = {
             { layer: 'lyr-farArm', action: armCheer },
             { layer: 'lyr-nearArm', action: mirrorRot(armCheer) },
         ],
+        extras: followThrough(1.2, 12, 14),
         fallback: {
             layer: 'rig-body',
             action: {
@@ -217,6 +233,7 @@ export const GESTURES = {
                     anticipation: 0.5, settle: 0.35, antTime: 0.12, settleTime: 0.18,
                 },
             }],
+        extras: followThrough(1.3, 10, 12),
         fallback: {
             layer: 'rig-body',
             action: {
@@ -302,7 +319,7 @@ export const GESTURES = {
             dur: 1.4,
             poses: [{ y: 13 }, { y: 18 }, { y: 18 }, { y: 16 }, { y: 0 }],
             anticipation: 0, settle: 0.001, settleTime: 0.18,
-        }),
+        }, [0, 7, 10, 6, 0]),
         during: ALL_LOCO,
     },
     wiggle: {

@@ -4,6 +4,7 @@ import type { SculptMesh, Tone3D } from '../body3d.js'
 import { both, chain, bumps, flip, type V3 } from './sculpt-kit.js'
 import { clapBeats } from '../gestures.js'
 import { PENGUIN } from './provisional.js'
+import { raised, level } from './arm-poses.js'
 
 const NAVY = '#2d5688', NAVY_FAR = '#22436e', WHITE = '#f6faff', AMBER = '#ffb51f', CORAL = '#ff6b6b', MINT = '#bdf3e2'
 // Amber and coral keep warm shadows; the body's cool tone would turn them muddy.
@@ -80,6 +81,7 @@ function curl(): Array<[number, number, number, number]> {
  */
 export const penguin: CharacterSpec = {
   ...PENGUIN, role: 'Music',
+  clapDrop: 8,
   eyes: { x: [85, 115], y: 66, r: 10 }, lidColor: '#f3f8ff', browColor: '#1d3557',
   gaits: ['walk'],
   // The far flipper comes round the front, so a clap meets on the belly.
@@ -90,7 +92,8 @@ export const penguin: CharacterSpec = {
       'lyr-farArm': clapBeats({ rot: -64 }, { rot: -26 }),
       'lyr-nearArm': clapBeats({ rot: 64 }, { rot: 26 }),
     },
-    wave: { 'lyr-nearArm': [{ rot: -106 }, { rot: -78 }, { rot: -112 }, { rot: -80 }, { rot: 0 }] },
+    wave: raised(35, 9, 0, 1.1),
+    point: level(35),
   },
   posture: {
     sad: { spine: 6, sink: 3, headDrop: 3, tail: 14, arms: -12 },

@@ -39,6 +39,11 @@ export interface GesturePart {
   action: TimedAction
   /** set on the planned copy of a `GestureDef.extras` entry */
   optional?: boolean
+  /**
+   * For an extra that only adds to where its layer already is (an ear held
+   * down by a mood), instead of replacing it for the length of the gesture.
+   */
+  add?: boolean
   /** for an extra: a second layer the character must have, or the part is left out */
   needs?: string
 }
@@ -82,8 +87,26 @@ const mirrorRot = (a: TimedAction): TimedAction => ({
  * with the head, and only where there is one: without them a dipping head would
  * leave its ears behind.
  */
-const headGroup = (action: TimedAction): GesturePart[] =>
-  ['lyr-head', 'lyr-earL', 'lyr-earR'].map((layer) => ({ layer, action, needs: 'lyr-head' }))
+const headGroup = (action: TimedAction, flop: number[]): GesturePart[] => [
+  { layer: 'lyr-head', action, needs: 'lyr-head' },
+  // The ears go where the head goes, and swing a key behind it (`flop`, degrees).
+  ...([['lyr-earL', -1], ['lyr-earR', 1]] as const).map(([layer, side]) => ({
+    layer, needs: 'lyr-head', add: true,
+    action: { ...action, poses: action.poses.map((p, i) => ({ ...p, rot: side * (flop[i] ?? 0) })) },
+  })),
+]
+
+/**
+ * Ears and tail that trail a gesture of the arms: still while it starts, then
+ * flung out and left to die down over its `dur` seconds.
+ */
+const followThrough = (dur: number, ears: number, tail = 0): GesturePart[] => {
+  const part = (layer: string, deg: number): GesturePart => ({
+    layer, add: true,
+    action: { dur, poses: [0, 0, 1, -0.7, 0.45, -0.2, 0].map((k) => ({ rot: deg * k })), anticipation: 0, settle: 0.001 },
+  })
+  return [part('lyr-earL', -ears), part('lyr-earR', ears), ...(tail ? [part('lyr-tail', tail)] : [])]
+}
 
 /** The hand goes up beside the head: any lower and it is a flap at the hip. */
 const armWave: TimedAction = {
@@ -169,6 +192,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
 
   wave: {
     parts: [{ layer: 'lyr-nearArm', action: armWave }],
+    extras: followThrough(0.95, 7),
     fallback: {
       layer: 'rig-body',
       action: { dur: 0.85, poses: [{ rot: -8 }, { rot: 8 }, { rot: -6 }, { rot: 0 }], settle: 0.5 },
@@ -197,7 +221,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       dur: 0.8,
       poses: [{ y: -4 }, { y: 11 }, { y: -2 }, { y: 9 }, { y: 0 }],
       anticipation: 0.25, settle: 0.35, antTime: 0.12, settleTime: 0.18,
-    }).slice(1),
+    }, [0, -6, 10, -6, 0]).slice(1),
     fallback: {
       layer: 'rig-body',
       action: {
@@ -238,7 +262,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       { layer: 'lyr-nearArm', action: mirrorRot(armShrug) },
     ],
     // The head sinks between the shoulders.
-    extras: headGroup({ dur: 0.9, poses: [{ y: 4 }, { y: 5 }, { y: 5 }, { y: 0 }], anticipation: 0, settle: 0.001, settleTime: 0.24 }),
+    extras: headGroup({ dur: 0.9, poses: [{ y: 4 }, { y: 5 }, { y: 5 }, { y: 0 }], anticipation: 0, settle: 0.001, settleTime: 0.24 }, [0, 6, 9, 0]),
     fallback: {
       layer: 'rig-body',
       action: {
@@ -256,6 +280,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       { layer: 'lyr-farArm', action: armClap },
       { layer: 'lyr-nearArm', action: mirrorRot(armClap) },
     ],
+    extras: followThrough(0.85, 9, 10),
     fallback: {
       layer: 'rig-body',
       action: {
@@ -340,6 +365,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       { layer: 'lyr-farArm', action: armCheer },
       { layer: 'lyr-nearArm', action: mirrorRot(armCheer) },
     ],
+    extras: followThrough(1.2, 12, 14),
     fallback: {
       layer: 'rig-body',
       action: {
@@ -364,6 +390,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
         anticipation: 0.5, settle: 0.35, antTime: 0.12, settleTime: 0.18,
       },
     }],
+    extras: followThrough(1.3, 10, 12),
     fallback: {
       layer: 'rig-body',
       action: {
@@ -461,7 +488,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       dur: 1.4,
       poses: [{ y: 13 }, { y: 18 }, { y: 18 }, { y: 16 }, { y: 0 }],
       anticipation: 0, settle: 0.001, settleTime: 0.18,
-    }),
+    }, [0, 7, 10, 6, 0]),
     during: ALL_LOCO,
   },
 

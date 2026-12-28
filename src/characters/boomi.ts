@@ -1,6 +1,8 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import { clapBeats } from '../gestures.js'
+import { raised, level } from './arm-poses.js'
+import { BOOMI_SCULPT, BOOMI_TONE } from './boomi3d.js'
 
 const LID = { cover: 0.74, line: 0.15 }
 /** the one edge colour, and its width */
@@ -78,9 +80,8 @@ export const boomi: CharacterSpec = {
       'lyr-farArm': [{ rot: 24 }, { rot: 22 }, { rot: -72 }, { rot: -78 }, { rot: -74 }, { rot: -78 }, { rot: 0 }],
       'lyr-nearArm': [{ rot: -24 }, { rot: -22 }, { rot: 72 }, { rot: 78 }, { rot: 74 }, { rot: 78 }, { rot: 0 }],
     },
-    wave: {
-      'lyr-nearArm': [{ rot: -104 }, { rot: -76 }, { rot: -108 }, { rot: -76 }, { rot: 0 }],
-    },
+    wave: raised(31, 8, 0, 1.1),
+    point: level(31),
   },
   body3d: {
     layers: {
@@ -137,6 +138,8 @@ export const boomi: CharacterSpec = {
       mouth: { x: 100, y: 107, z: 40, color: '#f19100' },
     },
     shadow: 50,
+    tone: BOOMI_TONE,
+    sculpt: BOOMI_SCULPT,
   },
   render({ emotion, intensity }) {
     const e = eyes(78, 122, 84, 14.5, 'bmIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes, LID)

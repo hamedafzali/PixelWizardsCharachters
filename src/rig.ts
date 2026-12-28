@@ -233,7 +233,7 @@ interface PlayingGesture {
   /** whose layers it moves; a character switch leaves them behind */
   slug: string
   start: number
-  parts: { layer: string; el: SVGElement; name: string; action: TimedAction }[]
+  parts: { layer: string; el: SVGElement; name: string; action: TimedAction; add?: boolean }[]
 }
 
 /** A CSS gesture in flight, kept so the motion engine can see it. */
@@ -871,6 +871,7 @@ export class ActorRig {
         part.el = el
         this.owners.set(el, run)
         el.style.animation = ensureAction(styleRootOf(svg), part.name, part.action)
+        el.style.animationComposition = part.add ? 'add' : ''
         el.style.animationDelay = `${-((this.heldAt ?? performance.now()) - run.start) / 1000}s`
       }
     }
@@ -1357,7 +1358,9 @@ export class ActorRig {
       el.style.animation = 'none'
       void el.getBoundingClientRect()
       el.style.animation = animation
-      run.parts.push({ layer: part.layer, el, name, action: part.action })
+      // Set either way: the shorthand leaves this one alone.
+      el.style.animationComposition = part.add ? 'add' : ''
+      run.parts.push({ layer: part.layer, el, name, action: part.action, add: part.add })
       this.owners.set(el, run)
       dur = Math.max(dur, part.action.dur)
       const target = gestureTarget(part.layer)
@@ -1430,7 +1433,9 @@ export class ActorRig {
           if (!target) continue
           this.cssGestures = this.cssGestures.filter((c) => c.target !== target)
           const u = (typeof shown === 'number' ? shown : now - run.start) / (part.action.dur * 1000)
-          poses.set(target, sampleAction(part.action, Math.max(0, Math.min(1, u))))
+          const pose = sampleAction(part.action, Math.max(0, Math.min(1, u)))
+          // An added part sits on top of the rest of the pose, which easeFrom takes off again.
+          poses.set(target, part.add ? composePoses([pose, ...(this.contrib.get(target)?.values() ?? [])]) : pose)
         }
       }
       // Playing one of these again on resume() would bring it back.
@@ -1604,12 +1609,17 @@ export class ActorRig {
         el.style.animation = ''
         el.style.animationDelay = ''
         el.style.animationPlayState = ''
-        el.style.transform = poseToTransform(sampleAction(part.action, clamped))
+        const pose = sampleAction(part.action, clamped)
+        const target = gestureTarget(part.layer)
+        const under = part.add && target ? [...(this.contrib.get(target)?.values() ?? [])] : []
+        el.style.transform = poseToTransform(composePoses([pose, ...under]))
         continue
       }
       const name = `caG_${g}_${part.layer}${suffix}${this.ownArms(g)}`
-      el.style.transform = ''
+      // An added part plays on top of the transform that is there.
+      if (!part.add) el.style.transform = ''
       el.style.animation = ensureAction(styleRootOf(svg), name, part.action)
+      el.style.animationComposition = part.add ? 'add' : ''
       el.style.animationDelay = `${-clamped * part.action.dur}s`
       el.style.animationPlayState = 'paused'
     }

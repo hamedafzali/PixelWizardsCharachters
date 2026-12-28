@@ -1,6 +1,8 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import { clapBeats } from '../gestures.js'
+import { raised, level } from './arm-poses.js'
+import { PASHMAK_SCULPT, PASHMAK_TONE } from './pashmak3d.js'
 
 const LID = { cover: 0.74, line: 0.15 }
 /** the one edge colour, and its width */
@@ -71,9 +73,8 @@ export const pashmak: CharacterSpec = {
       'lyr-farArm': [{ rot: 30 }, { rot: 28 }, { rot: -90 }, { rot: -96 }, { rot: -92 }, { rot: -96 }, { rot: 0 }],
       'lyr-nearArm': [{ rot: -30 }, { rot: -28 }, { rot: 90 }, { rot: 96 }, { rot: 92 }, { rot: 96 }, { rot: 0 }],
     },
-    wave: {
-      'lyr-nearArm': [{ rot: -138 }, { rot: -108 }, { rot: -144 }, { rot: -108 }, { rot: 0 }],
-    },
+    wave: raised(27, 12, 0, 1.18),
+    point: level(27),
   },
   body3d: {
     layers: {
@@ -89,7 +90,7 @@ export const pashmak: CharacterSpec = {
         ],
       },
       farLeg: {
-        pivot: [86, 164, -4],
+        pivot: [86, 164, 2],
         parts: [{ shape: 'sphere', at: [82, 179, 6], size: [13, 8, 15], color: '#dde5ef' }],
       },
       torso: {
@@ -100,7 +101,7 @@ export const pashmak: CharacterSpec = {
         ],
       },
       nearLeg: {
-        pivot: [114, 164, 8],
+        pivot: [114, 164, 2],
         parts: [{ shape: 'sphere', at: [118, 179, 10], size: [13, 8, 15], color: '#f6f9fc' }],
       },
       nearArm: {
@@ -143,9 +144,11 @@ export const pashmak: CharacterSpec = {
       center: [100, 80, 0],
       eyes: { z: 34, iris: '#3f8f78' },
       brows: { y: 60, z: 29 },
-      mouth: { x: 100, y: 104, z: 37, color: '#3a4a5e' },
+      mouth: { x: 100, y: 104, z: 40, color: '#3a4a5e' },
     },
     shadow: 50,
+    sculpt: PASHMAK_SCULPT,
+    tone: PASHMAK_TONE,
   },
   render({ emotion, intensity }) {
     const e = eyes(82, 118, 76, 11, 'pkIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes, LID)

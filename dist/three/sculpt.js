@@ -209,6 +209,7 @@ const FRAG =  `
   uniform vec3 shade;
   uniform vec3 turn;
   uniform vec3 rim;
+  uniform vec3 glint;
   uniform float gloss;
   uniform int count;
   uniform vec3 pAt[${MAX_PAINT}];
@@ -246,7 +247,7 @@ const FRAG =  `
     vec3 shadow = c * shade;
     vec3 lit = min(vec3(1.0), c * 0.99 + vec3(0.012, 0.022, 0.03));
     vec3 col = mix(shadow, lit, smoothstep(-0.35, 0.95, l));
-    col = mix(col, min(vec3(1.0), col + vec3(0.02, 0.13, 0.17)), 0.7 * smoothstep(0.55, 1.0, l));
+    col = mix(col, min(vec3(1.0), col + glint), 0.7 * smoothstep(0.55, 1.0, l));
     float edge = 1.0 - abs(dot(n, v));
     col *= mix(vec3(1.0), turn, smoothstep(0.45, 1.0, edge));
     col += rim * 0.14 * smoothstep(0.62, 0.95, edge) * smoothstep(0.0, 0.7, dot(n, normalize(vec3(0.8, 0.2, -0.2))));
@@ -266,6 +267,7 @@ function material(mesh, base = {}) {
             shade: { value: new THREE.Vector3(...(tone.shade ?? [0.87, 0.64, 0.42])) },
             turn: { value: new THREE.Vector3(...(tone.turn ?? [0.9, 0.8, 0.74])) },
             rim: { value: new THREE.Vector3(...(tone.rim ?? [1, 0.72, 0.45])) },
+            glint: { value: new THREE.Vector3(...(tone.glint ?? [0.02, 0.13, 0.17])) },
             gloss: { value: mesh.gloss ?? 0 },
             count: { value: paint.length },
             pAt: { value: fill((p) => new THREE.Vector3(...(p ? world(p.at) : [0, 0, 0]))) },

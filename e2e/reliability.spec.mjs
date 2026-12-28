@@ -731,3 +731,35 @@ test('2D: nothing that rises above the box is cut off', async ({ page }) => {
   }
   expect(risen, 'the cases that rise were reached').toBeGreaterThanOrEqual(8)
 })
+
+test('a gesture swings the ears from the mood posture, not from upright', async ({ page }) => {
+  const errors = await open(page)
+  const result = await page.evaluate(async () => {
+    const { ActorRig, CHARACTERS } = window.pw
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+    const host = document.createElement('div')
+    document.body.append(host)
+    const rig = new ActorRig(CHARACTERS.roozi, { size: 160, blink: false, micro: false, motion: false }).mount(host)
+    rig.apply({ emotion: 'sad' })
+    await wait(900)
+    const ear = host.querySelector('.lyr-earL')
+    const angle = () => {
+      const t = getComputedStyle(ear).transform
+      const m = new DOMMatrix(t === 'none' ? undefined : t)
+      return Math.atan2(m.b, m.a) * 180 / Math.PI
+    }
+    const rest = angle()
+    rig.scrubGesture('cheer', 0)
+    const start = angle()
+    let flung = rest
+    for (let t = 0.05; t < 1; t += 0.05) {
+      rig.scrubGesture('cheer', t)
+      if (Math.abs(angle() - rest) > Math.abs(flung - rest)) flung = angle()
+    }
+    return { rest, start, flung }
+  })
+  expect(Math.abs(result.rest)).toBeGreaterThan(3)
+  expect(Math.abs(result.start - result.rest)).toBeLessThan(0.5)
+  expect(Math.abs(result.flung - result.rest)).toBeGreaterThan(5)
+  expect(errors).toEqual([])
+})

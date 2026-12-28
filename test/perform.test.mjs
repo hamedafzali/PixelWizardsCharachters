@@ -555,8 +555,9 @@ test('a talking 3D face uses the drawn mouth the SVG rig draws, not the model pr
     const { mouth } = m.parts.face
     const primitives = () => mouth.beak ? mouth.beak.upper.visible || mouth.beak.lower.visible : mouth.open.visible || mouth.smile.visible || mouth.press.visible
     m.apply({ emotion: 'neutral' })
-    // A sculpted head (roozi) shows the drawn mouth at rest as well.
-    assert.equal(primitives(), !CHARACTERS[slug].body3d.sculpt, `${slug}: the mouth at rest`)
+    // A character with full mouths (roozi) shows the drawn mouth at rest as well.
+    // A solid beak needs the sculpted head, which only ThreeActor builds.
+    assert.equal(primitives(), CHARACTERS[slug].mouths !== 'full', `${slug}: the mouth at rest`)
     m.speak('salam')
     assert.ok(!primitives(), `${slug}: speak()`)
     m.dispose()

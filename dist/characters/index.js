@@ -2,7 +2,7 @@ import { eyes, brows } from '../draw.js';
 import { AVA_SCULPT } from './ava3d.js';
 import { LAKI_SCULPT, LAKI_TONE } from './laki3d.js';
 import { skinTone } from './people-kit.js';
-import { mirrored, crossed } from './arm-poses.js';
+import { mirrored, crossed, raised, level } from './arm-poses.js';
 import { clapBeats } from '../gestures.js';
 import { kian } from './kian.js';
 import { nova } from './nova.js';
@@ -82,15 +82,16 @@ function arm(side) {
 }
 export const roozi = {
     gestureArms: {
-        clap: mirrored(clapBeats({ rot: -38, y: -4 }, { rot: -68, x: 10, y: -9 })),
+        clap: mirrored(clapBeats({ rot: -34, y: -1 }, { rot: -60, x: 10, y: -3 })),
         hug: crossed,
-        wave: { 'lyr-nearArm': [-124, -96, -128, -98, 0].map((rot) => (rot ? { rot, x: 7, sx: 1.18, sy: 1.18 } : { rot })) },
-        point: { 'lyr-nearArm': [-78, -82, -80, 0].map((rot) => (rot ? { rot, x: 6, y: -6, sx: 1.3, sy: 1.3 } : { rot })) },
+        wave: raised(22, 11, 2, 1.18),
+        point: level(22, 6, -6, 1.3),
         highfive: {
             'lyr-nearArm': [-108, -112, -110, -124, -106, 0].map((rot) => (rot ? { rot, x: 10, y: -4, sx: 1.3, sy: 1.3 } : { rot })),
         },
     },
     slug: 'roozi', name: 'Roozi', role: 'Words',
+    clapDrop: 11,
     eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#fca750', browColor: '#8a3a12',
     mouths: 'full',
     lipColor: '#f6cfae',
@@ -356,6 +357,8 @@ const bothArms = (far, near = far) => ({
     'lyr-nearArm': near.map((p) => ({ ...p, rot: -(p.rot ?? 0), x: -(p.x ?? 0) })),
 });
 const GESTURE_ARMS = {
+    wave: raised(27, 9, 2),
+    point: level(27),
     clap: bothArms(clapBeats({ rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 })),
     hug: bothArms([{ rot: 56 }, { rot: 52 }, { rot: -78, y: 1 }, { rot: -82, y: 1 }, { rot: -80, y: 1 }, { rot: -82, y: 1 }, { rot: 0 }], [{ rot: 56 }, { rot: 52 }, { rot: -78, y: -6 }, { rot: -82, y: -6 }, { rot: -80, y: -6 }, { rot: -82, y: -6 }, { rot: 0 }]),
     cheer: bothArms([{ rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 82, x: -4, sx: 1.18, sy: 1.18 }, { rot: 102, x: -4, sx: 1.18, sy: 1.18 }, { rot: 84, x: -4, sx: 1.18, sy: 1.18 }, { rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 0 }]),
@@ -546,7 +549,8 @@ export const laki = {
     },
     gestureFallback: ['cheer', 'highfive', 'stretch', 'clap', 'hug'],
     gestureArms: {
-        wave: { 'lyr-nearArm': [-124, -98, -128, -100, 0].map((rot) => (rot ? { rot, x: 8, y: -8, sx: 1.3, sy: 1.3 } : { rot })) },
+        wave: raised(27, 12, -8, 1.3),
+        point: level(27, 8, -8, 1.3),
     },
     body3d: {
         layers: {

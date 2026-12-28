@@ -1,6 +1,6 @@
 import { eyes, brows } from '../draw.js';
 import { clapBeats } from '../gestures.js';
-import { mirrored, crossed } from './arm-poses.js';
+import { mirrored, crossed, raised, level } from './arm-poses.js';
 const LID = { cover: 0.74, line: 0.15 };
 const EDGE = 'stroke="#2a2478" stroke-width="1.5" stroke-linejoin="round"';
 const wheel = (cx) => `<circle cx="${cx}" cy="171.5" r="8" fill="#c7d2fe" stroke="#17144a" stroke-width="1.5"/><circle cx="${cx}" cy="171.5" r="2.6" fill="#4338ca"/>`;
@@ -33,6 +33,8 @@ export const robo = {
     gestureArms: {
         clap: mirrored(clapBeats({ rot: -44, y: -4 }, { rot: -78, y: -8 })),
         hug: crossed,
+        wave: raised(23, 9, 0),
+        point: level(23, 0, -4, 1.05),
     },
     body3d: {
         layers: {

@@ -1,6 +1,7 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import { clapBeats } from '../gestures.js'
+import { raised, level } from './arm-poses.js'
 
 const LID = { cover: 0.74, line: 0.15 }
 /** the one edge colour, and its width */
@@ -68,9 +69,8 @@ export const tondpa: CharacterSpec = {
       'lyr-farArm': [{ rot: 30 }, { rot: 28 }, { rot: -80 }, { rot: -86 }, { rot: -82 }, { rot: -86 }, { rot: 0 }],
       'lyr-nearArm': [{ rot: -30 }, { rot: -28 }, { rot: 80 }, { rot: 86 }, { rot: 82 }, { rot: 86 }, { rot: 0 }],
     },
-    wave: {
-      'lyr-nearArm': [{ rot: -104 }, { rot: -76 }, { rot: -110 }, { rot: -78 }, { rot: 0 }],
-    },
+    wave: raised(22, 13, 0, 1.18),
+    point: level(22),
     cheer: {
       'lyr-farArm': [{ rot: 108 }, { rot: 88 }, { rot: 112 }, { rot: 90 }, { rot: 108 }, { rot: 0 }],
       'lyr-nearArm': [{ rot: -108 }, { rot: -88 }, { rot: -112 }, { rot: -90 }, { rot: -108 }, { rot: 0 }],

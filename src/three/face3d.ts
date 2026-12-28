@@ -372,6 +372,9 @@ export class Expression3D {
       () => shapesOf(svg),
       (x, yy, order) => {
         const p = this.onHead(x, yy, 1.2 + order * 0.3)
+        // A tear can run past the chin of a beaked head, where the head has no depth
+        // to follow: it hangs as one flat drop at the depth of the cheek's inner side.
+        if (mark === 'tear' && this.art.beak) p[2] = this.onHead(x2 + r * 0.25, Math.min(yy, y + r * 1.6), 1.2 + order * 0.3)[2]
         return skin ? p : [p[0], p[1], symbolZ + order * 0.05]
       },
       !skin,

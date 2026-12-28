@@ -2,6 +2,7 @@ import { eyes, brows } from '../draw.js';
 import { childHead, mitten, shoe, skinTone } from './people-kit.js';
 import { both, chain, flip } from './sculpt-kit.js';
 import { clapBeats } from '../gestures.js';
+import { raised, level } from './arm-poses.js';
 const HEAD = 'M100 30C125 30 139 46 139 67C139 90 122 105 100 105C78 105 61 90 61 67C61 46 75 30 100 30Z';
 const HAIR = 'M60 72C54 66 52 58 57 53C52 45 57 36 66 37C66 27 76 22 84 27C88 17 103 15 109 23C118 14 134 19 134 30' +
     'C144 30 149 41 143 48C149 54 147 66 140 72C138 60 135 52 130 48C122 52 112 50 108 43C100 51 84 52 76 46C68 51 62 60 60 72Z';
@@ -30,6 +31,8 @@ const bothArms = (far, near = far) => ({
     'lyr-nearArm': near.map((p) => ({ ...p, rot: -(p.rot ?? 0), x: -(p.x ?? 0) })),
 });
 const GESTURE_ARMS = {
+    wave: raised(24, 9, 2),
+    point: level(24),
     clap: bothArms(clapBeats({ rot: -51, y: -6, sx: 0.85, sy: 0.85 }, { rot: -22, y: -6, sx: 0.85, sy: 0.85 })),
     hug: bothArms([{ rot: 56 }, { rot: 52 }, { rot: -78, y: 1 }, { rot: -82, y: 1 }, { rot: -80, y: 1 }, { rot: -82, y: 1 }, { rot: 0 }], [{ rot: 56 }, { rot: 52 }, { rot: -78, y: -6 }, { rot: -82, y: -6 }, { rot: -80, y: -6 }, { rot: -82, y: -6 }, { rot: 0 }]),
     cheer: bothArms([{ rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 82, x: -4, sx: 1.18, sy: 1.18 }, { rot: 102, x: -4, sx: 1.18, sy: 1.18 }, { rot: 84, x: -4, sx: 1.18, sy: 1.18 }, { rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 0 }]),
