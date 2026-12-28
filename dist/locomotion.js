@@ -124,7 +124,7 @@ const sway = (p) => ({
 });
 const twist = (p) => -2.4 * Math.sin(TAU * p);
 export const WALK_REACH = 13;
-const leg = (side) => (p) => {
+const leg = (side, splay) => (p) => {
     const q = wrapPhase(side === 1 ? p : p + 0.5);
     const u = Math.max(0, q - 0.5) * 2;
     const lift = Math.sin(Math.PI * u);
@@ -133,15 +133,15 @@ const leg = (side) => (p) => {
     return {
         x: -(body.x ?? 0),
         y: -10 * lift - (body.y ?? 0) - side * 18 * Math.sin((lean * Math.PI) / 180),
-        rot: side * 5 * lift - lean,
+        rot: side * splay * lift - lean,
         z: WALK_REACH * (q < 0.5 ? 1 - 4 * q : -1 + 2 * u * u * (3 - 2 * u)),
         rotX: 14 * Math.sin(2 * Math.PI * u),
     };
 };
-const arm = (side) => (p) => {
+const arm = (side, sweep) => (p) => {
     const f = -side * Math.cos(TAU * p);
     const fore = Math.max(0, f);
-    return { y: -2.5 * fore, rot: side * (3 + 11 * f), sy: 1 - 0.07 * fore, rotX: -26 * f };
+    return { y: -2.5 * fore, rot: side * (3 + sweep * f), sy: 1 - 0.07 * fore, rotX: -26 * f };
 };
 export const WEIGHTED_WALK = {
     rate: 1.35,
@@ -151,16 +151,44 @@ export const WEIGHTED_WALK = {
     tracks: {
         root: dense(sway),
         torso: dense((p) => ({ rot: twist(p) })),
-        nearLeg: dense(leg(1)),
-        farLeg: dense(leg(-1)),
-        nearArm: dense(arm(1)),
-        farArm: dense(arm(-1)),
+        nearLeg: dense(leg(1, 5)),
+        farLeg: dense(leg(-1, 5)),
+        nearArm: dense(arm(1, 11)),
+        farArm: dense(arm(-1, 11)),
     },
     follow: {
         head: dense((p) => ({ y: 1.2 * Math.cos(2 * TAU * (p - 0.18)), rot: 1.8 * Math.sin(TAU * p - 0.6) })),
         earL: dense((p) => ({ rot: -4 * Math.cos(2 * TAU * (p - 0.23)) })),
         earR: dense((p) => ({ rot: 4 * Math.cos(2 * TAU * (p - 0.23)) })),
         tail: dense((p) => ({ rot: 9 * Math.sin(TAU * p - 1.3) })),
+    },
+};
+const STEP_LIFT = 6;
+const foreAft = (keys) => keys.map(({ at, pose }) => ({ at, pose: { rotX: -(pose.rot ?? 0) } }));
+const step = (keys) => foreAft(keys).map(({ at, pose }, i) => {
+    const next = keys[(i + 1) % keys.length].pose.rot ?? 0;
+    const prev = keys[(i + keys.length - 1) % keys.length].pose.rot ?? 0;
+    const lift = next > prev ? STEP_LIFT * Math.cos(((keys[i].pose.rot ?? 0) / 20) * (Math.PI / 2)) : 0;
+    return { at, pose: { ...pose, y: lift > 0.01 ? -lift : 0 } };
+});
+export const WALK_3D = {
+    ...GAITS.walk,
+    tracks: {
+        ...GAITS.walk.tracks,
+        nearLeg: step(GAITS.walk.tracks.nearLeg),
+        farLeg: step(GAITS.walk.tracks.farLeg),
+        nearArm: foreAft(GAITS.walk.tracks.nearArm),
+        farArm: foreAft(GAITS.walk.tracks.farArm),
+    },
+};
+export const WEIGHTED_WALK_3D = {
+    ...WEIGHTED_WALK,
+    tracks: {
+        ...WEIGHTED_WALK.tracks,
+        nearLeg: dense(leg(1, 0)),
+        farLeg: dense(leg(-1, 0)),
+        nearArm: dense(arm(1, 0)),
+        farArm: dense(arm(-1, 0)),
     },
 };
 const MIN_SPEED = 0.3;

@@ -111,6 +111,14 @@ export declare const WALK_REACH = 13;
  */
 export declare const WEIGHTED_WALK: Gait;
 /**
+ * `walk` as the 3D renderer plays it. A flat drawing swings its limbs in the
+ * screen's plane; on a body with depth that splays and crosses the legs seen
+ * from the front and gives no stride from the side.
+ */
+export declare const WALK_3D: Gait;
+/** `WEIGHTED_WALK` in 3D: it already steps fore and aft, so only the screen-plane swing goes. */
+export declare const WEIGHTED_WALK_3D: Gait;
+/**
  * How fast a weighted walk covers ground at `speed: 1`, in actor sizes per
  * second: a planted foot travels back `2 × WALK_REACH` of the 200 art units in
  * each half cycle.

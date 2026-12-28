@@ -10,7 +10,7 @@ import { gestureTarget, resolveGesture3D } from './gestures3d.js';
 import { sampleAction } from '../sample.js';
 import { IdleMicroMotion, blinkStyle } from '../micro.js';
 import { FrameInterpolator } from '../interpolate.js';
-import { LocomotionDriver, LOCO_TARGETS, FOLLOW_TARGETS, WEIGHTED_WALK, LOCO_FALLBACK_POSES, LOCO_FALLBACK_DUR, drivesGait, samplePhase, wrapPhase, } from '../locomotion.js';
+import { LocomotionDriver, LOCO_TARGETS, FOLLOW_TARGETS, WALK_3D, WEIGHTED_WALK_3D, LOCO_FALLBACK_POSES, LOCO_FALLBACK_DUR, drivesGait, samplePhase, wrapPhase, } from '../locomotion.js';
 import { planGesture, gaitDrivenLayers } from '../gestures.js';
 import { VISEMES } from '../visemes.js';
 import { SpeechTrack, speakArgs, unspoken } from '../speech.js';
@@ -389,7 +389,7 @@ export class ActorModel {
     tickLocomotion(dt) {
         const speed = Math.max(0.3, this.frame.speed);
         const gait = this.drivenGait();
-        const table = gait === 'walk' && this.spec.walkStyle === 'weighted' ? WEIGHTED_WALK : undefined;
+        const table = gait !== 'walk' ? undefined : this.spec.walkStyle === 'weighted' ? WEIGHTED_WALK_3D : WALK_3D;
         this.loco.advance(dt, gait, speed, table);
         for (const t of LOCO_TARGETS) {
             if (t !== 'root' && t !== 'torso' && !this.has(t))

@@ -269,8 +269,12 @@ const twist = (p: number): number => -2.4 * Math.sin(TAU * p)
 /** How far in front of and behind the hip a foot comes down, in 3D. */
 export const WALK_REACH = 13
 
-/** `side` is +1 for the near leg; its hip is 18 units from the middle. */
-const leg = (side: 1 | -1) => (p: number): Pose => {
+/**
+ * `side` is +1 for the near leg; its hip is 18 units from the middle. `splay`
+ * is how far a lifted foot swings out to the side, which only a flat drawing
+ * needs: in 3D the step goes fore and aft.
+ */
+const leg = (side: 1 | -1, splay: number) => (p: number): Pose => {
   const q = wrapPhase(side === 1 ? p : p + 0.5)
   const u = Math.max(0, q - 0.5) * 2
   const lift = Math.sin(Math.PI * u)
@@ -280,18 +284,18 @@ const leg = (side: 1 | -1) => (p: number): Pose => {
     // Whatever the body does, a planted foot takes back out.
     x: -(body.x ?? 0),
     y: -10 * lift - (body.y ?? 0) - side * 18 * Math.sin((lean * Math.PI) / 180),
-    rot: side * 5 * lift - lean,
+    rot: side * splay * lift - lean,
     // 3D only: the planted foot travels back at one speed, the free one returns.
     z: WALK_REACH * (q < 0.5 ? 1 - 4 * q : -1 + 2 * u * u * (3 - 2 * u)),
     rotX: 14 * Math.sin(2 * Math.PI * u),
   }
 }
 
-/** An arm comes forward, up and in, with the opposite leg. */
-const arm = (side: 1 | -1) => (p: number): Pose => {
+/** An arm comes forward, up and in, with the opposite leg. `sweep` is its swing across the drawing. */
+const arm = (side: 1 | -1, sweep: number) => (p: number): Pose => {
   const f = -side * Math.cos(TAU * p)
   const fore = Math.max(0, f)
-  return { y: -2.5 * fore, rot: side * (3 + 11 * f), sy: 1 - 0.07 * fore, rotX: -26 * f }
+  return { y: -2.5 * fore, rot: side * (3 + sweep * f), sy: 1 - 0.07 * fore, rotX: -26 * f }
 }
 
 /**
@@ -307,16 +311,64 @@ export const WEIGHTED_WALK: Gait = {
   tracks: {
     root: dense(sway),
     torso: dense((p) => ({ rot: twist(p) })),
-    nearLeg: dense(leg(1)),
-    farLeg: dense(leg(-1)),
-    nearArm: dense(arm(1)),
-    farArm: dense(arm(-1)),
+    nearLeg: dense(leg(1, 5)),
+    farLeg: dense(leg(-1, 5)),
+    nearArm: dense(arm(1, 11)),
+    farArm: dense(arm(-1, 11)),
   },
   follow: {
     head: dense((p) => ({ y: 1.2 * Math.cos(2 * TAU * (p - 0.18)), rot: 1.8 * Math.sin(TAU * p - 0.6) })),
     earL: dense((p) => ({ rot: -4 * Math.cos(2 * TAU * (p - 0.23)) })),
     earR: dense((p) => ({ rot: 4 * Math.cos(2 * TAU * (p - 0.23)) })),
     tail: dense((p) => ({ rot: 9 * Math.sin(TAU * p - 1.3) })),
+  },
+}
+
+/**
+ * How high the swinging foot of the plain walk comes off the ground in 3D. Seen
+ * from the front a step fore and aft is all foreshortening, so the lift is what
+ * shows it there.
+ */
+const STEP_LIFT = 6
+
+/** The plain walk's screen-plane swing, turned fore and aft. A negative `rotX` is forward. */
+const foreAft = (keys: readonly PhaseKey[]): PhaseKey[] =>
+  keys.map(({ at, pose }) => ({ at, pose: { rotX: -(pose.rot ?? 0) } }))
+
+/** The same for a leg, which also lifts while it comes forward. */
+const step = (keys: readonly PhaseKey[]): PhaseKey[] =>
+  foreAft(keys).map(({ at, pose }, i) => {
+    const next = keys[(i + 1) % keys.length]!.pose.rot ?? 0
+    const prev = keys[(i + keys.length - 1) % keys.length]!.pose.rot ?? 0
+    const lift = next > prev ? STEP_LIFT * Math.cos(((keys[i]!.pose.rot ?? 0) / 20) * (Math.PI / 2)) : 0
+    return { at, pose: { ...pose, y: lift > 0.01 ? -lift : 0 } }
+  })
+
+/**
+ * `walk` as the 3D renderer plays it. A flat drawing swings its limbs in the
+ * screen's plane; on a body with depth that splays and crosses the legs seen
+ * from the front and gives no stride from the side.
+ */
+export const WALK_3D: Gait = {
+  ...GAITS.walk,
+  tracks: {
+    ...GAITS.walk.tracks,
+    nearLeg: step(GAITS.walk.tracks.nearLeg!),
+    farLeg: step(GAITS.walk.tracks.farLeg!),
+    nearArm: foreAft(GAITS.walk.tracks.nearArm!),
+    farArm: foreAft(GAITS.walk.tracks.farArm!),
+  },
+}
+
+/** `WEIGHTED_WALK` in 3D: it already steps fore and aft, so only the screen-plane swing goes. */
+export const WEIGHTED_WALK_3D: Gait = {
+  ...WEIGHTED_WALK,
+  tracks: {
+    ...WEIGHTED_WALK.tracks,
+    nearLeg: dense(leg(1, 0)),
+    farLeg: dense(leg(-1, 0)),
+    nearArm: dense(arm(1, 0)),
+    farArm: dense(arm(-1, 0)),
   },
 }
 

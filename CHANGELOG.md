@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**The 3D walk steps forward**
+
+- In 3D a walking character's legs and arms swing forward and back, toward
+  where it heads, instead of sideways. The stride shows after
+  `turnTo('left')` or `turnTo('right')`. Seen from the front the legs no
+  longer splay or cross, and each foot lifts as it comes forward. The SVG
+  walk is unchanged.
+
 **Gestures that read**
 
 - `clap`, `wave`, `nod`, `point`, `highfive`, `shrug`, `hug`, `bow` and `cheer`

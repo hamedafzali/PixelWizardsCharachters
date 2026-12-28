@@ -285,11 +285,11 @@ test('a walk drives the limbs from the gait table and stops cleanly', () => {
   m.apply({ locomotion: 'walk' })
   run(m, 0.2)
   const leg = m.parts.joints.get('nearLeg').node
-  assert.ok(Math.abs(leg.rotation.z) > 0.05, 'the near leg swings')
+  assert.ok(Math.abs(leg.rotation.x) > 0.05, 'the near leg swings')
   m.apply({ locomotion: 'idle' })
   m.finish()
   run(m, 0.05)
-  assert.ok(near(leg.rotation.z, 0, 1e-9), `leg back at rest: ${leg.rotation.z}`)
+  assert.ok(near(leg.rotation.x, 0, 1e-9), `leg back at rest: ${leg.rotation.x}`)
   m.dispose()
 })
 
