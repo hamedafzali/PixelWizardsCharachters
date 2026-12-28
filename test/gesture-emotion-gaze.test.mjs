@@ -216,7 +216,7 @@ test('the opt-out reaches the DOM: Laki cheers with its body, Roozi with its arm
         .map((e) => e.getAttribute('class'))
     } finally { d.restore() }
   }
-  assert.deepEqual(animatedLayers('roozi', 'nod'), ['lyr-head'],
+  assert.deepEqual(animatedLayers('roozi', 'nod'), ['lyr-head', 'lyr-earL ca-spring', 'lyr-earR ca-spring'],
     'a character with room to nod must nod with its head')
   assert.deepEqual(animatedLayers('laki', 'cheer'), ['rig-body'],
     'Laki declares the opt-out, and the rig must honour it')

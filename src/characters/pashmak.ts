@@ -1,5 +1,6 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
+import { clapBeats } from '../gestures.js'
 
 const LID = { cover: 0.74, line: 0.15 }
 /** the one edge colour, and its width */
@@ -63,8 +64,8 @@ export const pashmak: CharacterSpec = {
   stacking: { front: ['farArm', 'nearArm'] },
   gestureArms: {
     clap: {
-      'lyr-farArm': [{ rot: -70 }, { rot: -36 }, { rot: -70 }, { rot: -36 }, { rot: 0 }],
-      'lyr-nearArm': [{ rot: 70 }, { rot: 36 }, { rot: 70 }, { rot: 36 }, { rot: 0 }],
+      'lyr-farArm': clapBeats({ rot: -70 }, { rot: -36 }),
+      'lyr-nearArm': clapBeats({ rot: 70 }, { rot: 36 }),
     },
     hug: {
       'lyr-farArm': [{ rot: 30 }, { rot: 28 }, { rot: -90 }, { rot: -96 }, { rot: -92 }, { rot: -96 }, { rot: 0 }],

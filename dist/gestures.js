@@ -6,19 +6,21 @@ const mirrorRot = (a) => ({
     ...a,
     poses: a.poses.map((p) => (p.rot === undefined ? p : { ...p, rot: -p.rot })),
 });
+const headGroup = (action) => ['lyr-head', 'lyr-earL', 'lyr-earR'].map((layer) => ({ layer, action, needs: 'lyr-head' }));
 const armWave = {
     dur: 0.95,
-    poses: [{ rot: -58 }, { rot: -30 }, { rot: -62 }, { rot: -34 }, { rot: 0 }],
+    poses: [{ rot: -122 }, { rot: -92 }, { rot: -126 }, { rot: -94 }, { rot: 0 }],
     anticipation: 0.55, settle: 0.3, antTime: 0.14, settleTime: 0.16,
 };
+export const clapBeats = (open, shut) => [open, shut, open, shut, open, shut, shut, { rot: 0 }];
 const armClap = {
     dur: 0.85,
-    poses: [{ rot: -40 }, { rot: -18 }, { rot: -40 }, { rot: -18 }, { rot: 0 }],
-    anticipation: 0.5, settle: 0.35, antTime: 0.13, settleTime: 0.2,
+    poses: clapBeats({ rot: -40 }, { rot: -18 }),
+    anticipation: 0.5, settle: 0.2, antTime: 0.11, settleTime: 0.06,
 };
 const armShrug = {
     dur: 0.9,
-    poses: [{ rot: 26 }, { rot: 30 }, { rot: 29 }, { rot: 0 }],
+    poses: [{ rot: 52, y: -8 }, { rot: 56, y: -9 }, { rot: 55, y: -9 }, { rot: 0 }],
     anticipation: 0.45, settle: 0.4, antTime: 0.16, settleTime: 0.24,
 };
 const armCheer = {
@@ -28,7 +30,7 @@ const armCheer = {
 };
 const armHug = {
     dur: 1.5,
-    poses: [{ rot: 62 }, { rot: 58 }, { rot: -34 }, { rot: -38 }, { rot: -36 }, { rot: -38 }, { rot: 0 }],
+    poses: [{ rot: 62 }, { rot: 58 }, { rot: -62 }, { rot: -68 }, { rot: -65 }, { rot: -68 }, { rot: 0 }],
     anticipation: 0.3, settle: 0.3, antTime: 0.1, settleTime: 0.18,
 };
 const armStretch = {
@@ -69,10 +71,15 @@ export const GESTURES = {
                 layer: 'lyr-head',
                 action: {
                     dur: 0.8,
-                    poses: [{ y: -2.5 }, { y: 6.5 }, { y: -1 }, { y: 5 }, { y: 0 }],
+                    poses: [{ y: -4 }, { y: 11 }, { y: -2 }, { y: 9 }, { y: 0 }],
                     anticipation: 0.25, settle: 0.35, antTime: 0.12, settleTime: 0.18,
                 },
             }],
+        extras: headGroup({
+            dur: 0.8,
+            poses: [{ y: -4 }, { y: 11 }, { y: -2 }, { y: 9 }, { y: 0 }],
+            anticipation: 0.25, settle: 0.35, antTime: 0.12, settleTime: 0.18,
+        }).slice(1),
         fallback: {
             layer: 'rig-body',
             action: {
@@ -107,6 +114,7 @@ export const GESTURES = {
             { layer: 'lyr-farArm', action: armShrug },
             { layer: 'lyr-nearArm', action: mirrorRot(armShrug) },
         ],
+        extras: headGroup({ dur: 0.9, poses: [{ y: 4 }, { y: 5 }, { y: 5 }, { y: 0 }], anticipation: 0, settle: 0.001, settleTime: 0.24 }),
         fallback: {
             layer: 'rig-body',
             action: {
@@ -118,6 +126,7 @@ export const GESTURES = {
         during: ALL_LOCO,
     },
     clap: {
+        meet: true,
         parts: [
             { layer: 'lyr-farArm', action: armClap },
             { layer: 'lyr-nearArm', action: mirrorRot(armClap) },
@@ -137,7 +146,7 @@ export const GESTURES = {
                 layer: 'lyr-nearArm',
                 action: {
                     dur: 1.05,
-                    poses: [{ rot: -84 }, { rot: -88 }, { rot: -86 }, { rot: 0 }],
+                    poses: [{ rot: -84, x: 4, sx: 1.15, sy: 1.15 }, { rot: -88, x: 4, sx: 1.15, sy: 1.15 }, { rot: -86, x: 4, sx: 1.15, sy: 1.15 }, { rot: 0 }],
                     anticipation: 0.5, settle: 0.35, antTime: 0.14, settleTime: 0.22,
                 },
             }],
@@ -201,7 +210,10 @@ export const GESTURES = {
                 layer: 'lyr-nearArm',
                 action: {
                     dur: 1.3,
-                    poses: [{ rot: -98 }, { rot: -102 }, { rot: -100 }, { rot: -118 }, { rot: -94 }, { rot: 0 }],
+                    poses: [
+                        ...[-104, -108, -106].map((rot) => ({ rot, x: 3, sx: 1.1, sy: 1.1 })),
+                        { rot: -122, x: 6, y: -3, sx: 1.22, sy: 1.22 }, { rot: -100, x: 3, sx: 1.1, sy: 1.1 }, { rot: 0 },
+                    ],
                     anticipation: 0.5, settle: 0.35, antTime: 0.12, settleTime: 0.18,
                 },
             }],
@@ -216,6 +228,7 @@ export const GESTURES = {
         during: ALL_LOCO,
     },
     hug: {
+        meet: true,
         parts: [
             { layer: 'lyr-farArm', action: armHug },
             { layer: 'lyr-nearArm', action: mirrorRot(armHug) },
@@ -281,10 +294,15 @@ export const GESTURES = {
                 layer: 'rig-body',
                 action: {
                     dur: 1.4,
-                    poses: [{ rot: 7, sx: 1.03, sy: 0.88 }, { rot: 10, sx: 1.05, sy: 0.82 }, { rot: 10, sx: 1.05, sy: 0.82 }, { rot: 9, sx: 1.04, sy: 0.84 }, { rot: 0 }],
+                    poses: [{ y: 2, sx: 1.02, sy: 0.93 }, { y: 2, sx: 1.03, sy: 0.9 }, { y: 2, sx: 1.03, sy: 0.9 }, { y: 2, sx: 1.02, sy: 0.91 }, { y: 0 }],
                     anticipation: 0.25, settle: 0.25, antTime: 0.1, settleTime: 0.18,
                 },
             }],
+        extras: headGroup({
+            dur: 1.4,
+            poses: [{ y: 13 }, { y: 18 }, { y: 18 }, { y: 16 }, { y: 0 }],
+            anticipation: 0, settle: 0.001, settleTime: 0.18,
+        }),
         during: ALL_LOCO,
     },
     wiggle: {
@@ -448,19 +466,21 @@ export function planGesture(g, locomotion, drivenGait, hasLayer, optOut, arms) {
         const reason = missing ? 'missing-layer' : busy ? 'gait-owns-layer' : 'character-opt-out';
         return { mode: 'fallback', parts: [def.fallback], reason };
     }
+    const driven = drivenGait === null ? null : gaitDrivenLayers(drivenGait);
+    const extras = (def.extras ?? [])
+        .filter((p) => hasLayer(p.layer) && hasLayer(p.needs ?? p.layer) && !driven?.has(p.layer))
+        .map((p) => ({ ...p, optional: true }));
     const own = arms?.gestureArms?.[g];
     const reach = arms?.armReach;
     if (!own && reach === undefined)
-        return { mode: 'parts', parts };
-    return {
-        mode: 'parts',
-        parts: parts.map((p) => {
-            const poses = own?.[p.layer];
-            if (poses)
-                return { layer: p.layer, action: { ...p.action, poses: [...poses] } };
-            return reach === undefined ? p : bound(p, reach);
-        }),
-    };
+        return { mode: 'parts', parts: extras.length ? [...parts, ...extras] : parts };
+    const armed = parts.map((p) => {
+        const poses = own?.[p.layer];
+        if (poses)
+            return { layer: p.layer, action: { ...p.action, poses: [...poses] } };
+        return reach === undefined ? p : bound(p, reach);
+    });
+    return { mode: 'parts', parts: [...armed, ...extras] };
 }
 function bound(part, reach) {
     if (part.layer !== 'lyr-nearArm')

@@ -4,6 +4,8 @@ import type { SculptMesh, SculptShape, SculptPaint } from '../body3d.js'
 import { AVA_SCULPT } from './ava3d.js'
 import { skinTone } from './people-kit.js'
 import type { Pose } from '../timing.js'
+import { mirrored, crossed } from './arm-poses.js'
+import { clapBeats } from '../gestures.js'
 import { kian } from './kian.js'
 import { nova } from './nova.js'
 
@@ -109,6 +111,16 @@ function arm(side: 1 | -1): SculptMesh {
  * per character.
  */
 export const roozi: CharacterSpec = {
+  // Short arms drawn behind the body: brought to the front, and thrown further.
+  gestureArms: {
+    clap: mirrored(clapBeats({ rot: -38, y: -4 }, { rot: -68, x: 10, y: -9 })),
+    hug: crossed,
+    wave: { 'lyr-nearArm': [-124, -96, -128, -98, 0].map((rot) => (rot ? { rot, x: 7, sx: 1.18, sy: 1.18 } : { rot })) },
+    point: { 'lyr-nearArm': [-78, -82, -80, 0].map((rot) => (rot ? { rot, x: 6, y: -6, sx: 1.3, sy: 1.3 } : { rot })) },
+    highfive: {
+      'lyr-nearArm': [-108, -112, -110, -124, -106, 0].map((rot) => (rot ? { rot, x: 10, y: -4, sx: 1.3, sy: 1.3 } : { rot })),
+    },
+  },
   slug: 'roozi', name: 'Roozi', role: 'Words',
   eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#fca750', browColor: '#8a3a12',
   mouths: 'full',
@@ -417,7 +429,7 @@ const bothArms = (far: Pose[], near: Pose[] = far) => ({
 // the chest (the arms come forward, so they are drawn a little shorter), and
 // raised hands go out wide and a little further, clear of the pigtails.
 const GESTURE_ARMS: CharacterSpec['gestureArms'] = {
-  clap: bothArms([{ rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 }, { rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 }, { rot: 0 }]),
+  clap: bothArms(clapBeats({ rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 })),
   // each hand crosses to the other side, one above the other
   hug: bothArms(
     [{ rot: 56 }, { rot: 52 }, { rot: -78, y: 1 }, { rot: -82, y: 1 }, { rot: -80, y: 1 }, { rot: -82, y: 1 }, { rot: 0 }],
@@ -669,7 +681,12 @@ export const laki: CharacterSpec = {
   // A back foot is short and sits behind the shell, so raising it hides it:
   // for `cheer`, `highfive` and `stretch` the whole turtle rises instead. The
   // head gestures play on the head, which stands clear of the shell.
-  gestureFallback: ['cheer', 'highfive', 'stretch'],
+  // The arms stop below the shell's rim, where two hands meeting cannot be seen.
+  gestureFallback: ['cheer', 'highfive', 'stretch', 'clap', 'hug'],
+  // A wave has to come out past the shell to be seen at all.
+  gestureArms: {
+    wave: { 'lyr-nearArm': [-124, -98, -128, -100, 0].map((rot) => (rot ? { rot, x: 8, y: -8, sx: 1.3, sy: 1.3 } : { rot })) },
+  },
   // Read off the layers below. The head pokes out ahead of the shell, so it is
   // centred 14 forward: a 30-radius ball at (100, 52, 14) puts the eyes at
   // z≈38, the brows at z≈34 and the mouth at z≈38. The back flippers (the arm
@@ -1172,6 +1189,10 @@ export const charkhi: CharacterSpec = {
  */
 export const robo: CharacterSpec = {
   slug: 'robo', name: 'Robo', role: 'Questions',
+  gestureArms: {
+    clap: mirrored(clapBeats({ rot: -42, y: -4 }, { rot: -66, x: 4, y: -8 })),
+    hug: crossed,
+  },
   eyes: { x: [80, 120], y: 68, r: 11 }, lidColor: '#e0f7fa', browColor: '#1e1b4b',
   gaits: ['roll'],
   // Metal does not slump much, so spine travel stays small and the feeling

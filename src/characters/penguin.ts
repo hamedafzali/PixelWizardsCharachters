@@ -2,6 +2,7 @@ import { eyes, brows, mapPath } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import type { SculptMesh, Tone3D } from '../body3d.js'
 import { both, chain, bumps, flip, type V3 } from './sculpt-kit.js'
+import { clapBeats } from '../gestures.js'
 import { PENGUIN } from './provisional.js'
 
 const NAVY = '#2d5688', NAVY_FAR = '#22436e', WHITE = '#f6faff', AMBER = '#ffb51f', CORAL = '#ff6b6b', MINT = '#bdf3e2'
@@ -86,8 +87,8 @@ export const penguin: CharacterSpec = {
   // Flippers are short: they must swing far to read at all.
   gestureArms: {
     clap: {
-      'lyr-farArm': [{ rot: -64 }, { rot: -26 }, { rot: -64 }, { rot: -26 }, { rot: 0 }],
-      'lyr-nearArm': [{ rot: 64 }, { rot: 26 }, { rot: 64 }, { rot: 26 }, { rot: 0 }],
+      'lyr-farArm': clapBeats({ rot: -64 }, { rot: -26 }),
+      'lyr-nearArm': clapBeats({ rot: 64 }, { rot: 26 }),
     },
     wave: { 'lyr-nearArm': [{ rot: -106 }, { rot: -78 }, { rot: -112 }, { rot: -80 }, { rot: 0 }] },
   },

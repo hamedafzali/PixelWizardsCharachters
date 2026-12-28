@@ -136,7 +136,8 @@ test('every gesture lasts as long in 3D as in 2D, on every character', () => {
       // Main parts move exactly the layers the SVG rig moves.
       assert.deepEqual(
         parts.filter((p) => !p.extra).map((p) => p.target).sort(),
-        plan.parts.map((p) => gestureTarget(p.layer)).sort(),
+        // Optional 2D parts are ears riding a head layer; in 3D they ride the head joint.
+        plan.parts.filter((p) => !p.optional).map((p) => gestureTarget(p.layer)).sort(),
         `${spec.slug} ${g}`,
       )
     }
@@ -269,7 +270,8 @@ test('a stubby arm swings instead of reaching, and it still moves', () => {
   assert.deepEqual(armPose(rig, key), armPose(rig, { out: 90 }))
   const long = armRig(CHARACTERS.roozi, 'nearArm')
   assert.deepEqual(armPose(long, key), armPose(long, { reach: [5, -6, 10] }))
-  for (const g of ['wave', 'clap', 'shrug', 'point', 'hug', 'dance']) {
+  // Laki's clap and hug are opted out: his flippers cannot meet past the shell.
+  for (const g of ['wave', 'shrug', 'point', 'dance']) {
     const { frames } = trace('laki', g)
     const travel = Math.max(...frames.map((f) => f.near.distanceTo(frames[0].near)))
     assert.ok(travel > 10, `${g}: flipper moved only ${travel.toFixed(1)}`)

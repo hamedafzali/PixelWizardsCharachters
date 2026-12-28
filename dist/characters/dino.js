@@ -1,4 +1,6 @@
 import { eyes, brows, mapPath } from '../draw.js';
+import { mirrored, crossed } from './arm-poses.js';
+import { clapBeats } from '../gestures.js';
 import { both, chain, bumps, dots, flip } from './sculpt-kit.js';
 const SKIN = '#38bea8', DEEP = '#29a293', CREAM = '#effbd6', ORANGE = '#ffa02e', CLAW = '#fdfbe6';
 const WARM = { shade: [0.87, 0.64, 0.42], turn: [0.9, 0.8, 0.74], rim: [1, 0.72, 0.45] };
@@ -46,6 +48,11 @@ function leg(side) {
 }
 export const DINO_FIRE_ANCHOR = { x: 115, y: 99, z: 40, dir: [0.99, 0.12, 0] };
 export const dino = {
+    gestureArms: {
+        clap: mirrored(clapBeats({ rot: -44, y: -6 }, { rot: -70, x: 4, y: -10 })),
+        hug: crossed,
+        wave: { 'lyr-nearArm': [-126, -98, -130, -100, 0].map((rot) => (rot ? { rot, x: 8 } : { rot })) },
+    },
     slug: 'dino', name: 'Dino', role: 'Science',
     eyes: { x: [84, 116], y: 66, r: 10.5 }, lidColor: '#35bfa9', browColor: '#146a66',
     mouths: 'full',

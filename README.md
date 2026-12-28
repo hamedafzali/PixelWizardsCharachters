@@ -273,6 +273,9 @@ claps once, not after every clap. To repeat the same gesture, send `null` in
 between or call `playGesture`, which plays every time it is called. A frame
 that leaves `gesture` out changes nothing.
 
+Where the hands meet (`clap`, `hug`), the SVG rig moves the arm groups to the
+front of `.lyr-torso` while the gesture runs and puts them back when it ends.
+
 `playGesture` takes an `onEnd` callback, called once however the gesture ends:
 
 ```ts

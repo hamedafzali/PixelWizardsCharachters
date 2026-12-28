@@ -11,7 +11,7 @@ import { sampleAction } from './sample.js';
 import { IdleMicroMotion, blinkStyle } from './micro.js';
 import { FrameInterpolator } from './interpolate.js';
 import { LocomotionDriver, LOCO_TARGETS, FOLLOW_TARGETS, WEIGHTED_WALK, LOCO_FALLBACK_POSES, drivesGait, wrapPhase, samplePhase, } from './locomotion.js';
-import { planGesture } from './gestures.js';
+import { GESTURES, planGesture } from './gestures.js';
 import { VISEMES } from './visemes.js';
 import { SpeechTrack, scheduleSpeech, speakArgs, unspoken } from './speech.js';
 import { sanitizeFrame, validSize, isKnownGesture } from './validate.js';
@@ -162,6 +162,7 @@ export class ActorRig {
         this.sentGesture = null;
         this.playing = new Map();
         this.owners = new WeakMap();
+        this.lifted = new WeakMap();
         this.destroyed = false;
         this.loop = 0;
         this.raf = null;
@@ -557,7 +558,12 @@ export class ActorRig {
     }
     replayGestures() {
         const svg = this.svg;
-        for (const run of this.playing.values()) {
+        for (const [g, run] of this.playing) {
+            if (run.slug === this.spec.slug) {
+                const plan = this.planFor(g);
+                if (plan && plan.mode !== 'blocked')
+                    this.placeArms(g, plan);
+            }
             for (const part of run.parts) {
                 if (this.owners.get(part.el) !== run)
                     continue;
@@ -884,9 +890,10 @@ export class ActorRig {
         const suffix = plan.mode === 'fallback' ? '_fb' : '';
         const run = { onEnd, slug: this.spec.slug, start: this.heldAt ?? performance.now(), parts: [] };
         let dur = 0;
+        this.placeArms(g, plan);
         for (const part of plan.parts) {
             const el = svg.querySelector(`.${part.layer}`);
-            if (!el)
+            if (!el || (part.optional && this.owners.has(el)))
                 continue;
             const name = `caG_${g}_${part.layer}${suffix}${this.ownArms(g)}`;
             const animation = ensureAction(styleRootOf(svg), name, part.action);
@@ -922,6 +929,7 @@ export class ActorRig {
                 this.owners.delete(el);
                 el.style.animation = '';
                 mine = true;
+                this.lowerArm(el);
             }
             this.clearGesture(g);
             if (this.destroyed)
@@ -1007,6 +1015,36 @@ export class ActorRig {
             this.contrib.get(t)?.delete('stop');
         }
     }
+    placeArms(g, plan) {
+        if (plan.mode === 'blocked')
+            return;
+        for (const part of plan.parts) {
+            if (part.layer !== 'lyr-farArm' && part.layer !== 'lyr-nearArm')
+                continue;
+            const el = this.svg.querySelector(`.${part.layer}`);
+            if (!el)
+                continue;
+            const arm = part.layer === 'lyr-farArm' ? 'farArm' : 'nearArm';
+            const lift = plan.mode === 'parts' && !!GESTURES[g].meet && !this.spec.stacking?.front?.includes(arm);
+            if (lift)
+                this.liftArm(el);
+            else
+                this.lowerArm(el);
+        }
+    }
+    liftArm(el) {
+        const torso = el.closest('.lyr-torso');
+        if (!torso || this.lifted.has(el))
+            return;
+        const mark = el.ownerDocument.createComment('arm');
+        el.before(mark);
+        torso.append(el);
+        this.lifted.set(el, mark);
+    }
+    lowerArm(el) {
+        this.lifted.get(el)?.replaceWith(el);
+        this.lifted.delete(el);
+    }
     ownArms(g) {
         const own = this.spec.gestureArms?.[g] || this.spec.armReach !== undefined;
         return own ? `_${this.spec.slug}` : '';
@@ -1033,6 +1071,8 @@ export class ActorRig {
         else
             this.scrubbing.add(g);
         const suffix = plan.mode === 'fallback' ? '_fb' : '';
+        if (t !== null)
+            this.placeArms(g, plan);
         for (const part of plan.parts) {
             const el = svg.querySelector(`.${part.layer}`);
             if (!el)
@@ -1043,6 +1083,7 @@ export class ActorRig {
                 el.style.animationDelay = '';
                 el.style.animationPlayState = '';
                 el.style.transform = '';
+                this.lowerArm(el);
                 continue;
             }
             const clamped = Math.max(0, Math.min(1, t));

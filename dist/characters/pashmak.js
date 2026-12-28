@@ -1,4 +1,5 @@
 import { eyes, brows } from '../draw.js';
+import { clapBeats } from '../gestures.js';
 const LID = { cover: 0.74, line: 0.15 };
 const EDGE = 'stroke="#8294ad" stroke-width="1.5" stroke-linejoin="round"';
 const HEAD = 'M100 40C125 40 142 56 142 78C142 83 141 86 140 89Q148 92 147 97Q143 98 139 98Q144 103 141 107Q135 107 130 108' +
@@ -34,8 +35,8 @@ export const pashmak = {
     stacking: { front: ['farArm', 'nearArm'] },
     gestureArms: {
         clap: {
-            'lyr-farArm': [{ rot: -70 }, { rot: -36 }, { rot: -70 }, { rot: -36 }, { rot: 0 }],
-            'lyr-nearArm': [{ rot: 70 }, { rot: 36 }, { rot: 70 }, { rot: 36 }, { rot: 0 }],
+            'lyr-farArm': clapBeats({ rot: -70 }, { rot: -36 }),
+            'lyr-nearArm': clapBeats({ rot: 70 }, { rot: 36 }),
         },
         hug: {
             'lyr-farArm': [{ rot: 30 }, { rot: 28 }, { rot: -90 }, { rot: -96 }, { rot: -92 }, { rot: -96 }, { rot: 0 }],

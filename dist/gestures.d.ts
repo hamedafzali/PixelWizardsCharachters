@@ -1,5 +1,5 @@
 import { type Gesture, type Locomotion, type CharacterSpec } from './types.js';
-import type { TimedAction } from './timing.js';
+import type { TimedAction, Pose } from './timing.js';
 import { type GaitName, type LocoTarget } from './locomotion.js';
 /**
  * The gesture library.
@@ -35,17 +35,31 @@ import { type GaitName, type LocoTarget } from './locomotion.js';
 export interface GesturePart {
     layer: string;
     action: TimedAction;
-    /** left out, rather than calling for the fallback, when the character has no such layer */
+    /** set on the planned copy of a `GestureDef.extras` entry */
     optional?: boolean;
+    /** for an extra: a second layer the character must have, or the part is left out */
+    needs?: string;
 }
 export interface GestureDef {
+    /**
+     * The hands meet in front of the body: the rig paints both arms in front for
+     * as long as the gesture runs, and puts them back after it.
+     */
+    meet?: boolean;
     /** Played together as one gesture. All layers must exist or the fallback runs. */
     parts: GesturePart[];
+    /**
+     * Added to `parts` on characters that have the layers, and left out on the
+     * others: never a reason to fall back.
+     */
+    extras?: GesturePart[];
     /** Whole-body stand-in for a character missing a limb, or one whose limb is busy. */
     fallback?: GesturePart;
     /** Locomotion states this gesture is *semantically* allowed in. */
     during: readonly Locomotion[];
 }
+/** Three quick claps, then a short hold, so the arms only drop at the very end. */
+export declare const clapBeats: (open: Pose, shut: Pose) => Pose[];
 /** The gesture library, one `GestureDef` per `Gesture` name. See the module doc comment for `parts`, `fallback` and `during`. */
 export declare const GESTURES: Record<Gesture, GestureDef>;
 /** `GESTURES`' own keys, so a consumer never keeps a hand-written second list that can drift from the registry. */

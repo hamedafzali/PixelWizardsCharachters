@@ -1,6 +1,8 @@
 import { eyes, brows } from '../draw.js';
 import { AVA_SCULPT } from './ava3d.js';
 import { skinTone } from './people-kit.js';
+import { mirrored, crossed } from './arm-poses.js';
+import { clapBeats } from '../gestures.js';
 import { kian } from './kian.js';
 import { nova } from './nova.js';
 export { kian, nova };
@@ -75,6 +77,15 @@ function arm(side) {
     };
 }
 export const roozi = {
+    gestureArms: {
+        clap: mirrored(clapBeats({ rot: -38, y: -4 }, { rot: -68, x: 10, y: -9 })),
+        hug: crossed,
+        wave: { 'lyr-nearArm': [-124, -96, -128, -98, 0].map((rot) => (rot ? { rot, x: 7, sx: 1.18, sy: 1.18 } : { rot })) },
+        point: { 'lyr-nearArm': [-78, -82, -80, 0].map((rot) => (rot ? { rot, x: 6, y: -6, sx: 1.3, sy: 1.3 } : { rot })) },
+        highfive: {
+            'lyr-nearArm': [-108, -112, -110, -124, -106, 0].map((rot) => (rot ? { rot, x: 10, y: -4, sx: 1.3, sy: 1.3 } : { rot })),
+        },
+    },
     slug: 'roozi', name: 'Roozi', role: 'Words',
     eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#fca750', browColor: '#8a3a12',
     mouths: 'full',
@@ -341,7 +352,7 @@ const bothArms = (far, near = far) => ({
     'lyr-nearArm': near.map((p) => ({ ...p, rot: -(p.rot ?? 0), x: -(p.x ?? 0) })),
 });
 const GESTURE_ARMS = {
-    clap: bothArms([{ rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 }, { rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 }, { rot: 0 }]),
+    clap: bothArms(clapBeats({ rot: -57, y: -7, sx: 0.88, sy: 0.88 }, { rot: -22, y: -7, sx: 0.88, sy: 0.88 })),
     hug: bothArms([{ rot: 56 }, { rot: 52 }, { rot: -78, y: 1 }, { rot: -82, y: 1 }, { rot: -80, y: 1 }, { rot: -82, y: 1 }, { rot: 0 }], [{ rot: 56 }, { rot: 52 }, { rot: -78, y: -6 }, { rot: -82, y: -6 }, { rot: -80, y: -6 }, { rot: -82, y: -6 }, { rot: 0 }]),
     cheer: bothArms([{ rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 82, x: -4, sx: 1.18, sy: 1.18 }, { rot: 102, x: -4, sx: 1.18, sy: 1.18 }, { rot: 84, x: -4, sx: 1.18, sy: 1.18 }, { rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 0 }]),
     stretch: bothArms([{ rot: 56, x: -3, sx: 1.08, sy: 1.08 }, { rot: 96, x: -4, sx: 1.18, sy: 1.18 }, { rot: 101, x: -4, sx: 1.18, sy: 1.18 }, { rot: 99, x: -4, sx: 1.18, sy: 1.18 }, { rot: 50 }, { rot: 0 }]),
@@ -528,7 +539,10 @@ export const laki = {
         proud: { headDrop: -3, sink: -5 },
         shy: { headDrop: 2, sink: 3 },
     },
-    gestureFallback: ['cheer', 'highfive', 'stretch'],
+    gestureFallback: ['cheer', 'highfive', 'stretch', 'clap', 'hug'],
+    gestureArms: {
+        wave: { 'lyr-nearArm': [-124, -98, -128, -100, 0].map((rot) => (rot ? { rot, x: 8, y: -8, sx: 1.3, sy: 1.3 } : { rot })) },
+    },
     body3d: {
         layers: {
             farArm: {
@@ -849,6 +863,10 @@ export const charkhi = {
 };
 export const robo = {
     slug: 'robo', name: 'Robo', role: 'Questions',
+    gestureArms: {
+        clap: mirrored(clapBeats({ rot: -42, y: -4 }, { rot: -66, x: 4, y: -8 })),
+        hug: crossed,
+    },
     eyes: { x: [80, 120], y: 68, r: 11 }, lidColor: '#e0f7fa', browColor: '#1e1b4b',
     gaits: ['roll'],
     posture: {

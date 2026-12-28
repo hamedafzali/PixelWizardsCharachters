@@ -1,4 +1,5 @@
 import { eyes, brows } from '../draw.js';
+import { clapBeats } from '../gestures.js';
 const curlAt = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#nvHair)"/>`;
 const puff = (side) => {
     const x = (dx) => 100 + side * dx;
@@ -38,7 +39,7 @@ const bothArms = (far, near = far) => ({
     'lyr-nearArm': near.map((p) => ({ ...p, rot: -(p.rot ?? 0), x: -(p.x ?? 0) })),
 });
 const GESTURE_ARMS = {
-    clap: bothArms([{ rot: -57, y: -8, sx: 0.85, sy: 0.85 }, { rot: -22, y: -8, sx: 0.85, sy: 0.85 }, { rot: -57, y: -8, sx: 0.85, sy: 0.85 }, { rot: -22, y: -8, sx: 0.85, sy: 0.85 }, { rot: 0 }]),
+    clap: bothArms(clapBeats({ rot: -57, y: -8, sx: 0.85, sy: 0.85 }, { rot: -22, y: -8, sx: 0.85, sy: 0.85 })),
     hug: bothArms([{ rot: 56 }, { rot: 52 }, { rot: -88, y: 1 }, { rot: -92, y: 1 }, { rot: -90, y: 1 }, { rot: -92, y: 1 }, { rot: 0 }], [{ rot: 56 }, { rot: 52 }, { rot: -88, y: -6 }, { rot: -92, y: -6 }, { rot: -90, y: -6 }, { rot: -92, y: -6 }, { rot: 0 }]),
     cheer: bothArms([{ rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 82, x: -4, sx: 1.18, sy: 1.18 }, { rot: 102, x: -4, sx: 1.18, sy: 1.18 }, { rot: 84, x: -4, sx: 1.18, sy: 1.18 }, { rot: 98, x: -4, sx: 1.18, sy: 1.18 }, { rot: 0 }]),
     stretch: bothArms([{ rot: 56, x: -3, sx: 1.08, sy: 1.08 }, { rot: 96, x: -4, sx: 1.18, sy: 1.18 }, { rot: 101, x: -4, sx: 1.18, sy: 1.18 }, { rot: 99, x: -4, sx: 1.18, sy: 1.18 }, { rot: 50 }, { rot: 0 }]),

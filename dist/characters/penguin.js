@@ -1,5 +1,6 @@
 import { eyes, brows, mapPath } from '../draw.js';
 import { both, chain, bumps, flip } from './sculpt-kit.js';
+import { clapBeats } from '../gestures.js';
 import { PENGUIN } from './provisional.js';
 const NAVY = '#2d5688', NAVY_FAR = '#22436e', WHITE = '#f6faff', AMBER = '#ffb51f', CORAL = '#ff6b6b', MINT = '#bdf3e2';
 const WARM = { shade: [0.87, 0.64, 0.42], turn: [0.9, 0.8, 0.74], rim: [1, 0.72, 0.45] };
@@ -63,8 +64,8 @@ export const penguin = {
     stacking: { front: ['farArm'] },
     gestureArms: {
         clap: {
-            'lyr-farArm': [{ rot: -64 }, { rot: -26 }, { rot: -64 }, { rot: -26 }, { rot: 0 }],
-            'lyr-nearArm': [{ rot: 64 }, { rot: 26 }, { rot: 64 }, { rot: 26 }, { rot: 0 }],
+            'lyr-farArm': clapBeats({ rot: -64 }, { rot: -26 }),
+            'lyr-nearArm': clapBeats({ rot: 64 }, { rot: 26 }),
         },
         wave: { 'lyr-nearArm': [{ rot: -106 }, { rot: -78 }, { rot: -112 }, { rot: -80 }, { rot: 0 }] },
     },

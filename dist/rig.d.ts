@@ -187,6 +187,8 @@ export declare class ActorRig {
     private playing;
     /** which gesture run each animated element belongs to */
     private owners;
+    /** Arms painted in front for now, and the mark of where each came from. */
+    private lifted;
     /** set by destroy(), cleared by mount(): nothing runs in between */
     private destroyed;
     /** bumped per animation loop, so a stopped one cannot re-arm itself */
@@ -488,6 +490,14 @@ export declare class ActorRig {
     private tickEase;
     /** Forget what is easing on `target`, or on every target. */
     private dropEase;
+    /**
+     * Paint the arms in front of the body for a gesture whose hands meet there,
+     * and put them back for any other. Call before the animations are set:
+     * moving an element restarts whatever is running on it.
+     */
+    private placeArms;
+    private liftArm;
+    private lowerArm;
     /** A name suffix for keyframes that are this character's alone. */
     private ownArms;
     /**

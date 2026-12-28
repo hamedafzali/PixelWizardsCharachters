@@ -4,9 +4,9 @@
       "jump": "rig-body",
       "spin": "rig-body",
       "wave": "lyr-nearArm",
-      "nod": "lyr-head",
+      "nod": "lyr-head+lyr-earL+lyr-earR",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head+lyr-earL+lyr-earR",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -16,7 +16,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head+lyr-earL+lyr-earR",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -28,9 +28,9 @@
       "jump": "rig-body",
       "spin": "rig-body",
       "wave": "lyr-nearArm",
-      "nod": "lyr-head",
+      "nod": "lyr-head+lyr-earL+lyr-earR",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head+lyr-earL+lyr-earR",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -40,7 +40,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head+lyr-earL+lyr-earR",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -52,9 +52,9 @@
       "jump": "rig-body",
       "spin": "rig-body",
       "wave": "lyr-nearArm",
-      "nod": "lyr-head",
+      "nod": "lyr-head+lyr-earL+lyr-earR",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head+lyr-earL+lyr-earR",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -64,7 +64,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head+lyr-earL+lyr-earR",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -78,17 +78,17 @@
       "wave": "lyr-nearArm",
       "nod": "lyr-head",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
-      "clap": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head",
+      "clap": "fallback:character-opt-out",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
       "nuzzle": "lyr-head",
       "cheer": "fallback:character-opt-out",
       "highfive": "fallback:character-opt-out",
-      "hug": "lyr-farArm+lyr-nearArm",
+      "hug": "fallback:character-opt-out",
       "stretch": "fallback:character-opt-out",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -100,9 +100,9 @@
       "jump": "rig-body",
       "spin": "rig-body",
       "wave": "lyr-nearArm",
-      "nod": "lyr-head",
+      "nod": "lyr-head+lyr-earL+lyr-earR",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head+lyr-earL+lyr-earR",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -112,7 +112,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head+lyr-earL+lyr-earR",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -124,9 +124,9 @@
       "jump": "rig-body",
       "spin": "rig-body",
       "wave": "lyr-nearArm",
-      "nod": "lyr-head",
+      "nod": "lyr-head+lyr-earL+lyr-earR",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head+lyr-earL+lyr-earR",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -136,7 +136,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head+lyr-earL+lyr-earR",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -148,9 +148,9 @@
       "jump": "rig-body",
       "spin": "rig-body",
       "wave": "lyr-nearArm",
-      "nod": "lyr-head",
+      "nod": "lyr-head+lyr-earL+lyr-earR",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head+lyr-earL+lyr-earR",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -160,7 +160,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head+lyr-earL+lyr-earR",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -174,7 +174,7 @@
       "wave": "lyr-nearArm",
       "nod": "lyr-head",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -184,7 +184,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -220,9 +220,9 @@
       "jump": "rig-body",
       "spin": "rig-body",
       "wave": "lyr-nearArm",
-      "nod": "lyr-head",
+      "nod": "lyr-head+lyr-earL+lyr-earR",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head+lyr-earL+lyr-earR",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -232,7 +232,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head+lyr-earL+lyr-earR",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -246,7 +246,7 @@
       "wave": "lyr-nearArm",
       "nod": "lyr-head",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -256,7 +256,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -270,7 +270,7 @@
       "wave": "lyr-nearArm",
       "nod": "lyr-head",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -280,7 +280,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -294,7 +294,7 @@
       "wave": "lyr-nearArm",
       "nod": "lyr-head",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -304,7 +304,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -318,7 +318,7 @@
       "wave": "lyr-nearArm",
       "nod": "lyr-head",
       "shake": "lyr-head",
-      "shrug": "lyr-farArm+lyr-nearArm",
+      "shrug": "lyr-farArm+lyr-nearArm+lyr-head",
       "clap": "lyr-farArm+lyr-nearArm",
       "point": "lyr-nearArm",
       "bounce": "rig-body",
@@ -328,7 +328,7 @@
       "hug": "lyr-farArm+lyr-nearArm",
       "stretch": "lyr-farArm+lyr-nearArm+rig-body",
       "dance": "rig-body+lyr-farArm+lyr-nearArm",
-      "bow": "rig-body",
+      "bow": "rig-body+lyr-head",
       "wiggle": "rig-body",
       "giggle": "rig-body",
       "peek": "rig-body+lyr-head",
@@ -824,7 +824,7 @@
     },
     "gestures": {
       "nod": {
-        "margin": 10.501,
+        "margin": 6.001,
         "channel": "mouth",
         "t": 0.354
       },
@@ -856,7 +856,9 @@
     },
     "optOut": [
       "cheer",
+      "clap",
       "highfive",
+      "hug",
       "stretch"
     ]
   },
@@ -874,7 +876,7 @@
     },
     "worstGesture": {
       "nod": {
-        "overlap": 181.12,
+        "overlap": 131.04,
         "t": 0.233
       },
       "shake": {
@@ -913,7 +915,7 @@
     },
     "worstGesture": {
       "nod": {
-        "overlap": 356,
+        "overlap": 290,
         "t": 0.233
       },
       "shake": {
@@ -1038,7 +1040,7 @@
         "0.5": [
           0,
           0,
-          -61.597,
+          -125.539,
           1,
           1
         ],
@@ -1066,7 +1068,7 @@
         ],
         "0.5": [
           0,
-          -0.179,
+          -0.495,
           0,
           1,
           1
@@ -1118,15 +1120,15 @@
       "at": {
         "0.1": [
           0,
-          0.764,
-          -1.719,
+          1.165,
+          -3.183,
           1.032,
           0.959
         ],
         "0.5": [
           0,
-          0,
-          29.056,
+          -9,
+          55.056,
           1,
           1
         ],
@@ -1148,24 +1150,24 @@
       "at": {
         "0.1": [
           0,
-          1.068,
-          3.205,
-          1.045,
-          0.942
+          1.181,
+          3.542,
+          1.049,
+          0.936
         ],
         "0.5": [
           0,
           0,
-          -35.495,
+          -20.371,
           1,
           1
         ],
         "0.9": [
           0,
-          -0.488,
+          0.245,
           0,
-          0.98,
-          1.026
+          1.016,
+          0.98
         ]
       }
     },
@@ -1176,18 +1178,18 @@
       ],
       "at": {
         "0.1": [
-          0,
+          -0.266,
           0.996,
           4.151,
           1.042,
           0.946
         ],
         "0.5": [
-          0,
+          4,
           0,
           -86.143,
-          1,
-          1
+          1.15,
+          1.15
         ],
         "0.9": [
           0,
@@ -1293,18 +1295,18 @@
       ],
       "at": {
         "0.1": [
-          0,
-          1.133,
+          -0.453,
+          1.331,
           4.719,
           1.047,
           0.939
         ],
         "0.5": [
-          0,
-          0,
-          -116.53,
-          1,
-          1
+          5.755,
+          -2.755,
+          -120.693,
+          1.21,
+          1.21
         ],
         "0.9": [
           0,
@@ -1325,14 +1327,14 @@
         "0.1": [
           0,
           0.72,
-          -3,
+          3,
           1.03,
           0.961
         ],
         "0.5": [
           0,
           0,
-          -37.19,
+          -66.785,
           1,
           1
         ],
@@ -1416,16 +1418,16 @@
         "0.1": [
           0,
           0.6,
-          -0.45,
+          0,
           1.025,
           0.968
         ],
         "0.5": [
           0,
+          2,
           0,
-          9.768,
-          1.048,
-          0.825
+          1.028,
+          0.902
         ],
         "0.9": [
           0,

@@ -1,5 +1,6 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
+import { clapBeats } from '../gestures.js'
 
 const LID = { cover: 0.74, line: 0.15 }
 /** the one edge colour, and its width */
@@ -57,8 +58,8 @@ export const khersi: CharacterSpec = {
   stacking: { front: ['farArm', 'nearArm'] },
   gestureArms: {
     clap: {
-      'lyr-farArm': [{ rot: -82 }, { rot: -46 }, { rot: -82 }, { rot: -46 }, { rot: 0 }],
-      'lyr-nearArm': [{ rot: 82 }, { rot: 46 }, { rot: 82 }, { rot: 46 }, { rot: 0 }],
+      'lyr-farArm': clapBeats({ rot: -82 }, { rot: -46 }),
+      'lyr-nearArm': clapBeats({ rot: 82 }, { rot: 46 }),
     },
     hug: {
       'lyr-farArm': [{ rot: 30 }, { rot: 28 }, { rot: -96 }, { rot: -102 }, { rot: -98 }, { rot: -102 }, { rot: 0 }],

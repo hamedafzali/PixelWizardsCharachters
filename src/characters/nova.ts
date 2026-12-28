@@ -1,5 +1,6 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
+import { clapBeats } from '../gestures.js'
 import type { Pose } from '../timing.js'
 
 /*
@@ -73,7 +74,7 @@ const bothArms = (far: Pose[], near: Pose[] = far) => ({
 // the chest (the arms come forward, so they are drawn a little shorter), and
 // raised hands go out wide and a little further, clear of the helmet.
 const GESTURE_ARMS: CharacterSpec['gestureArms'] = {
-  clap: bothArms([{ rot: -57, y: -8, sx: 0.85, sy: 0.85 }, { rot: -22, y: -8, sx: 0.85, sy: 0.85 }, { rot: -57, y: -8, sx: 0.85, sy: 0.85 }, { rot: -22, y: -8, sx: 0.85, sy: 0.85 }, { rot: 0 }]),
+  clap: bothArms(clapBeats({ rot: -57, y: -8, sx: 0.85, sy: 0.85 }, { rot: -22, y: -8, sx: 0.85, sy: 0.85 })),
   // each hand crosses to the other side, one above the other
   hug: bothArms(
     [{ rot: 56 }, { rot: 52 }, { rot: -88, y: 1 }, { rot: -92, y: 1 }, { rot: -90, y: 1 }, { rot: -92, y: 1 }, { rot: 0 }],

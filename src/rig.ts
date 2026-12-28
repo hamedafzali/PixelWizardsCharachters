@@ -17,7 +17,7 @@ import {
   LocomotionDriver, LOCO_TARGETS, FOLLOW_TARGETS, WEIGHTED_WALK, LOCO_FALLBACK_POSES, drivesGait, wrapPhase, samplePhase,
   type GaitName, type LocoTarget,
 } from './locomotion.js'
-import { planGesture, type GesturePart, type GesturePlan } from './gestures.js'
+import { GESTURES, planGesture, type GesturePart, type GesturePlan } from './gestures.js'
 import { VISEMES } from './visemes.js'
 import { SpeechTrack, scheduleSpeech, speakArgs, unspoken, type VisemeCue, type SpeakOptions, type SpeechHandle } from './speech.js'
 import { sanitizeFrame, validSize, isKnownGesture, type OnInvalidFrame } from './validate.js'
@@ -357,6 +357,8 @@ export class ActorRig {
   private playing = new Map<Gesture, PlayingGesture>()
   /** which gesture run each animated element belongs to */
   private owners = new WeakMap<SVGElement, PlayingGesture>()
+  /** Arms painted in front for now, and the mark of where each came from. */
+  private lifted = new WeakMap<SVGElement, Comment>()
   /** set by destroy(), cleared by mount(): nothing runs in between */
   private destroyed = false
   /** bumped per animation loop, so a stopped one cannot re-arm itself */
@@ -854,7 +856,11 @@ export class ActorRig {
    */
   private replayGestures(): void {
     const svg = this.svg!
-    for (const run of this.playing.values()) {
+    for (const [g, run] of this.playing) {
+      if (run.slug === this.spec.slug) {
+        const plan = this.planFor(g)
+        if (plan && plan.mode !== 'blocked') this.placeArms(g, plan)
+      }
       for (const part of run.parts) {
         if (this.owners.get(part.el) !== run) continue
         // The old element is gone either way; another character's is not taken.
@@ -1340,9 +1346,11 @@ export class ActorRig {
     const suffix = plan.mode === 'fallback' ? '_fb' : ''
     const run: PlayingGesture = { onEnd, slug: this.spec.slug, start: this.heldAt ?? performance.now(), parts: [] }
     let dur = 0
+    this.placeArms(g, plan)
     for (const part of plan.parts) {
       const el = svg.querySelector<SVGElement>(`.${part.layer}`)
-      if (!el) continue
+      // An extra never takes a layer from a gesture that is using it.
+      if (!el || (part.optional && this.owners.has(el))) continue
       const name = `caG_${g}_${part.layer}${suffix}${this.ownArms(g)}`
       const animation = ensureAction(styleRootOf(svg), name, part.action)
       // Restart even if the same gesture is still playing.
@@ -1380,6 +1388,7 @@ export class ActorRig {
         this.owners.delete(el)
         el.style.animation = ''
         mine = true
+        this.lowerArm(el)
       }
       this.clearGesture(g)
       if (this.destroyed) return
@@ -1473,6 +1482,38 @@ export class ActorRig {
     }
   }
 
+  /**
+   * Paint the arms in front of the body for a gesture whose hands meet there,
+   * and put them back for any other. Call before the animations are set:
+   * moving an element restarts whatever is running on it.
+   */
+  private placeArms(g: Gesture, plan: GesturePlan): void {
+    if (plan.mode === 'blocked') return
+    for (const part of plan.parts) {
+      if (part.layer !== 'lyr-farArm' && part.layer !== 'lyr-nearArm') continue
+      const el = this.svg!.querySelector<SVGElement>(`.${part.layer}`)
+      if (!el) continue
+      const arm = part.layer === 'lyr-farArm' ? 'farArm' : 'nearArm'
+      const lift = plan.mode === 'parts' && !!GESTURES[g].meet && !this.spec.stacking?.front?.includes(arm)
+      if (lift) this.liftArm(el)
+      else this.lowerArm(el)
+    }
+  }
+
+  private liftArm(el: SVGElement): void {
+    const torso = el.closest('.lyr-torso')
+    if (!torso || this.lifted.has(el)) return
+    const mark = el.ownerDocument.createComment('arm')
+    el.before(mark)
+    torso.append(el)
+    this.lifted.set(el, mark)
+  }
+
+  private lowerArm(el: SVGElement): void {
+    this.lifted.get(el)?.replaceWith(el)
+    this.lifted.delete(el)
+  }
+
   /** A name suffix for keyframes that are this character's alone. */
   private ownArms(g: Gesture): string {
     const own = this.spec.gestureArms?.[g] || this.spec.armReach !== undefined
@@ -1542,6 +1583,7 @@ export class ActorRig {
     else this.scrubbing.add(g)
 
     const suffix = plan.mode === 'fallback' ? '_fb' : ''
+    if (t !== null) this.placeArms(g, plan)
     for (const part of plan.parts) {
       const el = svg.querySelector<SVGElement>(`.${part.layer}`)
       if (!el) continue
@@ -1552,6 +1594,7 @@ export class ActorRig {
         el.style.animationDelay = ''
         el.style.animationPlayState = ''
         el.style.transform = ''
+        this.lowerArm(el)
         continue
       }
       const clamped = Math.max(0, Math.min(1, t))

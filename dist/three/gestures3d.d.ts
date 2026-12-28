@@ -57,4 +57,6 @@ export declare function gestureTarget(cls: string): MotionTarget | null;
  * The actions a planned gesture plays on a 3D model. `gaitLayers` are the layer
  * classes a running gait drives (`gaitDrivenLayers`).
  */
-export declare function resolveGesture3D(g: Gesture, plan: GesturePlan, spec: CharacterSpec, has: (l: LayerName) => boolean, gaitLayers?: ReadonlySet<string>): ResolvedPart[];
+export declare function resolveGesture3D(g: Gesture, plan: GesturePlan, spec: CharacterSpec, has: (l: LayerName) => boolean, gaitLayers?: ReadonlySet<string>, 
+/** the figure is turned so that its near arm is toward the viewer */
+farSide?: boolean): ResolvedPart[];

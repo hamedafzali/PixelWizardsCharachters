@@ -14,6 +14,7 @@ import { both, chain, flip, type V3 } from './sculpt-kit.js'
  * coordinates across torso and legs, so a swinging leg never shows a seam, and
  * the hoodie's waistband is `torsoFront` so it stays over the near leg.
  */
+import { clapBeats } from '../gestures.js'
 
 const HEAD = 'M100 30C125 30 139 46 139 67C139 90 122 105 100 105C78 105 61 90 61 67C61 46 75 30 100 30Z'
 
@@ -61,7 +62,7 @@ const bothArms = (far: Pose[], near: Pose[] = far) => ({
 // the chest (the arms come forward, so they are drawn a little shorter), and
 // raised hands go out wide and a little further, clear of the head.
 const GESTURE_ARMS: CharacterSpec['gestureArms'] = {
-  clap: bothArms([{ rot: -51, y: -6, sx: 0.85, sy: 0.85 }, { rot: -22, y: -6, sx: 0.85, sy: 0.85 }, { rot: -51, y: -6, sx: 0.85, sy: 0.85 }, { rot: -22, y: -6, sx: 0.85, sy: 0.85 }, { rot: 0 }]),
+  clap: bothArms(clapBeats({ rot: -51, y: -6, sx: 0.85, sy: 0.85 }, { rot: -22, y: -6, sx: 0.85, sy: 0.85 })),
   // each hand crosses to the other side, one above the other
   hug: bothArms(
     [{ rot: 56 }, { rot: 52 }, { rot: -78, y: 1 }, { rot: -82, y: 1 }, { rot: -80, y: 1 }, { rot: -82, y: 1 }, { rot: 0 }],

@@ -4,17 +4,19 @@ const quiet = { anticipation: QUIET, settle: QUIET };
 const flipUp = { out: 135, lift: 16, slide: 32, stretch: 1.5 };
 const flipMid = { out: 90, lift: 7, slide: 30, stretch: 1.5 };
 const flipIn = { out: 5, fwd: 60, across: 55, slide: 34 };
-const clapOpen = { reach: [34, -4, 10], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } };
+const clapOpen = { reach: [21, -5, 11], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } };
 const clapShut = { reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } };
-const waveOut = { out: 110, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipMid };
-const waveIn = { out: 140, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipUp };
-const shrugArms = { out: 55, fwd: 55, across: -40, lift: 9, slide: 4, stubby: { out: 95, lift: 14, slide: 30, stretch: 1.5 } };
-const pointArm = { out: 96, across: 38, slide: 5, stretch: 1.3, stubby: { out: 105, across: 25, lift: 9, slide: 34, stretch: 1.5 } };
-const fiveUp = { out: 132, fwd: -18, lift: 7, slide: 4, stretch: 1.4 };
-const fivePush = { out: 132, fwd: -44, lift: 10, slide: 16, stretch: 1.5 };
+const waveOut = { out: 120, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipMid };
+const waveIn = { out: 150, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipUp };
+const shrugArms = { out: 40, fwd: 45, across: -40, lift: 12, slide: 4, stubby: { out: 95, lift: 14, slide: 30, stretch: 1.5 } };
+const pointArm = { out: 106, lift: 3, across: 38, slide: 5, stretch: 1.3, stubby: { out: 105, across: 25, lift: 9, slide: 34, stretch: 1.5 } };
+const fiveUp = { out: 152, fwd: -18, lift: 10, slide: 2, stretch: 1.5 };
+const fivePush = { out: 150, fwd: -36, lift: 11, slide: 3, stretch: 1.5 };
 const hugOpen = { out: 96, fwd: 25, across: -15, stretch: 1.15, stubby: flipMid };
 const hugFar = { reach: [-15, 0, 7], stubby: flipIn, broad: { out: -76, fwd: 30, slide: 30, lift: -5, stretch: 1.15 } };
 const hugNear = { reach: [-15, -17, 11], stubby: flipIn, broad: { out: -72, fwd: 36, slide: 26, lift: -14, stretch: 1.15 } };
+const cheerUp = { out: 156, fwd: -14, lift: 12, slide: 4, stretch: 1.5 };
+const cheerPump = { out: 140, fwd: -18, lift: 8, slide: 4, stretch: 1.45 };
 const armsUp = { out: 130, fwd: -28, lift: 5, slide: 8, stretch: 1.35 };
 const armsHigh = { out: 134, fwd: -20, lift: 7, slide: 6, stretch: 1.4 };
 const armsPump = { out: 108, fwd: -30, slide: 6, stretch: 1.2 };
@@ -38,6 +40,7 @@ const twist = (...deg) => [
     add('nearLeg', deg.map((rotY) => ({ rotY: -rotY }))),
     add('farLeg', deg.map((rotY) => ({ rotY: -rotY }))),
 ];
+const tailAside = add('tail', [{ rot: 18 }, { rot: 20 }, { rot: 18 }, {}]);
 const wag = (beats) => add('tail', [...Array.from({ length: beats }, (_, i) => {
         const s = i % 2 ? -1 : 1;
         return { rot: 13 * s, rotY: 30 * s };
@@ -45,17 +48,17 @@ const wag = (beats) => add('tail', [...Array.from({ length: beats }, (_, i) => {
 export const GESTURES_3D = {
     wave: {
         parts: [{ on: 'nearArm', keys: [waveOut, waveIn, waveOut, waveIn, waveOut, 'rest'] }],
-        extras: [add('head', [{ rot: -8 }, { rot: -9 }, { rot: -8 }, { rot: -9 }, { rot: -7 }, {}])],
+        extras: [add('head', [{ rot: -8 }, { rot: -9 }, { rot: -8 }, { rot: -9 }, { rot: -7 }, {}]), tailAside],
         fallback: [
             { on: 'body', poses: [{ rot: -9, rotY: -20 }, { rot: 9, rotY: 20 }, { rot: -7, rotY: -15 }, {}] },
             wag(3),
         ],
     },
     clap: {
-        parts: [{ on: 'arms', keys: [clapOpen, clapShut, clapOpen, clapShut, clapOpen, 'rest'] }],
+        parts: [{ on: 'arms', settle: QUIET, settleTime: 0.03, keys: [clapOpen, clapShut, clapOpen, clapShut, clapOpen, clapShut, clapShut, 'rest'] }],
         extras: [
-            add('body', [{ y: -1 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: -1 }, {}]),
-            add('head', pitch(-4, 8, -4, 8, -3, 0)),
+            add('body', [{ y: -1 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: 1 }, {}]),
+            add('head', pitch(-4, 8, -4, 8, -4, 8, 5, 0)),
         ],
         fallback: [
             {
@@ -65,24 +68,25 @@ export const GESTURES_3D = {
         ],
     },
     shrug: {
-        parts: [{ on: 'arms', keys: [shrugArms, shrugArms, shrugArms, 'rest'] }],
-        extras: [add('head', [{ rot: 13, y: 3 }, { rot: 14, y: 3 }, { rot: 13, y: 3 }, {}])],
+        parts: [{ on: 'arms', settle: QUIET, settleTime: 0.1, keys: [shrugArms, shrugArms, shrugArms, shrugArms, shrugArms, 'rest'] }],
+        extras: [add('head', [{ rot: 13, y: 3 }, { rot: 14, y: 3 }, { rot: 14, y: 3 }, { rot: 14, y: 3 }, { rot: 13, y: 3 }, {}])],
         fallback: [
             { on: 'body', poses: [{ y: -5, sx: 1.03, sy: 0.97, rot: 7 }, { y: -5, sx: 1.03, sy: 0.97, rot: 8 }, {}] },
         ],
     },
     point: {
-        parts: [{ on: 'nearArm', keys: [pointArm, pointArm, pointArm, 'rest'] }],
+        parts: [{ on: 'nearArm', settle: QUIET, settleTime: 0.1, keys: [pointArm, pointArm, pointArm, pointArm, pointArm, 'rest'] }],
         extras: [
-            ...twist(2, 3, 2, 0),
-            add('head', [{ rot: 7 }, { rot: 8 }, { rot: 7 }, {}]),
+            ...twist(2, 3, 3, 3, 2, 0),
+            add('head', [{ rot: 7 }, { rot: 8 }, { rot: 8 }, { rot: 8 }, { rot: 7 }, {}]),
+            tailAside,
         ],
         fallback: [
             { on: 'body', poses: [{ x: 6, rot: 9 }, { x: 7, rot: 10 }, { x: 6.5, rot: 9 }, {}] },
         ],
     },
     cheer: {
-        parts: [{ on: 'arms', keys: [armsUp, armsPump, armsHigh, armsPump, armsUp, 'rest'] }],
+        parts: [{ on: 'arms', settle: QUIET, settleTime: 0.05, keys: [cheerUp, cheerPump, cheerUp, cheerPump, cheerUp, cheerUp, 'rest'] }],
         extras: [
             add('body', [{ y: -11 }, { y: 0 }, { y: -12 }, { y: 0 }, { y: -8 }, {}]),
             add('head', pitch(-14, -8, -15, -8, -13, 0)),
@@ -101,10 +105,11 @@ export const GESTURES_3D = {
         ],
     },
     highfive: {
-        parts: [{ on: 'nearArm', keys: [fiveUp, fiveUp, fivePush, fivePush, fiveUp, 'rest'] }],
+        parts: [{ on: 'nearArm', settle: QUIET, settleTime: 0.08, keys: [fiveUp, fiveUp, fivePush, fivePush, fivePush, fiveUp, 'rest'] }],
         extras: [
             ...lean(-3, -4, 9, 9, 1, 0),
             add('body', [{}, {}, { z: 7 }, { z: 7 }, {}, {}]),
+            tailAside,
             add('head', [{ rot: -5 }, { rot: -5 }, { rot: -3, rotX: -8 }, { rot: -3, rotX: -8 }, {}, {}]),
         ],
         fallback: [
@@ -277,7 +282,7 @@ export const GESTURES_3D = {
         ],
     },
     nod: {
-        parts: [{ on: 'head', poses: pitch(-8, 22, -3, 16, 0) }],
+        parts: [{ on: 'head', poses: [{ rotX: -12 }, { rotX: 34, y: 4 }, { rotX: -8 }, { rotX: 28, y: 3 }, {}] }],
         fallback: [{ on: 'body', poses: pitch(-3, 10, -1, 7, 0) }],
     },
     shake: {
@@ -331,6 +336,20 @@ export const GESTURES_3D = {
         extras: [...lean(22, 30, 30, 27, 0), add('head', pitch(7, 10, 10, 9, 0))],
     },
 };
+function otherSide({ target, action, extra }, spec, def) {
+    const flip = (p) => ({
+        ...p,
+        ...(p.x !== undefined && { x: -p.x }),
+        ...(p.rot !== undefined && { rot: -p.rot }),
+        ...(p.rotY !== undefined && { rotY: -p.rotY }),
+    });
+    if (target !== 'nearArm')
+        return { target, extra, action: { ...action, poses: action.poses.map(flip) } };
+    const keyed = def?.parts?.find((m) => m.on === 'nearArm');
+    const rig = armRig(spec, 'farArm');
+    const poses = keyed && 'keys' in keyed ? keyed.keys.map((k) => boundArm(rig, armPose(rig, k))) : action.poses.map(flip);
+    return { target: 'farArm', extra, action: { ...action, poses } };
+}
 export function gestureTarget(cls) {
     if (cls === 'rig-body')
         return 'body';
@@ -338,11 +357,12 @@ export function gestureTarget(cls) {
         return 'root';
     return cls.startsWith('lyr-') ? cls.slice(4) : null;
 }
-export function resolveGesture3D(g, plan, spec, has, gaitLayers) {
+export function resolveGesture3D(g, plan, spec, has, gaitLayers, 
+farSide) {
     if (plan.mode === 'blocked')
         return [];
     const flat = plan.parts.flatMap((p) => {
-        const target = gestureTarget(p.layer);
+        const target = p.optional ? null : gestureTarget(p.layer);
         return target ? [{ target, action: p.action }] : [];
     });
     const first = flat[0];
@@ -366,6 +386,12 @@ export function resolveGesture3D(g, plan, spec, has, gaitLayers) {
             return { target, extra, action: { ...timing, ...own, dur: first.action.dur, poses } };
         });
     });
+    if (farSide && plan.mode === 'parts') {
+        const out = resolveGesture3D(g, plan, spec, has, gaitLayers);
+        const oneArm = spec.armReach === undefined && has('farArm') && !gaitLayers?.has('lyr-farArm') &&
+            flat.every((p) => p.target === 'nearArm');
+        return oneArm ? out.map((p) => otherSide(p, spec, def)) : out;
+    }
     if (plan.mode === 'fallback') {
         const [main, ...rest] = def?.fallback ?? [];
         if (!main)

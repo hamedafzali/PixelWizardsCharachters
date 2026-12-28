@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+**Gestures that read**
+
+- `clap`, `wave`, `nod`, `point`, `highfive`, `shrug`, `hug`, `bow` and `cheer`
+  have larger, clearer poses on every character. `clap` is three quick claps,
+  `cheer` raises the arms in a V and `highfive` lifts the palm to head height.
+  In 3D `point` and `shrug` hold their pose longer. Ears follow the head in `nod`,
+  `shrug` and `bow`, and `bow` dips the head instead of tipping the body.
+- Where hands meet (`clap`, `hug`), the SVG rig paints the arms in front for as
+  long as the gesture runs, then puts them back.
+- Turned left in 3D, a one-armed gesture uses the other arm, the one nearer
+  the viewer.
+- Laki's `clap` and `hug` move its body: its flippers cannot be seen to meet.
+
 **Smaller package**
 
 - Comments are no longer in the shipped `.js` files (`npm run build` removes

@@ -1,5 +1,5 @@
 import { LOCOMOTIONS, type Gesture, type Locomotion, type CharacterSpec } from './types.js'
-import type { TimedAction } from './timing.js'
+import type { TimedAction, Pose } from './timing.js'
 import { GAITS, type GaitName, type LocoTarget } from './locomotion.js'
 
 /**
@@ -37,13 +37,25 @@ import { GAITS, type GaitName, type LocoTarget } from './locomotion.js'
 export interface GesturePart {
   layer: string
   action: TimedAction
-  /** left out, rather than calling for the fallback, when the character has no such layer */
+  /** set on the planned copy of a `GestureDef.extras` entry */
   optional?: boolean
+  /** for an extra: a second layer the character must have, or the part is left out */
+  needs?: string
 }
 
 export interface GestureDef {
+  /**
+   * The hands meet in front of the body: the rig paints both arms in front for
+   * as long as the gesture runs, and puts them back after it.
+   */
+  meet?: boolean
   /** Played together as one gesture. All layers must exist or the fallback runs. */
   parts: GesturePart[]
+  /**
+   * Added to `parts` on characters that have the layers, and left out on the
+   * others: never a reason to fall back.
+   */
+  extras?: GesturePart[]
   /** Whole-body stand-in for a character missing a limb, or one whose limb is busy. */
   fallback?: GesturePart
   /** Locomotion states this gesture is *semantically* allowed in. */
@@ -65,17 +77,30 @@ const mirrorRot = (a: TimedAction): TimedAction => ({
   poses: a.poses.map((p) => (p.rot === undefined ? p : { ...p, rot: -p.rot })),
 })
 
+/**
+ * The head and whatever is drawn as its own layer on top of it. The ears ride
+ * with the head, and only where there is one: without them a dipping head would
+ * leave its ears behind.
+ */
+const headGroup = (action: TimedAction): GesturePart[] =>
+  ['lyr-head', 'lyr-earL', 'lyr-earR'].map((layer) => ({ layer, action, needs: 'lyr-head' }))
+
+/** The hand goes up beside the head: any lower and it is a flap at the hip. */
 const armWave: TimedAction = {
   dur: 0.95,
-  poses: [{ rot: -58 }, { rot: -30 }, { rot: -62 }, { rot: -34 }, { rot: 0 }],
+  poses: [{ rot: -122 }, { rot: -92 }, { rot: -126 }, { rot: -94 }, { rot: 0 }],
   anticipation: 0.55, settle: 0.3, antTime: 0.14, settleTime: 0.16,
 }
 
 // A clap swings both arms in to meet at the centre line, twice.
+/** Three quick claps, then a short hold, so the arms only drop at the very end. */
+export const clapBeats = (open: Pose, shut: Pose): Pose[] =>
+  [open, shut, open, shut, open, shut, shut, { rot: 0 }]
+
 const armClap: TimedAction = {
   dur: 0.85,
-  poses: [{ rot: -40 }, { rot: -18 }, { rot: -40 }, { rot: -18 }, { rot: 0 }],
-  anticipation: 0.5, settle: 0.35, antTime: 0.13, settleTime: 0.2,
+  poses: clapBeats({ rot: -40 }, { rot: -18 }),
+  anticipation: 0.5, settle: 0.2, antTime: 0.11, settleTime: 0.06,
 }
 
 // A shrug lifts both arms outward and holds before dropping them. The repeated
@@ -83,7 +108,8 @@ const armClap: TimedAction = {
 // beat that should last is written as a beat that repeats.
 const armShrug: TimedAction = {
   dur: 0.9,
-  poses: [{ rot: 26 }, { rot: 30 }, { rot: 29 }, { rot: 0 }],
+  // Out, and up at the shoulder: the lift is what says "shrug".
+  poses: [{ rot: 52, y: -8 }, { rot: 56, y: -9 }, { rot: 55, y: -9 }, { rot: 0 }],
   anticipation: 0.45, settle: 0.4, antTime: 0.16, settleTime: 0.24,
 }
 
@@ -103,7 +129,7 @@ const armCheer: TimedAction = {
 /** Arms open wide, then close across the belly and hold: the squeeze is the hold. */
 const armHug: TimedAction = {
   dur: 1.5,
-  poses: [{ rot: 62 }, { rot: 58 }, { rot: -34 }, { rot: -38 }, { rot: -36 }, { rot: -38 }, { rot: 0 }],
+  poses: [{ rot: 62 }, { rot: 58 }, { rot: -62 }, { rot: -68 }, { rot: -65 }, { rot: -68 }, { rot: 0 }],
   anticipation: 0.3, settle: 0.3, antTime: 0.1, settleTime: 0.18,
 }
 
@@ -163,10 +189,15 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       layer: 'lyr-head',
       action: {
         dur: 0.8,
-        poses: [{ y: -2.5 }, { y: 6.5 }, { y: -1 }, { y: 5 }, { y: 0 }],
+        poses: [{ y: -4 }, { y: 11 }, { y: -2 }, { y: 9 }, { y: 0 }],
         anticipation: 0.25, settle: 0.35, antTime: 0.12, settleTime: 0.18,
       },
     }],
+    extras: headGroup({
+      dur: 0.8,
+      poses: [{ y: -4 }, { y: 11 }, { y: -2 }, { y: 9 }, { y: 0 }],
+      anticipation: 0.25, settle: 0.35, antTime: 0.12, settleTime: 0.18,
+    }).slice(1),
     fallback: {
       layer: 'rig-body',
       action: {
@@ -206,6 +237,8 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       { layer: 'lyr-farArm', action: armShrug },
       { layer: 'lyr-nearArm', action: mirrorRot(armShrug) },
     ],
+    // The head sinks between the shoulders.
+    extras: headGroup({ dur: 0.9, poses: [{ y: 4 }, { y: 5 }, { y: 5 }, { y: 0 }], anticipation: 0, settle: 0.001, settleTime: 0.24 }),
     fallback: {
       layer: 'rig-body',
       action: {
@@ -218,6 +251,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
   },
 
   clap: {
+    meet: true,
     parts: [
       { layer: 'lyr-farArm', action: armClap },
       { layer: 'lyr-nearArm', action: mirrorRot(armClap) },
@@ -240,7 +274,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
         // Out and held, rather than a beat: a point is a *held* pose, which is
         // why the middle two keys barely differ.
         dur: 1.05,
-        poses: [{ rot: -84 }, { rot: -88 }, { rot: -86 }, { rot: 0 }],
+        poses: [{ rot: -84, x: 4, sx: 1.15, sy: 1.15 }, { rot: -88, x: 4, sx: 1.15, sy: 1.15 }, { rot: -86, x: 4, sx: 1.15, sy: 1.15 }, { rot: 0 }],
         anticipation: 0.5, settle: 0.35, antTime: 0.14, settleTime: 0.22,
       },
     }],
@@ -323,7 +357,10 @@ export const GESTURES: Record<Gesture, GestureDef> = {
       action: {
         // Up, wait for the other hand, a push into it, and down.
         dur: 1.3,
-        poses: [{ rot: -98 }, { rot: -102 }, { rot: -100 }, { rot: -118 }, { rot: -94 }, { rot: 0 }],
+        poses: [
+          ...[-104, -108, -106].map((rot) => ({ rot, x: 3, sx: 1.1, sy: 1.1 })),
+          { rot: -122, x: 6, y: -3, sx: 1.22, sy: 1.22 }, { rot: -100, x: 3, sx: 1.1, sy: 1.1 }, { rot: 0 },
+        ],
         anticipation: 0.5, settle: 0.35, antTime: 0.12, settleTime: 0.18,
       },
     }],
@@ -339,6 +376,7 @@ export const GESTURES: Record<Gesture, GestureDef> = {
   },
 
   hug: {
+    meet: true,
     parts: [
       { layer: 'lyr-farArm', action: armHug },
       { layer: 'lyr-nearArm', action: mirrorRot(armHug) },
@@ -412,13 +450,18 @@ export const GESTURES: Record<Gesture, GestureDef> = {
     parts: [{
       layer: 'rig-body',
       action: {
-        // Seen from the front a bow is foreshortening: shorter, a touch wider,
-        // and tipped to one side so it does not read as a plain crouch.
+        // Seen from the front a bow is foreshortening: a little shorter here,
+        // and the head comes down (`extras`), which is what reads as a bow.
         dur: 1.4,
-        poses: [{ rot: 7, sx: 1.03, sy: 0.88 }, { rot: 10, sx: 1.05, sy: 0.82 }, { rot: 10, sx: 1.05, sy: 0.82 }, { rot: 9, sx: 1.04, sy: 0.84 }, { rot: 0 }],
+        poses: [{ y: 2, sx: 1.02, sy: 0.93 }, { y: 2, sx: 1.03, sy: 0.9 }, { y: 2, sx: 1.03, sy: 0.9 }, { y: 2, sx: 1.02, sy: 0.91 }, { y: 0 }],
         anticipation: 0.25, settle: 0.25, antTime: 0.1, settleTime: 0.18,
       },
     }],
+    extras: headGroup({
+      dur: 1.4,
+      poses: [{ y: 13 }, { y: 18 }, { y: 18 }, { y: 16 }, { y: 0 }],
+      anticipation: 0, settle: 0.001, settleTime: 0.18,
+    }),
     during: ALL_LOCO,
   },
 
@@ -646,17 +689,19 @@ export function planGesture(
     const reason = missing ? 'missing-layer' : busy ? 'gait-owns-layer' : 'character-opt-out'
     return { mode: 'fallback', parts: [def.fallback], reason }
   }
+  const driven = drivenGait === null ? null : gaitDrivenLayers(drivenGait)
+  const extras = (def.extras ?? [])
+    .filter((p) => hasLayer(p.layer) && hasLayer(p.needs ?? p.layer) && !driven?.has(p.layer))
+    .map((p) => ({ ...p, optional: true }))
   const own = arms?.gestureArms?.[g]
   const reach = arms?.armReach
-  if (!own && reach === undefined) return { mode: 'parts', parts }
-  return {
-    mode: 'parts',
-    parts: parts.map((p) => {
-      const poses = own?.[p.layer as 'lyr-nearArm' | 'lyr-farArm']
-      if (poses) return { layer: p.layer, action: { ...p.action, poses: [...poses] } }
-      return reach === undefined ? p : bound(p, reach)
-    }),
-  }
+  if (!own && reach === undefined) return { mode: 'parts', parts: extras.length ? [...parts, ...extras] : parts }
+  const armed = parts.map((p) => {
+    const poses = own?.[p.layer as 'lyr-nearArm' | 'lyr-farArm']
+    if (poses) return { layer: p.layer, action: { ...p.action, poses: [...poses] } }
+    return reach === undefined ? p : bound(p, reach)
+  })
+  return { mode: 'parts', parts: [...armed, ...extras] }
 }
 
 /** The near arm's upward swing (negative rotation), scaled to fit within `reach` degrees. */

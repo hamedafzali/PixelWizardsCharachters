@@ -1,4 +1,5 @@
 import { eyes, brows } from '../draw.js';
+import { clapBeats } from '../gestures.js';
 const LID = { cover: 0.74, line: 0.15 };
 const EDGE = 'stroke="#8c9bb6" stroke-width="1.5" stroke-linejoin="round"';
 function arm(side) {
@@ -34,8 +35,8 @@ export const tondpa = {
     stacking: { front: ['farArm', 'nearArm'] },
     gestureArms: {
         clap: {
-            'lyr-farArm': [{ rot: -72 }, { rot: -40 }, { rot: -72 }, { rot: -40 }, { rot: 0 }],
-            'lyr-nearArm': [{ rot: 72 }, { rot: 40 }, { rot: 72 }, { rot: 40 }, { rot: 0 }],
+            'lyr-farArm': clapBeats({ rot: -72 }, { rot: -40 }),
+            'lyr-nearArm': clapBeats({ rot: 72 }, { rot: 40 }),
         },
         hug: {
             'lyr-farArm': [{ rot: 30 }, { rot: 28 }, { rot: -86 }, { rot: -92 }, { rot: -88 }, { rot: -92 }, { rot: 0 }],

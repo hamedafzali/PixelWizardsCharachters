@@ -58,32 +58,36 @@ const flipIn: ArmKey = { out: 5, fwd: 60, across: 55, slide: 34 }
 
 // Palms together just below the shoulders, in front of the chest. Open is wide
 // enough that the beat shows from across a room.
-const clapOpen: ArmKey = { reach: [34, -4, 10], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } }
+const clapOpen: ArmKey = { reach: [21, -5, 11], stubby: flipMid, broad: { out: 30, fwd: 30, slide: 18 } }
 const clapShut: ArmKey = { reach: [4.5, -7, 11], stubby: flipIn, broad: { out: -62, fwd: 34, slide: 22 } }
 
 // Beside the head and a little forward; the two differ only in how far out.
 // Raised arms stop well short of vertical throughout: ava's shoulders are so
 // close together under her head that a steeper arm crosses her face.
-const waveOut: ArmKey = { out: 110, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipMid }
-const waveIn: ArmKey = { out: 140, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipUp }
+const waveOut: ArmKey = { out: 120, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipMid }
+const waveIn: ArmKey = { out: 150, fwd: -38, lift: 6, slide: 8, stretch: 1.4, stubby: flipUp }
 
 // Forearms out and forward, shoulders up: "who knows?"
-const shrugArms: ArmKey = { out: 55, fwd: 55, across: -40, lift: 9, slide: 4, stubby: { out: 95, lift: 14, slide: 30, stretch: 1.5 } }
+const shrugArms: ArmKey = { out: 40, fwd: 45, across: -40, lift: 12, slide: 4, stubby: { out: 95, lift: 14, slide: 30, stretch: 1.5 } }
 
 // To its own side, swung round toward the viewer so it does not lie flat.
-const pointArm: ArmKey = { out: 96, across: 38, slide: 5, stretch: 1.3, stubby: { out: 105, across: 25, lift: 9, slide: 34, stretch: 1.5 } }
+const pointArm: ArmKey = { out: 106, lift: 3, across: 38, slide: 5, stretch: 1.3, stubby: { out: 105, across: 25, lift: 9, slide: 34, stretch: 1.5 } }
 
 // Raised beside the head, then pushed at the viewer's hand. A direction with
 // only part of its swing forward, not a point straight ahead: a flat wing
 // pitched all the way to the viewer turns edge-on and all but vanishes.
-const fiveUp: ArmKey = { out: 132, fwd: -18, lift: 7, slide: 4, stretch: 1.4 }
-const fivePush: ArmKey = { out: 132, fwd: -44, lift: 10, slide: 16, stretch: 1.5 }
+// The reach comes from the arm: a shoulder slid forward looks torn off at an angle.
+const fiveUp: ArmKey = { out: 152, fwd: -18, lift: 10, slide: 2, stretch: 1.5 }
+const fivePush: ArmKey = { out: 150, fwd: -36, lift: 11, slide: 3, stretch: 1.5 }
 
 const hugOpen: ArmKey = { out: 96, fwd: 25, across: -15, stretch: 1.15, stubby: flipMid }
 // Crossed, one above the other, so the two arms do not run through each other.
 const hugFar: ArmKey = { reach: [-15, 0, 7], stubby: flipIn, broad: { out: -76, fwd: 30, slide: 30, lift: -5, stretch: 1.15 } }
 const hugNear: ArmKey = { reach: [-15, -17, 11], stubby: flipIn, broad: { out: -72, fwd: 36, slide: 26, lift: -14, stretch: 1.15 } }
 
+// A cheer's V, higher than a jump's arms and outside the hair.
+const cheerUp: ArmKey = { out: 156, fwd: -14, lift: 12, slide: 4, stretch: 1.5 }
+const cheerPump: ArmKey = { out: 140, fwd: -18, lift: 8, slide: 4, stretch: 1.45 }
 const armsUp: ArmKey = { out: 130, fwd: -28, lift: 5, slide: 8, stretch: 1.35 }
 const armsHigh: ArmKey = { out: 134, fwd: -20, lift: 7, slide: 6, stretch: 1.4 }
 const armsPump: ArmKey = { out: 108, fwd: -30, slide: 6, stretch: 1.2 }
@@ -124,6 +128,9 @@ const twist = (...deg: number[]): Part3DMotion[] => [
   add('farLeg', deg.map((rotY) => ({ rotY: -rotY }))),
 ]
 
+/** The tail dipped out of the way of a raised near arm. */
+const tailAside = add('tail', [{ rot: 18 }, { rot: 20 }, { rot: 18 }, {}])
+
 /** A tail wagging for `beats` swings, then still. */
 const wag = (beats: number): Part3DMotion =>
   add('tail', [...Array.from({ length: beats }, (_, i) => {
@@ -134,7 +141,7 @@ const wag = (beats: number): Part3DMotion =>
 export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   wave: {
     parts: [{ on: 'nearArm', keys: [waveOut, waveIn, waveOut, waveIn, waveOut, 'rest'] }],
-    extras: [add('head', [{ rot: -8 }, { rot: -9 }, { rot: -8 }, { rot: -9 }, { rot: -7 }, {}])],
+    extras: [add('head', [{ rot: -8 }, { rot: -9 }, { rot: -8 }, { rot: -9 }, { rot: -7 }, {}]), tailAside],
     fallback: [
       { on: 'body', poses: [{ rot: -9, rotY: -20 }, { rot: 9, rotY: 20 }, { rot: -7, rotY: -15 }, {}] },
       wag(3),
@@ -142,10 +149,10 @@ export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   },
 
   clap: {
-    parts: [{ on: 'arms', keys: [clapOpen, clapShut, clapOpen, clapShut, clapOpen, 'rest'] }],
+    parts: [{ on: 'arms', settle: QUIET, settleTime: 0.03, keys: [clapOpen, clapShut, clapOpen, clapShut, clapOpen, clapShut, clapShut, 'rest'] }],
     extras: [
-      add('body', [{ y: -1 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: -1 }, {}]),
-      add('head', pitch(-4, 8, -4, 8, -3, 0)),
+      add('body', [{ y: -1 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: -2 }, { y: 2 }, { y: 1 }, {}]),
+      add('head', pitch(-4, 8, -4, 8, -4, 8, 5, 0)),
     ],
     fallback: [
       {
@@ -156,19 +163,20 @@ export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   },
 
   shrug: {
-    parts: [{ on: 'arms', keys: [shrugArms, shrugArms, shrugArms, 'rest'] }],
-    extras: [add('head', [{ rot: 13, y: 3 }, { rot: 14, y: 3 }, { rot: 13, y: 3 }, {}])],
+    parts: [{ on: 'arms', settle: QUIET, settleTime: 0.1, keys: [shrugArms, shrugArms, shrugArms, shrugArms, shrugArms, 'rest'] }],
+    extras: [add('head', [{ rot: 13, y: 3 }, { rot: 14, y: 3 }, { rot: 14, y: 3 }, { rot: 14, y: 3 }, { rot: 13, y: 3 }, {}])],
     fallback: [
       { on: 'body', poses: [{ y: -5, sx: 1.03, sy: 0.97, rot: 7 }, { y: -5, sx: 1.03, sy: 0.97, rot: 8 }, {}] },
     ],
   },
 
   point: {
-    parts: [{ on: 'nearArm', keys: [pointArm, pointArm, pointArm, 'rest'] }],
+    parts: [{ on: 'nearArm', settle: QUIET, settleTime: 0.1, keys: [pointArm, pointArm, pointArm, pointArm, pointArm, 'rest'] }],
     extras: [
       // Only a little turn: from 40° on the far side any more hides an eye.
-      ...twist(2, 3, 2, 0),
-      add('head', [{ rot: 7 }, { rot: 8 }, { rot: 7 }, {}]),
+      ...twist(2, 3, 3, 3, 2, 0),
+      add('head', [{ rot: 7 }, { rot: 8 }, { rot: 8 }, { rot: 8 }, { rot: 7 }, {}]),
+      tailAside,
     ],
     fallback: [
       { on: 'body', poses: [{ x: 6, rot: 9 }, { x: 7, rot: 10 }, { x: 6.5, rot: 9 }, {}] },
@@ -176,7 +184,7 @@ export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   },
 
   cheer: {
-    parts: [{ on: 'arms', keys: [armsUp, armsPump, armsHigh, armsPump, armsUp, 'rest'] }],
+    parts: [{ on: 'arms', settle: QUIET, settleTime: 0.05, keys: [cheerUp, cheerPump, cheerUp, cheerPump, cheerUp, cheerUp, 'rest'] }],
     extras: [
       add('body', [{ y: -11 }, { y: 0 }, { y: -12 }, { y: 0 }, { y: -8 }, {}]),
       add('head', pitch(-14, -8, -15, -8, -13, 0)),
@@ -196,10 +204,11 @@ export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   },
 
   highfive: {
-    parts: [{ on: 'nearArm', keys: [fiveUp, fiveUp, fivePush, fivePush, fiveUp, 'rest'] }],
+    parts: [{ on: 'nearArm', settle: QUIET, settleTime: 0.08, keys: [fiveUp, fiveUp, fivePush, fivePush, fivePush, fiveUp, 'rest'] }],
     extras: [
       ...lean(-3, -4, 9, 9, 1, 0),
       add('body', [{}, {}, { z: 7 }, { z: 7 }, {}, {}]),
+      tailAside,
       add('head', [{ rot: -5 }, { rot: -5 }, { rot: -3, rotX: -8 }, { rot: -3, rotX: -8 }, {}, {}]),
     ],
     fallback: [
@@ -387,7 +396,7 @@ export const GESTURES_3D: Partial<Record<Gesture, Gesture3DDef>> = {
   },
 
   nod: {
-    parts: [{ on: 'head', poses: pitch(-8, 22, -3, 16, 0) }],
+    parts: [{ on: 'head', poses: [{ rotX: -12 }, { rotX: 34, y: 4 }, { rotX: -8 }, { rotX: 28, y: 3 }, {}] }],
     fallback: [{ on: 'body', poses: pitch(-3, 10, -1, 7, 0) }],
   },
 
@@ -458,6 +467,22 @@ export interface ResolvedPart {
   extra: boolean
 }
 
+/** The same part seen in a mirror: the other arm, and turns and leans reversed. */
+function otherSide({ target, action, extra }: ResolvedPart, spec: CharacterSpec, def?: Gesture3DDef): ResolvedPart {
+  const flip = (p: Pose): Pose => ({
+    ...p,
+    ...(p.x !== undefined && { x: -p.x }),
+    ...(p.rot !== undefined && { rot: -p.rot }),
+    ...(p.rotY !== undefined && { rotY: -p.rotY }),
+  })
+  if (target !== 'nearArm') return { target, extra, action: { ...action, poses: action.poses.map(flip) } }
+  // Solved again from the keys, since the two arms are not drawn alike.
+  const keyed = def?.parts?.find((m) => m.on === 'nearArm')
+  const rig = armRig(spec, 'farArm')
+  const poses = keyed && 'keys' in keyed ? keyed.keys.map((k) => boundArm(rig, armPose(rig, k))) : action.poses.map(flip)
+  return { target: 'farArm', extra, action: { ...action, poses } }
+}
+
 /** `'lyr-head'` → `'head'`, `'rig-body'` → `'body'`, as the SVG rig reads gesture layers. */
 export function gestureTarget(cls: string): MotionTarget | null {
   if (cls === 'rig-body') return 'body'
@@ -475,10 +500,13 @@ export function resolveGesture3D(
   spec: CharacterSpec,
   has: (l: LayerName) => boolean,
   gaitLayers?: ReadonlySet<string>,
+  /** the figure is turned so that its near arm is toward the viewer */
+  farSide?: boolean,
 ): ResolvedPart[] {
   if (plan.mode === 'blocked') return []
   const flat = plan.parts.flatMap((p) => {
-    const target = gestureTarget(p.layer)
+    // 2D extras have no place here: this table has its own.
+    const target = p.optional ? null : gestureTarget(p.layer)
     return target ? [{ target, action: p.action }] : []
   })
   const first = flat[0]
@@ -503,6 +531,14 @@ export function resolveGesture3D(
         return { target, extra, action: { ...timing, ...own, dur: first.action.dur, poses } }
       })
     })
+
+  if (farSide && plan.mode === 'parts') {
+    const out = resolveGesture3D(g, plan, spec, has, gaitLayers)
+    // Only a one-armed gesture changes sides, and never a trunk's (`armReach`).
+    const oneArm = spec.armReach === undefined && has('farArm') && !gaitLayers?.has('lyr-farArm') &&
+      flat.every((p) => p.target === 'nearArm')
+    return oneArm ? out.map((p) => otherSide(p, spec, def)) : out
+  }
 
   if (plan.mode === 'fallback') {
     const [main, ...rest] = def?.fallback ?? []

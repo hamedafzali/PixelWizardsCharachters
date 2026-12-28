@@ -1,5 +1,6 @@
 import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
+import { clapBeats } from '../gestures.js'
 
 const LID = { cover: 0.74, line: 0.15 }
 /** the one edge colour, and its width */
@@ -70,8 +71,8 @@ export const boomi: CharacterSpec = {
   stacking: { front: ['farArm', 'nearArm'] },
   gestureArms: {
     clap: {
-      'lyr-farArm': [{ rot: -74 }, { rot: -42 }, { rot: -74 }, { rot: -42 }, { rot: 0 }],
-      'lyr-nearArm': [{ rot: 74 }, { rot: 42 }, { rot: 74 }, { rot: 42 }, { rot: 0 }],
+      'lyr-farArm': clapBeats({ rot: -74 }, { rot: -42 }),
+      'lyr-nearArm': clapBeats({ rot: 74 }, { rot: 42 }),
     },
     hug: {
       'lyr-farArm': [{ rot: 24 }, { rot: 22 }, { rot: -72 }, { rot: -78 }, { rot: -74 }, { rot: -78 }, { rot: 0 }],
