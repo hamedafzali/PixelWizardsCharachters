@@ -79,10 +79,30 @@ test('a hidden first copy does not take the second one\'s fills', async ({ page 
     }
     document.getElementById('a').style.display = 'none'
   })
-  const thumb = page.locator('#b svg').first()
-  const beside = await thumb.screenshot()
-  await page.evaluate(() => document.getElementById('a').remove())
-  expect(beside.equals(await thumb.screenshot())).toBe(true)
+  // Not a comparison of two screenshots: Chrome does not promise the same pixels
+  // twice. An untouched page, or a bare gradient circle, can come out 2/255 apart.
+  // Ask the engine where each `url(#…)` of the shown copy goes instead.
+  const { count, astray } = await page.evaluate(() => {
+    let count = 0
+    const astray = []
+    for (const svg of document.querySelectorAll('#b svg')) {
+      for (const el of svg.querySelectorAll('*')) {
+        for (const attr of el.attributes) {
+          const ids = [...attr.value.matchAll(/url\(["']?#([^"')]+)/g)].map((m) => m[1])
+          if (attr.localName === 'href' && attr.value.startsWith('#')) ids.push(attr.value.slice(1))
+          for (const id of ids) {
+            count++
+            // The first element with that id in the document, as the engine picks it.
+            const target = document.getElementById(id)
+            if (!target || !svg.contains(target)) astray.push(id)
+          }
+        }
+      }
+    }
+    return { count, astray }
+  })
+  expect(count, 'the thumbnails do refer to fills').toBeGreaterThan(0)
+  expect(astray).toEqual([])
 })
 
 test('renders and animates under style-src \'self\'', async ({ page }) => {
