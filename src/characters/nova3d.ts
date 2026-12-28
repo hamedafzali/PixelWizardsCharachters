@@ -8,7 +8,7 @@ import type { SculptLayer, SculptMesh, SculptPaint, SculptShape, Tone3D } from '
 import { childHead, shoe } from './people-kit.js'
 import { both, chain, flip, type V3 } from './sculpt-kit.js'
 
-const SKIN = '#c2855a', HAIR = '#311c11', SHELL = '#f1f3fd', SHADE = '#d6daf0', GREY = '#8b93b8', VIOLET = '#6c52c4', DEEP = '#54409c', CORAL = '#ff7a66', GOLD = '#ffcb3d'
+const SKIN = '#c2855a', HAIR = '#553120', SHELL = '#f1f3fd', SHADE = '#d6daf0', GREY = '#8b93b8', VIOLET = '#6c52c4', DEEP = '#54409c', CORAL = '#ff7a66', GOLD = '#ffcb3d'
 const EDGE = '#6b729c', PURPLE = '#3a2b72'
 
 /** White cloth and plastic keep a cool shadow; skin's warm one would turn it pink. */
@@ -58,7 +58,7 @@ const visor: SculptMesh = {
 }
 
 const cap: SculptMesh = {
-  name: 'hair', color: HAIR, cell: 2.2, line: '#190c06',
+  name: 'hair', color: HAIR, cell: 2.2, line: '#2a160c',
   shapes: [
     { at: [100, 66, -3], r: [40, 37, 38] },
     // her hair dips to a point under the parting and sweeps up to the puffs
@@ -69,17 +69,26 @@ const cap: SculptMesh = {
   ],
 }
 
+/** A puff's curls, on the drawing's left: [x, y, z, radius]. */
+const CURLS: Array<[number, number, number, number]> = [
+  [74, 49, 18, 11], [65, 44, 17, 6.3], [74, 38, 18, 6.3], [83, 41, 21, 5.8], [63, 54, 18, 5.8], [70, 61, 21, 5.4], [80, 52, 26, 5.4], [74, 47, 28, 5.8],
+]
+
 /** One curly puff and the small curl by her ear, on the drawing's left or its mirror. */
 function puff(side: 1 | -1): SculptMesh {
   const turn = <T extends SculptShape | SculptPaint>(q: T): T => (side < 0 ? q : flip(q))
-  const curls: Array<[number, number, number, number]> = [
-    [74, 49, 18, 11], [65, 44, 17, 6.3], [74, 38, 18, 6.3], [83, 41, 21, 5.8], [63, 54, 18, 5.8], [70, 61, 21, 5.4], [80, 52, 26, 5.4], [74, 47, 28, 5.8],
-  ]
   return {
-    name: side < 0 ? 'puffL' : 'puffR', color: HAIR, cell: 1.4, line: '#190c06',
-    shapes: [...curls.map(([x, y, z, r]) => turn<SculptShape>({ at: [x, y, z], r: [r, r, r], k: 2 })), turn<SculptShape>({ at: [67, 69, 16], r: [4.4, 5, 4.4], k: 1 })],
+    name: side < 0 ? 'puffL' : 'puffR', color: HAIR, cell: 1.4, line: '#2a160c',
+    shapes: [...CURLS.map(([x, y, z, r]) => turn<SculptShape>({ at: [x, y, z], r: [r, r, r], k: 2 })), turn<SculptShape>({ at: [67, 69, 16], r: [4.4, 5, 4.4], k: 1 })],
   }
 }
+
+/** A lighter curl drawn on the front of each of the curls that face out, as on the flat drawing. */
+const swirls: V3[][] = ([-1, 1] as const).flatMap((side) => [7, 1, 2, 4, 5].map((i) => {
+  const [x, y, z, r] = CURLS[i]!
+  return [[-0.45, 0.25], [-0.3, -0.3], [0.2, -0.45], [0.5, -0.1], [0.3, 0.2], [0.05, 0.05]].map(([u, v]): V3 =>
+    [100 + side * (100 - x - u! * r), y + v! * r, z + r * Math.sqrt(1 - u! * u! - v! * v!) + 0.3])
+}))
 
 const ties: SculptMesh = {
   name: 'ties', color: CORAL, cell: 1, line: '#b8463a', gloss: 0.5,
@@ -183,7 +192,10 @@ export const NOVA_SCULPT: Partial<Record<'accBack' | 'head' | 'torso' | 'torsoFr
   head: {
     // the face comes first: eyes, brows and mouth are draped on it
     meshes: [{ ...childHead([100, 69, 0], SKIN, '#8f5434', '#d9483f', [], false), cell: 1.9 }, cap, puff(-1), puff(1), ties, helmet, pods, visor, stalk, lamp],
-    lines: [{ name: 'part', color: '#6b4632', r: 0.8, points: [[[100, 50, 30.4], [100, 44, 28.4], [100, 38, 23]]] }],
+    lines: [
+      { name: 'part', color: '#8a5a40', r: 0.8, points: [[[100, 50, 30.4], [100, 44, 28.4], [100, 38, 23]]] },
+      { name: 'curl', color: '#96664a', r: 0.9, points: swirls },
+    ],
   },
   torso: suit,
   torsoFront: { meshes: [] },

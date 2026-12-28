@@ -1,5 +1,6 @@
 import { eyes, brows } from '../draw.js';
 import { AVA_SCULPT } from './ava3d.js';
+import { LAKI_SCULPT, LAKI_TONE } from './laki3d.js';
 import { skinTone } from './people-kit.js';
 import { mirrored, crossed } from './arm-poses.js';
 import { clapBeats } from '../gestures.js';
@@ -529,6 +530,7 @@ export const ava = {
 export const laki = {
     slug: 'laki', name: 'Laki', role: 'Review',
     eyes: { x: [87, 113], y: 32, r: 10 }, lidColor: '#84e6a0', browColor: '#188a3e',
+    crown: 20,
     gaits: ['walk'],
     posture: {
         sad: { spine: 3, sink: 6, headDrop: 0 },
@@ -594,10 +596,12 @@ export const laki = {
             layer: 'head',
             center: [100, 36, 14],
             eyes: { z: 40, iris: '#0e3a1f' },
-            brows: { y: 18, z: 35 },
-            mouth: { x: 100, y: 50, z: 38, color: '#0f5a29' },
+            brows: { y: 18, z: 34 },
+            mouth: { x: 100, y: 50, z: 46, color: '#0f5a29' },
         },
         shadow: 70,
+        sculpt: LAKI_SCULPT,
+        tone: LAKI_TONE,
     },
     render({ emotion, intensity }) {
         const e = eyes(87, 113, 32, 10, 'lkIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);

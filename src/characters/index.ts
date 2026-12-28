@@ -2,6 +2,7 @@ import { eyes, brows } from '../draw.js'
 import type { CharacterSpec } from '../types.js'
 import type { SculptMesh, SculptShape, SculptPaint } from '../body3d.js'
 import { AVA_SCULPT } from './ava3d.js'
+import { LAKI_SCULPT, LAKI_TONE } from './laki3d.js'
 import { skinTone } from './people-kit.js'
 import type { Pose } from '../timing.js'
 import { mirrored, crossed } from './arm-poses.js'
@@ -657,6 +658,8 @@ export const ava: CharacterSpec = {
 export const laki: CharacterSpec = {
   slug: 'laki', name: 'Laki', role: 'Review',
   eyes: { x: [87, 113], y: 32, r: 10 }, lidColor: '#84e6a0', browColor: '#188a3e',
+  // His head is short and at the top of the box: effects ring it, not the air above.
+  crown: 20,
   // Walk only. The back flippers occupy the arm slots — which is right, they
   // are what the walk swings — so `canDrive('fly')` is structurally true. A
   // tortoise does not fly, so `fly` is simply not declared.
@@ -745,10 +748,12 @@ export const laki: CharacterSpec = {
       layer: 'head',
       center: [100, 36, 14],
       eyes: { z: 40, iris: '#0e3a1f' },
-      brows: { y: 18, z: 35 },
-      mouth: { x: 100, y: 50, z: 38, color: '#0f5a29' },
+      brows: { y: 18, z: 34 },
+      mouth: { x: 100, y: 50, z: 46, color: '#0f5a29' },
     },
     shadow: 70,
+    sculpt: LAKI_SCULPT,
+    tone: LAKI_TONE,
   },
   render({ emotion, intensity }) {
     const e = eyes(87, 113, 32, 10, 'lkIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes)

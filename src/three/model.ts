@@ -289,7 +289,8 @@ export class ActorModel {
     const m = face.mouth.node
     const [left, right] = face.eyes.map((e) => e.node.getWorldPosition(new THREE.Vector3()))
     const mouth = m.getWorldPosition(new THREE.Vector3())
-    const rise = left!.y - mouth.y + this.spec.eyes.r * 3.6
+    const { y: eyeY, r } = this.spec.eyes
+    const rise = left!.y - mouth.y + (this.spec.crown === undefined ? r * 3.6 : eyeY - this.spec.crown)
     const points = [mouth, left!, right!,
       m.localToWorld(new THREE.Vector3(0, rise, 0)), m.localToWorld(new THREE.Vector3(0, 0, 30))]
     const fire = this.fireOffset()

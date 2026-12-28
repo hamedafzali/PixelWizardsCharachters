@@ -1739,7 +1739,7 @@ export class ActorRig {
       mouth: at(mouth.cx, mouth.cy),
       fire: fireAnchor(svg.querySelector('.fxAnchor[data-fx="fire"]'), at),
       eyes: [at(left, eyeY), at(right, eyeY)],
-      crown: at(mouth.cx, eyeY - r * 3.6),
+      crown: at(mouth.cx, this.spec.crown ?? eyeY - r * 3.6),
       side: (facing * ((this.frame.yaw ?? 0) < -0.15 ? -1 : 1)) as -1 | 1,
       away: false,
       hidden: false,

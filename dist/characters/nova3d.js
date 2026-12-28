@@ -1,6 +1,6 @@
 import { childHead, shoe } from './people-kit.js';
 import { both, chain, flip } from './sculpt-kit.js';
-const SKIN = '#c2855a', HAIR = '#311c11', SHELL = '#f1f3fd', SHADE = '#d6daf0', GREY = '#8b93b8', VIOLET = '#6c52c4', DEEP = '#54409c', CORAL = '#ff7a66', GOLD = '#ffcb3d';
+const SKIN = '#c2855a', HAIR = '#553120', SHELL = '#f1f3fd', SHADE = '#d6daf0', GREY = '#8b93b8', VIOLET = '#6c52c4', DEEP = '#54409c', CORAL = '#ff7a66', GOLD = '#ffcb3d';
 const EDGE = '#6b729c', PURPLE = '#3a2b72';
 const WHITE_TONE = { line: EDGE, shade: [0.82, 0.84, 0.93], turn: [0.91, 0.92, 0.97], rim: [1, 0.93, 0.86] };
 const AT = [100, 67, -5], R = [49, 47, 43];
@@ -37,7 +37,7 @@ const visor = {
     paint: [{ at: [85, 25, onShell(85, 27) + 4], r: [9, 2, 9], rot: -16, color: '#fff3b8' }],
 };
 const cap = {
-    name: 'hair', color: HAIR, cell: 2.2, line: '#190c06',
+    name: 'hair', color: HAIR, cell: 2.2, line: '#2a160c',
     shapes: [
         { at: [100, 66, -3], r: [40, 37, 38] },
         ...both({ at: [88, 82, 31], r: [23, 34, 30], k: 2.5, cut: true }),
@@ -45,16 +45,20 @@ const cap = {
         { at: [100, 70, -42], r: [60, 60, 36], cut: true },
     ],
 };
+const CURLS = [
+    [74, 49, 18, 11], [65, 44, 17, 6.3], [74, 38, 18, 6.3], [83, 41, 21, 5.8], [63, 54, 18, 5.8], [70, 61, 21, 5.4], [80, 52, 26, 5.4], [74, 47, 28, 5.8],
+];
 function puff(side) {
     const turn = (q) => (side < 0 ? q : flip(q));
-    const curls = [
-        [74, 49, 18, 11], [65, 44, 17, 6.3], [74, 38, 18, 6.3], [83, 41, 21, 5.8], [63, 54, 18, 5.8], [70, 61, 21, 5.4], [80, 52, 26, 5.4], [74, 47, 28, 5.8],
-    ];
     return {
-        name: side < 0 ? 'puffL' : 'puffR', color: HAIR, cell: 1.4, line: '#190c06',
-        shapes: [...curls.map(([x, y, z, r]) => turn({ at: [x, y, z], r: [r, r, r], k: 2 })), turn({ at: [67, 69, 16], r: [4.4, 5, 4.4], k: 1 })],
+        name: side < 0 ? 'puffL' : 'puffR', color: HAIR, cell: 1.4, line: '#2a160c',
+        shapes: [...CURLS.map(([x, y, z, r]) => turn({ at: [x, y, z], r: [r, r, r], k: 2 })), turn({ at: [67, 69, 16], r: [4.4, 5, 4.4], k: 1 })],
     };
 }
+const swirls = [-1, 1].flatMap((side) => [7, 1, 2, 4, 5].map((i) => {
+    const [x, y, z, r] = CURLS[i];
+    return [[-0.45, 0.25], [-0.3, -0.3], [0.2, -0.45], [0.5, -0.1], [0.3, 0.2], [0.05, 0.05]].map(([u, v]) => [100 + side * (100 - x - u * r), y + v * r, z + r * Math.sqrt(1 - u * u - v * v) + 0.3]);
+}));
 const ties = {
     name: 'ties', color: CORAL, cell: 1, line: '#b8463a', gloss: 0.5,
     shapes: both({ at: [78.5, 56.5, 30], r: [5, 5, 4.4], k: 0.5 }),
@@ -145,7 +149,10 @@ export const NOVA_SCULPT = {
     accBack: pack,
     head: {
         meshes: [{ ...childHead([100, 69, 0], SKIN, '#8f5434', '#d9483f', [], false), cell: 1.9 }, cap, puff(-1), puff(1), ties, helmet, pods, visor, stalk, lamp],
-        lines: [{ name: 'part', color: '#6b4632', r: 0.8, points: [[[100, 50, 30.4], [100, 44, 28.4], [100, 38, 23]]] }],
+        lines: [
+            { name: 'part', color: '#8a5a40', r: 0.8, points: [[[100, 50, 30.4], [100, 44, 28.4], [100, 38, 23]]] },
+            { name: 'curl', color: '#96664a', r: 0.9, points: swirls },
+        ],
     },
     torso: suit,
     torsoFront: { meshes: [] },

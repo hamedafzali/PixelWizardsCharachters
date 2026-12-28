@@ -321,6 +321,11 @@ export interface CharacterSpec {
   role?: string
   /** eye rig anchors — used by blink and gaze */
   eyes: { x: [number, number]; y: number; r: number }
+  /**
+   * y of the point just above the head, which effects are placed around.
+   * Default: 3.6 eye radii above the eyes, which overshoots a short head.
+   */
+  crown?: number
   /** eyelid / blink colour (matches the face) */
   lidColor: string
   /** eyebrow stroke colour */
