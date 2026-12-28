@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**No more one-frame jumps**
+
+- The plain walk eases into and out of its stride, in 2D and 3D.
+- In 2D a gesture leaves the mood's posture and returns to it, instead of
+  dropping it for a frame. A sad arm no longer twitches.
+- Charkhi claps by tapping his antennas together. `gestureArms` also takes
+  `rig-body`, `lyr-earL` and `lyr-earR` for a character without arms.
+
 **Wave, clap and follow-through**
 
 - `wave` holds the hand up beside the head, so it no longer looks like

@@ -129,6 +129,8 @@ export const GAITS: Record<GaitName, Gait> = {
    */
   walk: {
     rate: 2,
+    // without it a limb jumps a fifth of its swing on the first and last frame
+    blend: 0.2,
     requires: ['farLeg', 'nearLeg'],
     tracks: {
       nearLeg: [
@@ -550,7 +552,8 @@ export class LocomotionDriver {
   pose(target: LocoTarget | FollowTarget): Pose {
     const keys = this.table?.tracks[target as LocoTarget] ?? this.table?.follow?.[target as FollowTarget]
     if (this.gait === null || !keys) return { ...IDENTITY }
-    return scalePose(samplePhase(keys, this.phase, this.table!.linear), this.amount)
+    const k = this.amount * this.amount * (3 - 2 * this.amount)
+    return scalePose(samplePhase(keys, this.phase, this.table!.linear), k)
   }
 }
 

@@ -714,7 +714,15 @@ export function planGesture(
       return { mode: 'blocked', reason: 'semantic' }
     }
     const reason = missing ? 'missing-layer' : busy ? 'gait-owns-layer' : 'character-opt-out'
-    return { mode: 'fallback', parts: [def.fallback], reason }
+    const body = missing ? arms?.gestureArms?.[g]?.['rig-body'] : undefined
+    if (!body) return { mode: 'fallback', parts: [def.fallback], reason }
+    const acted = (['rig-body', 'lyr-earL', 'lyr-earR'] as const).flatMap((layer) => {
+      const poses = arms!.gestureArms![g]![layer]
+      return poses && (layer === 'rig-body' || hasLayer(layer))
+        ? [{ layer, action: { ...def.fallback!.action, ...parts[0]!.action, poses: [...poses] } }]
+        : []
+    })
+    return { mode: 'fallback', parts: acted, reason }
   }
   const driven = drivenGait === null ? null : gaitDrivenLayers(drivenGait)
   const extras = (def.extras ?? [])

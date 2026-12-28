@@ -509,6 +509,8 @@ export class ActorRig {
     // "Arrive now" includes the springs, or a finish() mid-wobble would still
     // be wobbling.
     this.tickSource(0)
+    // a stride still fading out is over
+    if (this.drivenGait() === null) this.tickLocomotion(1)
     this.tickMotion(0, true)
     this.flushTransforms()
   }
@@ -1617,7 +1619,9 @@ export class ActorRig {
       }
       const name = `caG_${g}_${part.layer}${suffix}${this.ownArms(g)}`
       // An added part plays on top of the transform that is there.
-      if (!part.add) el.style.transform = ''
+      // The held transform stays under it, as under a playing gesture.
+      const target = gestureTarget(part.layer)
+      el.style.transform = poseToTransform(composePoses([...((target && this.contrib.get(target)?.values()) || [])]))
       el.style.animation = ensureAction(styleRootOf(svg), name, part.action)
       el.style.animationComposition = part.add ? 'add' : ''
       el.style.animationDelay = `${-clamped * part.action.dur}s`

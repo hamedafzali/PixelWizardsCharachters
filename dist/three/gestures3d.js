@@ -407,6 +407,8 @@ farSide) {
         return oneArm ? out.map((p) => otherSide(p, spec, def)) : out;
     }
     if (plan.mode === 'fallback') {
+        if (spec.gestureArms?.[g]?.['rig-body'])
+            return flat.map((p) => ({ ...p, extra: false }));
         const [main, ...rest] = def?.fallback ?? [];
         if (!main)
             return flat.map((p) => ({ ...p, extra: false }));

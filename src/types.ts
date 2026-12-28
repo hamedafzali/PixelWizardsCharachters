@@ -399,8 +399,12 @@ export interface CharacterSpec {
    * This character's own 2D arm poses for a gesture, in place of the shared
    * ones (and not scaled by `armReach`: they are authored for this body). Only
    * the poses change; timing stays the library's. 3D has its own tables.
+   * A character without arms can give `rig-body`, with `lyr-earL` / `lyr-earR`,
+   * to act the gesture out its own way instead of the shared body fallback;
+   * those play in 3D too.
    */
-  gestureArms?: Partial<Record<Gesture, Partial<Record<'lyr-nearArm' | 'lyr-farArm', readonly Pose[]>>>>
+  gestureArms?: Partial<Record<Gesture, Partial<Record<
+    'lyr-nearArm' | 'lyr-farArm' | 'lyr-earL' | 'lyr-earR' | 'rig-body', readonly Pose[]>>>>
   /**
    * Where 2D paint order differs from {@link LAYER_ORDER}. `front` arms paint
    * over the body (the near arm over head and ears too, the far arm over the

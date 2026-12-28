@@ -120,7 +120,10 @@ export function actionStops(a) {
 }
 export function buildAction(name, a) {
     const body = actionStops(a)
-        .map(([t, p]) => `${round(t * 100)}%{transform:${poseToTransform(p)}}`)
+        .map(([t, p]) => {
+        const nearRest = Math.abs(p.rot ?? 0) <= 10 && Math.abs(p.x ?? 0) <= 2 && Math.abs(p.y ?? 0) <= 2;
+        return `${round(t * 100)}%{transform:${poseToTransform(p)}${nearRest ? ';animation-composition:add' : ''}}`;
+    })
         .join('');
     return {
         css: `@keyframes ${name}{${body}}`,

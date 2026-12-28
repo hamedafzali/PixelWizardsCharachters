@@ -126,7 +126,7 @@ test('going idle parks the phase and stops contributing', () => {
   const d = new LocomotionDriver()
   d.advance(0, 'walk', 1)
   d.advance(0.3, 'walk', 1)
-  d.advance(0.016, null, 1)
+  d.advance(0.3, null, 1)
   assert.equal(d.phase, 0)
   for (const t of LOCO_TARGETS) {
     assert.deepEqual(d.pose(t), { x: 0, y: 0, rot: 0, sx: 1, sy: 1 }, `${t} still posed while idle`)
@@ -249,7 +249,7 @@ test('stopping clears the stride instead of freezing mid-step', () => {
     assert.notEqual(rotOf(t.tf('.lyr-nearLeg')), 0)
 
     t.rig.apply({ locomotion: 'idle' })
-    t.advance(200)
+    t.advance(400)
     assert.equal(rotOf(t.tf('.lyr-nearLeg')), 0, 'the leg stayed mid-stride after stopping')
     assert.equal(rotOf(t.tf('.lyr-farLeg')), 0)
   } finally { t.restore() }
@@ -348,6 +348,8 @@ function driveGait(spec, gait, watch, steps) {
   let guard = 0
   while (rotOf(tf(watch)) === 0 && guard++ < 60) frame()
   assert.ok(guard < 60, `${spec.slug}: the ${gait} never committed`)
+  // Round to the same phase once more, past the ease into the stride.
+  if (gait === 'walk') for (let i = 1; i < steps; i++) frame()
   return { dom, rig, tf, frame, cycleMs, steps }
 }
 

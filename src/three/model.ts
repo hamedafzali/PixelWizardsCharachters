@@ -433,6 +433,8 @@ export class ActorModel {
     this.frame = this.interp.current
     this.sync()
     this.writePosture(this.targetPosture())
+    // a stride still fading out is over
+    if (!this.drivenGait()) this.tickLocomotion(1)
     this.settle()
   }
 

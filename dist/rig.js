@@ -283,6 +283,8 @@ export class ActorRig {
         if (this.source && this.svg)
             this.writePosture(this.targetPosture());
         this.tickSource(0);
+        if (this.drivenGait() === null)
+            this.tickLocomotion(1);
         this.tickMotion(0, true);
         this.flushTransforms();
     }
@@ -1102,8 +1104,8 @@ export class ActorRig {
                 continue;
             }
             const name = `caG_${g}_${part.layer}${suffix}${this.ownArms(g)}`;
-            if (!part.add)
-                el.style.transform = '';
+            const target = gestureTarget(part.layer);
+            el.style.transform = poseToTransform(composePoses([...((target && this.contrib.get(target)?.values()) || [])]));
             el.style.animation = ensureAction(styleRootOf(svg), name, part.action);
             el.style.animationComposition = part.add ? 'add' : '';
             el.style.animationDelay = `${-clamped * part.action.dur}s`;

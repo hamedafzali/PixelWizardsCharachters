@@ -20,6 +20,7 @@ export const ROLL_PHASES = {
 export const GAITS = {
     walk: {
         rate: 2,
+        blend: 0.2,
         requires: ['farLeg', 'nearLeg'],
         tracks: {
             nearLeg: [
@@ -295,7 +296,8 @@ export class LocomotionDriver {
         const keys = this.table?.tracks[target] ?? this.table?.follow?.[target];
         if (this.gait === null || !keys)
             return { ...IDENTITY };
-        return scalePose(samplePhase(keys, this.phase, this.table.linear), this.amount);
+        const k = this.amount * this.amount * (3 - 2 * this.amount);
+        return scalePose(samplePhase(keys, this.phase, this.table.linear), k);
     }
 }
 export const LOCO_FALLBACK_POSES = {

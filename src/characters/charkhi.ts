@@ -1,4 +1,5 @@
 import { eyes, brows } from '../draw.js'
+import { clapBeats } from '../gestures.js'
 import type { CharacterSpec } from '../types.js'
 import { CHARKHI_SCULPT, CHARKHI_TONE } from './charkhi3d.js'
 
@@ -85,6 +86,15 @@ export const charkhi: CharacterSpec = {
   // the class doc above), unchanged by this. See `ROLL_PHASES` in
   // `locomotion.ts` for why that is the honest scope of this gait for now.
   gaits: ['roll'],
+  // No arms to clap with: the two antennas tap together over the roof on each
+  // beat, and the car bounces on its springs.
+  gestureArms: {
+    clap: {
+      'rig-body': clapBeats({ y: -3, sx: 0.98, sy: 1.03 }, { y: 1, sx: 1.04, sy: 0.96 }),
+      'lyr-earL': clapBeats({ rot: -12 }, { rot: 72, sx: 1.09, sy: 1.09 }),
+      'lyr-earR': clapBeats({ rot: 12 }, { rot: -72, sx: 1.09, sy: 1.09 }),
+    },
+  },
   // A car body barely leans (small spine travel) and the antennas are rigid
   // wire, not fur, so they get noticeably less travel than the shared
   // preset — the same "narrower than default" call Khersi makes for stiff

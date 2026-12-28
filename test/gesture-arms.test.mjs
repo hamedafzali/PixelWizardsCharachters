@@ -11,6 +11,8 @@ test('own arm poses replace the poses only, pose for pose', () => {
   for (const slug of OWN) {
     for (const [g, arms] of Object.entries(CHARACTERS[slug].gestureArms)) {
       for (const [layer, poses] of Object.entries(arms)) {
+        // acting a gesture out without arms has its own test, in snaps.test.mjs
+        if (!layer.endsWith('Arm')) continue
         const shared = GESTURES[g].parts.find((p) => p.layer === layer)
         assert.ok(shared, `${slug} ${g}: the shared gesture does not move ${layer}`)
         assert.equal(poses.length, shared.action.poses.length, `${slug} ${g} ${layer}`)
@@ -30,7 +32,7 @@ test('keyframes of own poses do not collide with the shared ones on one page', (
       return host.querySelector('.lyr-nearArm').style.animation.split(' ')[0]
     }
     // Laki plays the shared clap; the others each bring their own.
-    const names = ['laki', ...OWN.filter((s) => CHARACTERS[s].gestureArms.clap)].map(name)
+    const names = ['laki', ...OWN.filter((s) => CHARACTERS[s].gestureArms.clap?.['lyr-nearArm'])].map(name)
     assert.equal(new Set(names).size, names.length, names.join(' '))
   } finally {
     dom.restore()

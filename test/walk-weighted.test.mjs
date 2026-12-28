@@ -57,10 +57,14 @@ test('it eases in, and on stopping eases out to rest', () => {
   assert.deepEqual(d.pose('tail'), { x: 0, y: 0, rot: 0, sx: 1, sy: 1 })
 })
 
-test('the plain gaits still switch at once', () => {
+test('the plain walk eases into its stride and out; fly switches at once', () => {
   const d = new LocomotionDriver()
   d.advance(0, 'walk', 1)
-  assert.equal(d.pose('nearLeg').rot, 20)
+  assert.equal(d.pose('nearLeg').rot, 0)
+  d.advance(1 / 60, null, 1)
+  assert.equal(d.gait, null)
+  d.advance(0, 'fly', 1)
+  assert.ok(d.pose('nearArm').rot !== 0)
   d.advance(1 / 60, null, 1)
   assert.equal(d.gait, null)
 })

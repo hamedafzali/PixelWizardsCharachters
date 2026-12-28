@@ -559,6 +559,8 @@ export function resolveGesture3D(
   }
 
   if (plan.mode === 'fallback') {
+    // A character's own way of acting it out is the same in both renderers.
+    if (spec.gestureArms?.[g]?.['rig-body']) return flat.map((p) => ({ ...p, extra: false }))
     const [main, ...rest] = def?.fallback ?? []
     if (!main) return flat.map((p) => ({ ...p, extra: false }))
     return [...expand([main], false), ...expand(rest, true)]

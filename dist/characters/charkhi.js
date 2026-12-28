@@ -1,4 +1,5 @@
 import { eyes, brows } from '../draw.js';
+import { clapBeats } from '../gestures.js';
 import { CHARKHI_SCULPT, CHARKHI_TONE } from './charkhi3d.js';
 const EDGE = 'stroke="#6e1f06" stroke-width="1.5" stroke-linejoin="round"';
 function wheel(cx) {
@@ -22,6 +23,13 @@ export const charkhi = {
     slug: 'charkhi', name: 'Charkhi', role: 'Roads',
     eyes: { x: [76, 124], y: 104, r: 13 }, lidColor: '#e1f5fe', browColor: '#2a2a2a',
     gaits: ['roll'],
+    gestureArms: {
+        clap: {
+            'rig-body': clapBeats({ y: -3, sx: 0.98, sy: 1.03 }, { y: 1, sx: 1.04, sy: 0.96 }),
+            'lyr-earL': clapBeats({ rot: -12 }, { rot: 72, sx: 1.09, sy: 1.09 }),
+            'lyr-earR': clapBeats({ rot: 12 }, { rot: -72, sx: 1.09, sy: 1.09 }),
+        },
+    },
     posture: {
         sad: { spine: 2, sink: 1, ears: 18 },
         sleepy: { spine: 1, sink: 2, ears: 10 },

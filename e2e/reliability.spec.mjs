@@ -763,3 +763,41 @@ test('a gesture swings the ears from the mood posture, not from upright', async 
   expect(Math.abs(result.flung - result.rest)).toBeGreaterThan(5)
   expect(errors).toEqual([])
 })
+
+test('a gesture leaves a sad arm and comes back to it without a jump', async ({ page }) => {
+  const errors = await open(page)
+  const result = await page.evaluate(() => {
+    const { ActorRig, CHARACTERS } = window.pw
+    const run = (emotion) => {
+      const host = document.createElement('div')
+      document.body.append(host)
+      const rig = new ActorRig(CHARACTERS.roozi, { size: 160, blink: false, micro: false, motion: false }).mount(host)
+      rig.apply({ emotion })
+      const arm = host.querySelector('.lyr-nearArm')
+      const angle = () => {
+        const t = getComputedStyle(arm).transform
+        const m = new DOMMatrix(t === 'none' ? undefined : t)
+        return Math.atan2(m.b, m.a) * 180 / Math.PI
+      }
+      const rest = angle()
+      // the gesture as it plays, held at its first, middle and last frame
+      rig.playGesture('wave')
+      const anim = arm.getAnimations()[0]
+      anim.pause()
+      const at = (ms) => { anim.currentTime = ms; return angle() }
+      const dur = anim.effect.getComputedTiming().activeDuration
+      const played = { start: at(0), peak: at(dur / 2), end: at(dur - 0.01) }
+      rig.scrubGesture('wave', 0)
+      return { rest, ...played, scrubbed: angle() }
+    }
+    return { sad: run('sad'), neutral: run('neutral') }
+  })
+  expect(Math.abs(result.sad.rest - result.neutral.rest)).toBeGreaterThan(5)
+  // degrees between the arm at rest and on the gesture's first and last frame
+  expect(Math.abs(result.sad.start - result.sad.rest)).toBeLessThan(0.5)
+  expect(Math.abs(result.sad.end - result.sad.rest)).toBeLessThan(0.5)
+  expect(Math.abs(result.sad.scrubbed - result.sad.rest)).toBeLessThan(0.5)
+  // the peak is the gesture's own, whatever the mood
+  expect(Math.abs(result.sad.peak - result.neutral.peak)).toBeLessThan(0.5)
+  expect(errors).toEqual([])
+})

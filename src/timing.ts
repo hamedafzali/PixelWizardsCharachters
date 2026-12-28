@@ -230,8 +230,14 @@ export function actionStops(a: TimedAction): Array<[number, Pose]> {
  * `animation` shorthand that plays it once.
  */
 export function buildAction(name: string, a: TimedAction): { css: string; animation: string } {
+  // A stop at or near rest sits on the transform already there, so a gesture
+  // leaves the posture and comes back to it (settle included) instead of
+  // dropping it for a few frames. The other stops replace it, as authored.
   const body = actionStops(a)
-    .map(([t, p]) => `${round(t * 100)}%{transform:${poseToTransform(p)}}`)
+    .map(([t, p]) => {
+      const nearRest = Math.abs(p.rot ?? 0) <= 10 && Math.abs(p.x ?? 0) <= 2 && Math.abs(p.y ?? 0) <= 2
+      return `${round(t * 100)}%{transform:${poseToTransform(p)}${nearRest ? ';animation-composition:add' : ''}}`
+    })
     .join('')
 
   return {
