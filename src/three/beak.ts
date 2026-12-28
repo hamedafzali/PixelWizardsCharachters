@@ -116,15 +116,18 @@ export class Beak {
     // Below the mouth the beak follows a head that comes forward, and stands off one that falls away.
     const base = (x: number, y: number): number =>
       Math.max(this.skin.surface(x, y), this.skin.surface(x, Math.min(y, cy)) - 0.2 * Math.max(0, y - cy)) - 1.5
+    // The corners stand just clear of the head, so from the side the hinge that joins the two shows.
+    const hinge = (x: number): number => 4 * Math.min(1, Math.abs(x - cx) / corner) ** 6
     const point = (x: number, y: number, z: number): [number, number, number] => {
       const [px, py] = turn(x, y)
-      return this.skin.local(px, py, base(px, py) + z)
+      return this.skin.local(px, py, base(px, py) + z + hinge(x))
     }
     const upper = columns(up.map(shut))
     const lower = columns(low.map(shut))
     const wide = Math.max(8, (upper[COLUMNS]!.x - upper[0]!.x) / 2)
     const deep = Math.min(1.25, Math.max(0.8, wide / 17))
     const round = (u: number, k: number): number => Math.max(0, 1 - u * u) ** k
+    const corner = wide * 1.08
 
     // Upper beak: out from the face to a ridge, down to an overhanging edge, and
     // back underneath. It keeps some height even where the drawing is a sliver.
@@ -145,11 +148,11 @@ export class Beak {
     const lip = (u: number): number => 5.5 * deep * round(u, 0.7)
     this.add(this.skin.lower, loft(3, (i, j) => {
       const c = jaw[i]!, s = j / 3
-      return point(c.x, c.top + (1 - s) * 1.2 * round(c.u, 0.5), lip(c.u) * s)
+      return point(cx + (c.x - cx) * 1.08, c.top + (1 - s) * 1.2 * round(c.u, 0.5), lip(c.u) * s)
     }), false)
     this.add(this.skin.lower, loft(8, (i, j) => {
       const c = jaw[i]!, s = j / 8
-      return point(c.x, c.top + (c.bottom - c.top) * s, lip(c.u) * (1 - s ** 2) + 3.5 * deep * Math.sin(Math.PI * s) * round(c.u, 0.9))
+      return point(cx + (c.x - cx) * 1.08, c.top + (c.bottom - c.top) * s, lip(c.u) * (1 - s ** 2) + 3.5 * deep * Math.sin(Math.PI * s) * round(c.u, 0.9))
     }), true)
 
     if (!gape) return

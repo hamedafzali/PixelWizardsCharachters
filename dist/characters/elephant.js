@@ -1,5 +1,54 @@
 import { eyes, brows, mapPath } from '../draw.js';
+import { both, chain, bumps, flip, dots } from './sculpt-kit.js';
 import { ELEPHANT } from './provisional.js';
+const SKIN = '#a68fdd', FAR = '#8f79cc', CREAM = '#e4dbfc', PINK = '#f7b3cd', DARK = '#4a3585', NAIL = '#fbf3e4', CREASE = '#7d66ba';
+function ear(name, side) {
+    const ribs = [[58, 78, -2, 19], [49, 76, -5, 28], [40, 75, -10, 32], [32, 77, -15, 29], [26, 80, -20, 20]];
+    const shapes = ribs.slice(1).flatMap((b, i) => [0, 1, 2, 3].map((j) => {
+        const [x, y, z, h] = ribs[i].map((v, n) => v + ((b[n] - v) * (j + (i ? 1 : 0))) / 4);
+        return { at: [x, y, z], r: [8, h, 6.5], k: 6 };
+    }));
+    const paint = [{ at: [38.5, 78, 6.6], r: [13, 27, 24], color: PINK }];
+    return {
+        name, color: SKIN, cell: 1.6,
+        shapes: side < 0 ? shapes : shapes.map((q) => flip(q)),
+        paint: side < 0 ? paint : paint.map((q) => flip(q)),
+    };
+}
+function leg(name, x, z, color) {
+    return {
+        name, color, cell: 1.6,
+        shapes: chain([[x, 164, z, 14], [x, 180, z + 2, 15]], 6),
+        paint: [
+            ...dots([[x - 9, 185, z + 14], [x + 9, 185, z + 14]], 3.8, NAIL, 0.4),
+            ...dots([[x, 186, z + 17]], 4, NAIL, 0.4),
+        ],
+    };
+}
+function frontLeg(name, side, color) {
+    const shapes = chain([[75, 119, 4, 11], [63, 136, 14, 10], [55, 150, 18, 10.5]], 8);
+    const paint = dots([[48, 153, 25], [54, 157, 28], [61, 156, 27]], 3.2, NAIL, 0.4);
+    return {
+        name, color, cell: 1.4,
+        join: { to: 'torso', at: [100 + 27 * side, 120, 4], r: 12 },
+        shapes: side < 0 ? shapes : shapes.map((q) => flip(q)),
+        paint: side < 0 ? paint : paint.map((q) => flip(q)),
+    };
+}
+function trunk() {
+    return {
+        name: 'trunk', color: SKIN, cell: 1.3,
+        join: { to: 'torso', at: [113, 101, 34], r: 10 },
+        shapes: chain([[113, 101, 34, 8.6], [121, 110, 40, 8.8], [131, 119, 42, 8.6], [138, 126, 43, 8.2], [147, 129, 44, 7.8], [153, 121, 43, 7.2], [155, 110, 43, 6.4]], 5),
+        paint: [
+            { at: [125, 107, 48], r: [8, 1, 8], rot: -40, color: CREASE, opacity: 0.8 },
+            { at: [135, 119, 50], r: [8, 1, 8], rot: -48, color: CREASE, opacity: 0.8 },
+            { at: [143, 124, 51], r: [1, 8, 8], rot: -18, color: CREASE, opacity: 0.8 },
+            { at: [155, 105, 44], r: [6, 4, 7], color: '#d9cbfa' },
+            ...dots([[152.5, 104.5, 48], [157.5, 105, 48]], 1.7, '#59429c', 0.3),
+        ],
+    };
+}
 export const elephant = {
     ...ELEPHANT, role: 'Memory',
     eyes: { x: [80, 120], y: 76, r: 10.5 }, lidColor: '#ab97e0', browColor: '#4a3585',
@@ -97,6 +146,43 @@ export const elephant = {
             mouth: { x: 84, y: 112, z: 40, color: '#3c2a70' },
         },
         shadow: 56,
+        tone: { line: DARK, eyeLine: '#3c2a70', shade: [0.76, 0.68, 0.84], turn: [0.87, 0.83, 0.93], rim: [0.86, 0.8, 1] },
+        sculpt: {
+            torso: {
+                meshes: [
+                    {
+                        name: 'body', color: SKIN, cell: 1.8,
+                        shapes: [{ at: [100, 85, 0], r: [47, 46, 37] }, { at: [100, 138, 0], r: [44, 42, 36], k: 20 }],
+                        paint: [
+                            { at: [98, 153, 34], r: [29, 27, 24], color: CREAM, soft: 1 },
+                            ...both({ at: [66, 98, 30], r: [8, 5, 12], color: '#ff86ad', opacity: 0.6, soft: 1.5 }),
+                            { at: [100, 104, -36], r: [1.3, 40, 14], color: CREASE, opacity: 0.7, soft: 1 },
+                        ],
+                    },
+                    {
+                        name: 'tuft', color: '#5b45a0', cell: 0.9, outline: 0.5,
+                        shapes: [
+                            ...chain([[97, 43, 8, 2.6], [93, 37, 9, 2.3], [91.5, 31, 9, 2], [93, 27, 9, 1.6], [96, 26, 9, 1.3]], 1),
+                            ...chain([[101, 42, 8, 2.8], [101.5, 34, 9, 2.4], [104, 28, 9, 2], [108, 25, 9, 1.6], [112, 24.5, 9, 1.3]], 1),
+                            ...chain([[106, 43, 8, 2.6], [109, 38, 9, 2.3], [113, 35, 9, 1.9], [117, 34.5, 9, 1.4], [120, 36, 9, 1.2]], 1),
+                        ],
+                    },
+                    frontLeg('restArm', 1, FAR),
+                ],
+            },
+            earL: { meshes: [ear('earL', -1)] },
+            earR: { meshes: [ear('earR', 1)] },
+            farArm: { meshes: [frontLeg('farArm', -1, FAR)] },
+            nearArm: { meshes: [trunk()] },
+            farLeg: { meshes: [leg('farLeg', 79, 2, FAR)] },
+            nearLeg: { meshes: [leg('nearLeg', 121, 8, SKIN)] },
+            tail: {
+                meshes: [
+                    { name: 'tail', color: FAR, cell: 1.3, shapes: chain([[80, 151, -16, 5], [68, 159, -30, 4.4], [57, 163.5, -37, 3.8], [48, 163, -40, 3.3], [42.5, 159, -41, 3], [39, 153.5, -41, 2.8], [38, 148, -41, 2.6]], 3) },
+                    { name: 'tassel', color: DARK, cell: 1, shapes: [{ at: [37, 143, -41], r: [5.5, 7, 5] }, ...bumps([[35, 136, -41]], 2.4, 5)] },
+                ],
+            },
+        },
     },
     render({ emotion, intensity }) {
         const e = eyes(80, 120, 76, 10.5, 'flIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);

@@ -71,15 +71,17 @@ export class Beak {
             cy + (x - cx) * Math.sin(tilt) + (y - cy) * Math.cos(tilt),
         ];
         const base = (x, y) => Math.max(this.skin.surface(x, y), this.skin.surface(x, Math.min(y, cy)) - 0.2 * Math.max(0, y - cy)) - 1.5;
+        const hinge = (x) => 4 * Math.min(1, Math.abs(x - cx) / corner) ** 6;
         const point = (x, y, z) => {
             const [px, py] = turn(x, y);
-            return this.skin.local(px, py, base(px, py) + z);
+            return this.skin.local(px, py, base(px, py) + z + hinge(x));
         };
         const upper = columns(up.map(shut));
         const lower = columns(low.map(shut));
         const wide = Math.max(8, (upper[COLUMNS].x - upper[0].x) / 2);
         const deep = Math.min(1.25, Math.max(0.8, wide / 17));
         const round = (u, k) => Math.max(0, 1 - u * u) ** k;
+        const corner = wide * 1.08;
         const roof = upper.map((c) => ({ ...c, top: Math.min(c.top, c.bottom - 7 * round(c.u, 0.8)) }));
         const ridge = (s, u) => deep * (7 * s * round(u, 0.7) + 7.5 * Math.sin(Math.PI * s ** 0.9) * round(u, 0.9));
         this.add(this.skin.upper, loft(10, (i, j) => {
@@ -94,11 +96,11 @@ export class Beak {
         const lip = (u) => 5.5 * deep * round(u, 0.7);
         this.add(this.skin.lower, loft(3, (i, j) => {
             const c = jaw[i], s = j / 3;
-            return point(c.x, c.top + (1 - s) * 1.2 * round(c.u, 0.5), lip(c.u) * s);
+            return point(cx + (c.x - cx) * 1.08, c.top + (1 - s) * 1.2 * round(c.u, 0.5), lip(c.u) * s);
         }), false);
         this.add(this.skin.lower, loft(8, (i, j) => {
             const c = jaw[i], s = j / 8;
-            return point(c.x, c.top + (c.bottom - c.top) * s, lip(c.u) * (1 - s ** 2) + 3.5 * deep * Math.sin(Math.PI * s) * round(c.u, 0.9));
+            return point(cx + (c.x - cx) * 1.08, c.top + (c.bottom - c.top) * s, lip(c.u) * (1 - s ** 2) + 3.5 * deep * Math.sin(Math.PI * s) * round(c.u, 0.9));
         }), true);
         if (!gape)
             return;

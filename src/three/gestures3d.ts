@@ -14,7 +14,7 @@ import type { CharacterSpec, Gesture, LayerName } from '../types.js'
 import type { Pose, TimedAction } from '../timing.js'
 import type { MotionTarget } from '../motion.js'
 import type { GesturePlan } from '../gestures.js'
-import { armPose, armRig, boundArm, type ArmKey } from './arms.js'
+import { armPose, armRig, boundArm, boundKey, type ArmKey } from './arms.js'
 
 /** Timing overrides; anything omitted is inherited from the 2D action. */
 export interface Timing3D {
@@ -526,7 +526,7 @@ export function resolveGesture3D(
         let poses: Pose[]
         if ('keys' in m) {
           const rig = armRig(spec, target as 'nearArm' | 'farArm')
-          poses = m.keys.map((k) => boundArm(rig, armPose(rig, k)))
+          poses = m.keys.map((k) => boundArm(rig, armPose(rig, boundKey(rig, k))))
         } else poses = m.poses
         return { target, extra, action: { ...timing, ...own, dur: first.action.dur, poses } }
       })

@@ -66,6 +66,8 @@ export interface ArmRig {
     broad: boolean;
     /** the character's `armReach`, for its near arm */
     reach?: number;
+    /** the other arm of a character with `armReach`: a trunk hangs where its hand would go */
+    under?: boolean;
 }
 export declare function armRig(spec: CharacterSpec, layer: 'nearArm' | 'farArm'): ArmRig;
 /**
@@ -73,6 +75,12 @@ export declare function armRig(spec: CharacterSpec, layer: 'nearArm' | 'farArm')
  * stays the pure solver: only what plays a gesture on a figure needs this.
  */
 export declare function boundArm(rig: ArmRig, pose: Pose): Pose;
+/**
+ * A gesture's key as this arm may play it: an `under` hand stays low, on its
+ * own side and against the chest, clear of the trunk and ears. Applied by what
+ * plays a gesture, like {@link boundArm}.
+ */
+export declare function boundKey(rig: ArmRig, key: ArmKey): ArmKey;
 /** The pose that puts this arm where `key` says, within the arm's limits. */
 export declare function armPose(rig: ArmRig, key: ArmKey): Pose;
 export {};

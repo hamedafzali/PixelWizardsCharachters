@@ -76,6 +76,8 @@ export interface ArmRig {
   broad: boolean
   /** the character's `armReach`, for its near arm */
   reach?: number
+  /** the other arm of a character with `armReach`: a trunk hangs where its hand would go */
+  under?: boolean
 }
 
 const D2R = Math.PI / 180
@@ -130,7 +132,7 @@ export function armRig(spec: CharacterSpec, layer: 'nearArm' | 'farArm'): ArmRig
     0,
     ...[layers.torso, layers.torsoFront].flatMap((l) => l?.parts ?? []).map((p) => p.at[2] + support(p, front)),
   )
-  return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, reach: layer === 'nearArm' ? spec.armReach : undefined }
+  return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined }
 }
 
 /** An arm drawn lying along x lengthens along x; a hanging one along y. */
@@ -170,7 +172,29 @@ export function boundArm(rig: ArmRig, pose: Pose): Pose {
   // Nor is it drawn out long: a trunk stretched towards a target looks torn off.
   if (out.sx !== undefined) out.sx = Math.min(out.sx, 1.05)
   if (out.sy !== undefined) out.sy = Math.min(out.sy, 1.05)
+  // Nor does its root ride up, as a shoulder does: it would cover an eye.
+  if (out.y !== undefined) out.y = Math.max(out.y, 0)
+  // Raised from where it roots, just under an eye, a trunk lies across it. It
+  // swings out to its own side first, and goes up from there.
+  if (out.rot !== undefined && out.rot < -25) {
+    Object.assign(out, { x: 10, y: 8, z: -3, rot: Math.max(out.rot, -48), rotX: -40, rotY: -10 })
+  }
   return out
+}
+
+/**
+ * A gesture's key as this arm may play it: an `under` hand stays low, on its
+ * own side and against the chest, clear of the trunk and ears. Applied by what
+ * plays a gesture, like {@link boundArm}.
+ */
+export function boundKey(rig: ArmRig, key: ArmKey): ArmKey {
+  if (!rig.under || key === 'rest') return key
+  if ('reach' in key) {
+    const [s, up, front] = key.reach
+    return { ...key, reach: [Math.max(s, 24), Math.min(up, -18), Math.min(front, -6)] }
+  }
+  // Raised any further, the foreleg runs into the ear or lies across the eye.
+  return { ...key, out: Math.min(key.out ?? 0, 70), lift: Math.min(key.lift ?? 0, 6), stretch: Math.min(key.stretch ?? 1, 1.15) }
 }
 
 /** The pose that puts this arm where `key` says, within the arm's limits. */

@@ -41,7 +41,7 @@ export function armRig(spec, layer) {
     }
     const front = new THREE.Vector3(0, 0, 1);
     const chest = Math.max(0, ...[layers.torso, layers.torsoFront].flatMap((l) => l?.parts ?? []).map((p) => p.at[2] + support(p, front)));
-    return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, reach: layer === 'nearArm' ? spec.armReach : undefined };
+    return { side, pivot, hand, rho: Math.atan2(side * hand.x, -hand.y) * R2D, length: hand.length(), chest, broad: arm.art !== undefined, reach: layer === 'nearArm' ? spec.armReach : undefined, under: layer === 'farArm' && spec.armReach !== undefined };
 }
 const alongX = (rig) => Math.abs(rig.rho) > 45;
 function stretched(rig, q) {
@@ -72,7 +72,21 @@ export function boundArm(rig, pose) {
         out.sx = Math.min(out.sx, 1.05);
     if (out.sy !== undefined)
         out.sy = Math.min(out.sy, 1.05);
+    if (out.y !== undefined)
+        out.y = Math.max(out.y, 0);
+    if (out.rot !== undefined && out.rot < -25) {
+        Object.assign(out, { x: 10, y: 8, z: -3, rot: Math.max(out.rot, -48), rotX: -40, rotY: -10 });
+    }
     return out;
+}
+export function boundKey(rig, key) {
+    if (!rig.under || key === 'rest')
+        return key;
+    if ('reach' in key) {
+        const [s, up, front] = key.reach;
+        return { ...key, reach: [Math.max(s, 24), Math.min(up, -18), Math.min(front, -6)] };
+    }
+    return { ...key, out: Math.min(key.out ?? 0, 70), lift: Math.min(key.lift ?? 0, 6), stretch: Math.min(key.stretch ?? 1, 1.15) };
 }
 export function armPose(rig, key) {
     return aim(rig, key);

@@ -5,7 +5,7 @@ import { resolveEmotion } from '../emotions.js';
 import { eyeWidenScale } from '../draw.js';
 import { easePosture, resolvePosture, posturePoses } from '../posture.js';
 import { composePoses, fadePose, reportAll, STOP_EASE } from '../timing.js';
-import { armPose, armRig, boundArm } from './arms.js';
+import { armPose, armRig, boundArm, boundKey } from './arms.js';
 import { gestureTarget, resolveGesture3D } from './gestures3d.js';
 import { sampleAction } from '../sample.js';
 import { IdleMicroMotion, blinkStyle } from '../micro.js';
@@ -122,7 +122,7 @@ export class ActorModel {
             blink: this.opts.blink === true && !this.reduced,
             solveArm: (arm, key) => {
                 const rig = armRig(this.spec, arm);
-                return boundArm(rig, armPose(rig, key));
+                return boundArm(rig, armPose(rig, boundKey(rig, key)));
             },
         });
         if (this.source !== source)
