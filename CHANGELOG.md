@@ -112,6 +112,9 @@
   with pale claws, a tread base on wheels and a hatch on the back. Its 3D arm
   pivots move to the middle of the body (`z` 0). Sculpted shapes gain a hard,
   round-cornered part (`corner`, `edge`, `yaw`).
+- Charkhi has a sculpted 3D body: a domed shell with the face on its windscreen,
+  four wheels under mudguards, chrome bumpers, lamps and a rear window. Its 3D
+  mouth sits a little higher, so an open mouth stays on the glass.
 
 **Turning sideways**
 

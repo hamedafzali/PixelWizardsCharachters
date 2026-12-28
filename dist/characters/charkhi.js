@@ -1,4 +1,5 @@
 import { eyes, brows } from '../draw.js';
+import { CHARKHI_SCULPT, CHARKHI_TONE } from './charkhi3d.js';
 const EDGE = 'stroke="#6e1f06" stroke-width="1.5" stroke-linejoin="round"';
 function wheel(cx) {
     const bolts = [0, 72, 144, 216, 288]
@@ -71,9 +72,11 @@ export const charkhi = {
             center: [100, 122, 0],
             eyes: { z: 39, iris: '#2e4a64' },
             brows: { y: 84, z: 36 },
-            mouth: { x: 100, y: 140, z: 37, color: '#7a1f00' },
+            mouth: { x: 100, y: 136, z: 44, color: '#7a1f00' },
         },
         shadow: 56,
+        sculpt: CHARKHI_SCULPT,
+        tone: CHARKHI_TONE,
     },
     render({ emotion, intensity }) {
         const e = eyes(76, 124, 104, 13, 'chIris', emotion.squint * intensity, emotion.wide * intensity, emotion.eyes);
