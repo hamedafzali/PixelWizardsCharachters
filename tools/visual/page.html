@@ -1,0 +1,82 @@
+<!doctype html><meta charset="utf-8">
+<style>html,body{margin:0;background:#fff}#host *{transition:none!important}
+#host{position:absolute;left:40px;top:50px;width:170px;height:170px}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<div id="host"></div>
+<script type="module">
+import * as pw from '/dist/index.js'
+import * as three from '/dist/three/index.js'
+
+const SIZE = 170, SEED = 7
+let actor = null, show = null
+
+function seedRandom() { Math.random = pw.seeded(SEED) }
+
+window.visual = {
+  characters: Object.keys(pw.CHARACTERS),
+  emotions: Object.keys(pw.EMOTIONS),
+  states: Object.keys(pw.STATES),
+  gestures: pw.GESTURE_NAMES,
+  mouths: Object.keys(pw.VISEMES),
+
+  /** The moment each gesture is furthest from rest, so the picture shows it. */
+  peak(name) {
+    const action = pw.GESTURES[name].parts[0].action
+    let at = 0.5, far = 0
+    for (let t = 0.02; t < 1; t += 0.02) {
+      const p = pw.sampleAction(action, t)
+      const d = Math.abs(p.x ?? 0) + Math.abs(p.y ?? 0) + Math.abs(p.rot ?? 0)
+        + 100 * (Math.abs((p.sx ?? 1) - 1) + Math.abs((p.sy ?? 1) - 1))
+      if (d > far + 1e-9) { far = d; at = t }
+    }
+    return { at: Math.round(at * 100) / 100, ms: Math.round(at * action.dur * 1000) }
+  },
+
+  setup(slug, kind, c) {
+    this.teardown()
+    seedRandom()
+    const still = c.group !== 'state' && c.group !== 'gesture'
+    const Actor = kind === '3d' ? three.ThreeActor : pw.ActorRig
+    actor = new Actor(pw.CHARACTERS[slug], {
+      size: SIZE, blink: false, reducedMotion: still, random: pw.seeded(SEED),
+      ...(kind === '3d' ? { fallback: false, maxPixelRatio: 1 } : {}),
+    }).mount(document.getElementById('host'))
+  },
+  /** A 3D actor is hidden until its skin has been painted. */
+  ready() { return !actor.actor || actor.actor.object.visible },
+  start(c) {
+    seedRandom()
+    if (c.group === 'emotion') actor.apply({ emotion: c.name, intensity: 1 })
+    if (c.group === 'mouth') actor.apply({ viseme: c.name })
+    if (c.group === 'state') {
+      show = new pw.Performer(actor, { seed: SEED, idle: false })
+      show.setState(c.name)
+    }
+    if (c.group === 'gesture') {
+      // The 2D rig can hold a gesture at a point of its timeline. 3D has no
+      // scrub: it plays, and the fixed clock stops it at the same moment.
+      if (actor.scrubGesture) actor.scrubGesture(c.name, c.at)
+      else actor.playGesture(c.name)
+    }
+    if (c.group === 'angle') actor.actor.object.rotation.y = (Number(c.name) * Math.PI) / 180
+  },
+  /** Put every CSS animation and transition at a fixed point. The timeline itself is stopped. */
+  freeze() {
+    for (const a of document.getAnimations()) {
+      if (a.constructor.name === 'CSSTransition') a.finish()
+      else if (a.playState === 'running') { a.pause(); a.currentTime = 700 }
+    }
+    // Rasterise the SVG afresh: a layer Chrome painted during an earlier frame
+    // and only moved since has different edge pixels from run to run.
+    const svg = document.querySelector('#host svg')
+    if (svg) { svg.style.display = 'none'; svg.getBoundingClientRect(); svg.style.display = '' }
+  },
+  /** Time passes without drawing; only the last frame is painted. Software GL is slow. */
+  hush(on) { if (actor?.actor) { if (on) actor.draw = () => {}; else delete actor.draw } },
+  teardown() {
+    show?.destroy(); actor?.destroy()
+    show = actor = null
+    document.getElementById('host').replaceChildren()
+  },
+}
+</script>

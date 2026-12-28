@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8">
+<script>
+const load = (b64) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data:image/png;base64,' + b64 })
+const pixels = (img, w, h) => { const c = new OffscreenCanvas(w, h).getContext('2d'); c.drawImage(img, 0, 0); return c.getImageData(0, 0, w, h).data }
+// A pixel has changed when any channel moved by more than `delta`. Returns the
+// count, the largest channel move, and a picture with the changes in magenta.
+window.compare = async (before, after, delta) => {
+  const [a, b] = await Promise.all([load(before), load(after)])
+  const w = Math.max(a.width, b.width), h = Math.max(a.height, b.height)
+  const x = pixels(a, w, h), y = pixels(b, w, h)
+  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h })
+  const out = canvas.getContext('2d'), img = out.createImageData(w, h)
+  let changed = 0, max = 0
+  for (let i = 0; i < x.length; i += 4) {
+    const d = Math.max(Math.abs(x[i] - y[i]), Math.abs(x[i + 1] - y[i + 1]), Math.abs(x[i + 2] - y[i + 2]), Math.abs(x[i + 3] - y[i + 3]))
+    if (d > max) max = d
+    const hit = d > delta
+    if (hit) changed++
+    for (let k = 0; k < 3; k++) img.data[i + k] = hit ? [255, 0, 200][k] : 255 - (255 - y[i + k]) * 0.3
+    img.data[i + 3] = 255
+  }
+  out.putImageData(img, 0, 0)
+  return { changed, max, sameSize: a.width === b.width && a.height === b.height, image: canvas.toDataURL().split(',')[1] }
+}
+</script>

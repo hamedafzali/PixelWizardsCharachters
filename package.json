@@ -100,6 +100,7 @@
     "check:consumer": "node scripts/check-consumer.mjs",
     "check:readme": "npm run build && node scripts/check-readme.mjs",
     "check:bundlers": "npm run build && node scripts/check-bundlers.mjs",
+    "visual": "npm run build && node tools/visual/index.mjs",
     "sheet": "npm run build && node tools/sheet.mjs",
     "export:flow": "npm run build && node tools/flow-export/index.mjs",
     "mutate": "node tools/mutate.mjs",
