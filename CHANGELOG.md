@@ -1,127 +1,89 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 (unreleased)
 
-**Wheels that turn**
+Read [Migrating to 2.0](docs/migrating-to-2.md) first. Everything here is
+measured against 1.7.1. No export of 1.7.1 was removed, and its entry points,
+character slugs, `ca-` classes, `ActorFrame` fields, and emotion, gesture and
+viseme names keep working.
 
-- In 3D, Charkhi's and Robo's wheels turn while they roll, the way they head.
-  Robo's front and side wheels gained three small bolts each, so that it shows.
-  They are still under reduced motion, and the 2D drawing is as it was.
-- A sculpt mesh takes an optional `axle`.
+**Breaking changes**
 
-**Faces stay clear in 3D**
+- **The package is now `actorpals`.** It was `pixel-wizards-charachters`. Change
+  the import specifiers and nothing else, or stay on the old name, whose 2.0.0
+  re-exports the new one.
+- **Characters are redrawn**, and most 3D models are rebuilt. Several pivots and
+  eye and mouth positions have moved. **Screenshot and markup snapshots
+  change.** An app that places things over a character should check them.
+- **Every emotion now has its own face** (see [Faces](docs/states-and-reactions.md#faces)):
+  mouth shapes follow the emotion, speaking or not; eyes can be joyful,
+  contented, winking, hearts, stars, wide, heavy or lowered; and there are marks
+  (tear, question mark, zzz, sparkles, blush, dots, cheer bursts). `sad` no
+  longer smiles. New `EmotionSpec` fields `eyes` and `mark`. Brows are redrawn,
+  thicker, in 2D and 3D; the eye ring is darker; and some characters' shading
+  and posture are adjusted so that heads, ears and tails stay in the frame.
+- **Display strings are now English.** The roster's `name` values are `Roozi`,
+  `Ava`, `Pashmak`, `Laki`, `Tondpa`, `Boomi`, `Khersi`, `Simorgh`, `Charkhi`
+  and `Robo`; `role` is `Words`, `Conversation`, `Stories`, `Review`, `Games`,
+  `Letters`, `Math`, `Guide`, `Roads` and `Questions`; and `EMOTION_LABELS` and
+  the `VISEMES` labels are English. Slugs and emotion and viseme ids are
+  unchanged. **If you showed the Persian names, roles or labels to users, keep
+  your own copies of them, keyed by slug or id.** The studio example and the
+  documentation are English too.
+- **The cast has 15 characters**, so anything that lists the whole roster, the
+  pickers included, shows more.
+- **`Gesture` and `VisemeName` have new members.** An exhaustive `switch` or
+  `Record` over either needs them. `FrameIssue['channel']` gains `'state'`,
+  `'reaction'` and `'size'`.
+- **A gesture in the frame starts when the driver's value changes.** The gesture
+  channel clears itself when a gesture ends, and a new gesture started whenever
+  the channel changed, so a driver that kept `gesture: 'wave'` in the frame it
+  sent every tick waved again after every wave. `ActorRig` and `ActorModel` now
+  compare against the value the driver last sent: the wave plays once. **To
+  repeat a gesture through the frame, send `null` in between, or call
+  `playGesture`, which plays every time.**
+- **`renderActorSVG` shows the frame's live channels at rest.** It used to draw
+  the art and nothing the rig writes onto it. It now bakes in gaze (the irises,
+  and the head turning after them), `browRaise`, `yaw` (the 2.5D slide and the
+  shading), the emotion's posture and a locomotion's lean: the SVG matches the
+  rig settled on the same frame, checked hook by hook for every character.
+  Out-of-range numbers are held to the rig's ranges too. Blinks, breathing, the
+  gait cycle, gestures and the idle loop stay rig-only. **Snapshots of static
+  renders change** for any frame with a non-neutral emotion, gaze, brows, yaw or
+  locomotion.
+- **`speak()` follows a clock and returns a `SpeechHandle`**, where it returned
+  nothing, and **English text now moves the mouth** (Latin letters were skipped
+  before).
+- **`<CharacterActor>` server-renders the character.** It used to render an
+  empty `<div>` until the rig mounted. It now holds the static SVG of its
+  `frame` until then, which the rig matches when it takes over, and the rig
+  mounts already on that frame instead of easing in from neutral. `ssr={false}`
+  restores the empty `<div>`. **Markup snapshots of the component change.**
+- **A 2D rig now draws outside its box** (`.ca-svg` has `overflow: visible`), so
+  `jump`, `bounce` and `stretch` no longer lose a tall character's head, and a
+  `ThreeActor`'s canvas is larger than its box. Sizes are unchanged. See
+  [Room to move](docs/states-and-reactions.md#room-to-move).
+- **The package no longer ships `src/` or source maps** (`.js.map`,
+  `.d.ts.map`), and comments are no longer in the shipped `.js` files
+  (`npm run build` removes them). The `.d.ts` files keep them, so editor help is
+  unchanged. Nothing is minified or renamed. Line numbers in a stack trace refer
+  to the shipped file, "go to definition" opens the `.d.ts`, and if your build
+  or debugger read the library's TypeScript sources, take them from the
+  repository at the matching version.
 
-- A new optional character field, `meetDrop`, lowers where hands or wings close
-  in a `clap` or `hug`. Roozi, Dino, Nilu, Khersi, Boomi and Simorgh use it.
-- A character turned to `left` waves with its far arm held further from its head.
-- Turned `left` or `right`, a `cheer` holds the arm on the viewer's side out and
-  back, so that it no longer covers an eye.
-- Charkhi's antenna clap stays above the sculpted roof in 3D, through a new
-  optional `body3d.gestureArms`. The 2D clap is as it was.
+**Characters and art**
 
-**No more one-frame jumps**
-
-- The plain walk eases into and out of its stride, in 2D and 3D.
-- In 2D a gesture leaves the mood's posture and returns to it, instead of
-  dropping it for a frame. A sad arm no longer twitches.
-- Charkhi claps by tapping his antennas together. `gestureArms` also takes
-  `rig-body`, `lyr-earL` and `lyr-earR` for a character without arms.
-
-**Wave, clap and follow-through**
-
-- `wave` holds the hand up beside the head, so it no longer looks like
-  `point`, and `point` is level.
-- Ears and tails trail `wave`, `clap`, `cheer` and `highfive`. Ear motion in a
-  gesture now adds to the mood's posture instead of replacing it.
-- In 3D a new optional character field, `clapDrop`, lowers where the hands meet.
-  Roozi and Nilu use it so their hands no longer cover the face.
-
-**The 3D walk steps forward**
-
-- In 3D a walking character's legs and arms swing forward and back, toward
-  where it heads, instead of sideways. The stride shows after
-  `turnTo('left')` or `turnTo('right')`. Seen from the front the legs no
-  longer splay or cross, and each foot lifts as it comes forward. The SVG
-  walk is unchanged.
-
-**Gestures that read**
-
-- `clap`, `wave`, `nod`, `point`, `highfive`, `shrug`, `hug`, `bow` and `cheer`
-  have larger, clearer poses on every character. `clap` is three quick claps,
-  `cheer` raises the arms in a V and `highfive` lifts the palm to head height.
-  In 3D `point` and `shrug` hold their pose longer. Ears follow the head in `nod`,
-  `shrug` and `bow`, and `bow` dips the head instead of tipping the body.
-- Where hands meet (`clap`, `hug`), the SVG rig paints the arms in front for as
-  long as the gesture runs, then puts them back.
-- Turned left in 3D, a one-armed gesture uses the other arm, the one nearer
-  the viewer.
-- Laki's `clap` and `hug` move its body: its flippers cannot be seen to meet.
-
-**AI direction**
-
-- `pixel-wizards-charachters/ai`, a separate entry point for letting a model
-  direct the characters: `Director` (plain JSON commands and tool calls, with a
-  result for each), tool definitions for Claude, OpenAI, Gemini and plain JSON
-  Schema, inline cues in streaming text, cancellable scenes with five ready-made
-  ones, app limits, the six effects and `turnTo` (seen in 3D only) as commands, and
-  `promptGuide`. `stop` returns every character to rest and a neutral face; scenes give back the faces they change; a voice with word
-  timings can speak whole lines. It makes no network calls, and nothing
-  else imports it. `examples/ai.html` shows it offline.
-
-**Smaller package**
-
-- Comments are no longer in the shipped `.js` files (`npm run build` removes
-  them). The `.d.ts` files keep them, so editor help is unchanged. Nothing is
-  minified or renamed. Migration: line numbers in a stack trace refer to the
-  shipped file, so they differ from those of the TypeScript source.
-- The package no longer ships `src/` or source maps (`.js.map`, `.d.ts.map`).
-  Stepping into the library in a debugger now shows the compiled JavaScript,
-  which keeps its names, and "go to definition" opens the `.d.ts`.
-  Migration: if your build or debugger read the library's TypeScript sources,
-  take them from the repository at the matching version.
-
-**Nothing cut off the top**
-
-- A 2D rig now draws outside its box (`.ca-svg` has `overflow: visible`), also
-  without a `Performer`, so `jump`, `bounce` and `stretch` no longer lose a tall
-  character's head. Sizes and movements are unchanged. See
-  [Room to move](README.md#room-to-move).
-
-**`peek` keeps the face**
-
-- `peek` dips and looks round one side and then the other instead of squashing
-  flat, in 2D and 3D. It now moves the head as well as the body (a character
-  without a head layer gets the body part alone), and lasts 1.7 s instead of
-  1.5 s. Laki's head would dip into the shell, so `peek` joins his
-  `gestureFallback` and `planGesture` reports `fallback` for him.
-- A `ThreeActor`'s canvas reaches a little further past its box (50 art units
-  above and 35 to each side, from 44 and 32) so that a taller jump fits. The box,
-  and the character's size in it, are unchanged.
-
-**Fire is breathed, not pasted on**
-
-- The character takes a small breath, opens its mouth while the flame burns and
-  closes it again on the face that was there. `fire` now lasts 1.85 s instead of
-  1.6 s. Under reduced motion fire is still left out altogether.
-- A character can say where its flame starts with `.fxAnchor[data-fx="fire"]`
-  in its art.
-- A tear shrinks away instead of turning grey as it fades.
-
-**Redrawn characters**
-
+- Five new characters: `kian` (Explorer), `nova` (Science), `dino` (Science),
+  `nilu` (a penguin, Music) and `fili` (an elephant, Memory).
 - Pashmak, Khersi, Boomi and Tondpa are redrawn, with outlines, arms or wings
   that join the body, and a distinct silhouette each. Slugs, layer names and
   `ca-` classes are kept, and each has moved to its own file under
-  `src/characters/`. **Screenshot and markup snapshots change.**
-- Pashmak, Khersi and Tondpa gain a `walk` gait.
-- Pashmak, Khersi and Tondpa now have arm and leg layers, so gestures that used
-  the whole-body fallback move their limbs.
-- Boomi has a head layer of its own, so `nod`, `shake`, `nuzzle`, `tilt`,
-  `sneeze` and the head posture of an emotion turn its head.
-- Several pivots and eye and mouth positions of these four have moved. An app
-  that places things over them should check them.
-- Tondpa has longer arms (arm pivots `[77, 130]` and `[123, 130]`), and Tondpa
-  and Khersi wave beside the face, not across it.
+  `src/characters/`.
+- Pashmak, Khersi and Tondpa gain a `walk` gait, and have arm and leg layers, so
+  gestures move their limbs. Boomi has a head layer of its own, so `nod`,
+  `shake`, `nuzzle`, `tilt`, `sneeze` and the head posture of an emotion turn
+  its head. Tondpa has longer arms (arm pivots `[77, 130]` and `[123, 130]`),
+  and Tondpa and Khersi wave beside the face, not across it.
 - Simorgh is redrawn in the same style and has moved to its own file. Its wings
   and tail are opaque, layered feathers, its wing pivots are now `[69, 128]` and
   `[131, 128]`, its eyes are larger, and it has its own wing poses for `clap`,
@@ -129,36 +91,88 @@
 - Charkhi and Robo are redrawn in the same style and have moved to their own
   files. Charkhi keeps its shape, face and antennas. Robo has jointed arms with
   metal claws, and its own `clap` and `hug` poses. No pivot of either has moved.
-- Tondpa has a sculpted 3D body: one silver white fur with a lighter belly, hollow pink-fronted ears
-  with the near one folded, a cotton tail, short front paws and long hind feet.
-  Its 3D paws sit a little further back; no pivot has moved.
-- Simorgh has a sculpted 3D body with feathered wings, crest and tail.
-- Robo has a sculpted 3D body: a rounded head with a glass screen, jointed arms
-  with pale claws, a tread base on wheels and a hatch on the back. Its 3D arm
-  pivots move to the middle of the body (`z` 0). Sculpted shapes gain a hard,
-  round-cornered part (`corner`, `edge`, `yaw`).
-- Charkhi has a sculpted 3D body: a domed shell with the face on its windscreen,
-  four wheels under mudguards, chrome bumpers, lamps and a rear window. Its 3D
-  mouth sits a little higher, so an open mouth stays on the glass.
+- Sculpted 3D bodies: Tondpa (one silver white fur with a lighter belly, hollow
+  pink-fronted ears with the near one folded, a cotton tail, short front paws
+  and long hind feet; its paws sit a little further back, no pivot has moved),
+  Simorgh (feathered wings, crest and tail), Robo (a rounded head with a glass
+  screen, jointed arms with pale claws, a tread base on wheels and a hatch on
+  the back; its arm pivots move to the middle of the body, `z` 0) and Charkhi (a
+  domed shell with the face on its windscreen, four wheels under mudguards,
+  chrome bumpers, lamps and a rear window; its mouth sits a little higher, so an
+  open mouth stays on the glass).
+- Sculpted shapes gain a hard, round-cornered part (`corner`, `edge`, `yaw`),
+  and a sculpt mesh takes an optional `axle`.
+- Eleven mouth shapes, for a character with `mouths: 'full'` (Roozi, Ava, Kian,
+  Nova, Dino): `e`, `i`, `o`, `fv`, `s` and `sh` join the five. Others draw each
+  as the nearest of the five.
 
-**Turning sideways**
+**Movement**
 
+- Twelve new gestures: `cheer`, `highfive`, `hug`, `stretch`, `bow`, `dance`,
+  `wiggle`, `giggle`, `peek`, `stomp`, `tilt` and `sneeze`, on every character
+  and in both renderers. `dance`, `peek` and `stomp` need footing (`idle` or
+  `walk`). `peek` dips and looks round one side and then the other. Laki does
+  `cheer`, `highfive`, `stretch`, `sneeze` and `peek` with his whole body, and
+  his `clap` and `hug` move his body, since his flippers cannot be seen to meet.
+- `clap`, `wave`, `nod`, `point`, `highfive`, `shrug`, `hug`, `bow` and `cheer`
+  have larger, clearer poses on every character. `clap` is three quick claps,
+  `wave` holds the hand up beside the head so that it no longer looks like
+  `point`, `point` is level, `cheer` raises the arms in a V and `highfive` lifts
+  the palm to head height. In 3D `point` and `shrug` hold their pose longer.
+  Ears follow the head in `nod`, `shrug` and `bow`, and `bow` dips the head
+  instead of tipping the body. Ears and tails trail `wave`, `clap`, `cheer` and
+  `highfive`, and ear motion in a gesture adds to the mood's posture instead of
+  replacing it.
+- Where hands meet (`clap`, `hug`), the SVG rig paints the arms in front for as
+  long as the gesture runs, then puts them back.
+- Faces stay clear in 3D: the new optional `meetDrop` (Roozi, Dino, Nilu,
+  Khersi, Boomi, Simorgh) and `clapDrop` (Roozi, Nilu) lower where hands or
+  wings meet, a character turned `left` waves with its far arm held further from
+  its head and uses the nearer arm for a one-armed gesture, and turned `left` or
+  `right` a `cheer` no longer covers an eye. Charkhi claps by tapping his
+  antennas together, above the sculpted roof in 3D through the new optional
+  `body3d.gestureArms`; `gestureArms` also takes `rig-body`, `lyr-earL` and
+  `lyr-earR` for a character without arms.
+- The plain walk eases into and out of its stride, in 2D and 3D. In 3D a walking
+  character's legs and arms swing forward and back, toward where it heads,
+  instead of sideways; the stride shows after `turnTo('left')` or
+  `turnTo('right')`. The SVG walk's direction is unchanged.
+- Roozi's `walk` now lifts one foot at a time and keeps the other where it was
+  put, shifts over the standing foot, turns the shoulders against the hips, lets
+  head, ears and tail arrive late, and eases in and out. New
+  `CharacterSpec.walkStyle: 'weighted'` asks for it; the other characters walk
+  as before. `walkGroundSpeed(size, speed)` and `WALK_GROUND_SPEED` say how fast
+  to move him across the screen without the feet sliding (0.35 × `size` pixels a
+  second at `speed: 1`).
+- In 3D, Charkhi's and Robo's wheels turn while they roll, the way they head
+  (Robo's front and side wheels gained three small bolts each, so that it
+  shows). They are still under reduced motion.
 - `turnTo('left' | 'right' | 'front')` and `heading` on `ThreeActor` and
   `ActorModel`: the body turns 45 degrees, eased. `yaw` is unchanged. On
   `ActorRig` the call is accepted and the picture does not change.
-- `walkGroundSpeed(size, speed)` and `WALK_GROUND_SPEED`: how fast to move a
-  weighted walk so its feet do not slide.
+- In 2D a gesture leaves the mood's posture and returns to it, instead of
+  dropping it for a frame. A sad arm no longer twitches.
 
 **New entry points**
 
-- `pixel-wizards-charachters/effects`: `effect(actor, name)` plays `hearts`,
-  `stars`, `confetti`, `zzz`, `tears` or `fire` over an `ActorRig` or a
-  `ThreeActor`. See [Effects](README.md#effects).
-- `pixel-wizards-charachters/core` (the SVG rig) and `/three/core`
-  (`ThreeActor`, `ActorModel`) come without the roster, and
-  `pixel-wizards-charachters/characters` has each character by name, so an app
-  can ship only the ones it uses. `/core` and `/characters` are used together;
-  `.`, `./react` and `./three` still register all ten.
+- `actorpals/ai`, for letting a model direct the characters: `Director` (plain
+  JSON commands and tool calls, with a result for each), tool definitions for
+  Claude, OpenAI, Gemini and plain JSON Schema, inline cues in streaming text,
+  cancellable scenes with five ready-made ones, app limits, the six effects and
+  `turnTo` (seen in 3D only) as commands, and `promptGuide`. `stop` returns every
+  character to rest and a neutral face; scenes give back the faces they change;
+  a voice with word timings can speak whole lines. It makes no network calls,
+  and nothing else imports it. `examples/ai.html` shows it offline. See
+  [AI control](docs/ai.md).
+- `actorpals/effects`: `effect(actor, name)` plays `hearts`, `stars`,
+  `confetti`, `zzz`, `tears` or `fire` over an `ActorRig` or a `ThreeActor`. For
+  `fire` the character takes a breath and opens its mouth while the flame burns;
+  a character can say where its flame starts with `.fxAnchor[data-fx="fire"]`.
+  See [Effects](docs/effects.md).
+- `actorpals/core` (the SVG rig) and `/three/core` (`ThreeActor`, `ActorModel`)
+  come without the roster, and `actorpals/characters` has each character by
+  name, so an app can ship only the ones it uses. `/core` and `/characters` are
+  used together; `.`, `./react` and `./three` register all 15.
 - `registerCharacters(...specs)` lets `apply({ character })` switch to your own
   specs by `slug`, as it does to the built-in ones.
 
@@ -168,11 +182,10 @@
   (`listening`, `thinking`, `speaking`, `waiting`, `sleeping`), reactions
   (`correct` in three sizes and `tryAgain`) with a one-place queue and an
   `onEnd` of `'done'`, `'interrupted'` or `'dropped'`, seeded idle movements and
-  dozing, and still poses under reduced motion. See
-  [Performing](README.md#performing-states-and-reactions).
-- `onEnd` callbacks may call anything on the performer. Unknown state, reaction
-  and size names are reported to `onInvalidFrame`; `FrameIssue['channel']`
-  gains `'state'`, `'reaction'` and `'size'`.
+  dozing, and still poses under reduced motion. `onEnd` callbacks may call
+  anything on the performer, and unknown state, reaction and size names are
+  reported to `onInvalidFrame`. See
+  [Performing](docs/states-and-reactions.md#performing-states-and-reactions).
 - `stop()`, `setFace()` and `face` on the performer (type `AppFace`), and
   `stopGesture()` on `ActorRig`, `ThreeActor` and `ActorModel`.
 - `pause()` and `resume()` on the performer and on `ActorRig`, `ThreeActor` and
@@ -201,18 +214,6 @@
 - A destroyed actor, or a `ThreeActor` not yet mounted, speaks nothing: `onEnd`
   is not called and `done` resolves `'stopped'` on a later task.
 
-**Faces**
-
-- **Every emotion now has its own face, and characters look different.** Mouth
-  shapes follow the emotion, speaking or not; eyes can be joyful, contented,
-  winking, hearts, stars, wide, heavy or lowered; and there are marks (tear,
-  question mark, zzz, sparkles, blush, dots, cheer bursts). `sad` no longer
-  smiles. See [Faces](README.md#faces). New `EmotionSpec` fields `eyes` and
-  `mark`. **Screenshot and markup snapshots change.**
-- Brows are redrawn, thicker, in 2D and 3D; the eye ring is darker; and some
-  characters' shading and posture are adjusted so that heads, ears and tails
-  stay in the frame.
-
 **3D after a lost WebGL context**
 
 - A context the browser takes and later restores no longer ends 3D for good:
@@ -220,47 +221,6 @@
   blank canvas) and returns to 3D on the current frame. `onFallback` is called
   at each loss, with either setting, not only from `mount`.
 - A numeric string is accepted as `size` again (`'200'`).
-
-**Changed**
-
-- **Display strings are now English.** The roster's `name` values are `Roozi`,
-  `Ava`, `Pashmak`, `Laki`, `Tondpa`, `Boomi`, `Khersi`, `Simorgh`, `Charkhi`
-  and `Robo`; `role` is `Words`, `Conversation`, `Stories`, `Review`, `Games`,
-  `Letters`, `Math`, `Guide`, `Roads` and `Questions`; and `EMOTION_LABELS` and
-  the `VISEMES` labels are English. Slugs, emotion and viseme ids and the API
-  are unchanged. **If you showed the Persian names, roles or labels to users,
-  keep your own copies of them, keyed by slug or id.** The studio example and
-  the documentation are English too.
-- **A gesture in the frame starts when the driver's value changes (PW-05).**
-  The gesture channel clears itself when a gesture ends, and a new gesture
-  started whenever the channel changed. So a driver that kept
-  `gesture: 'wave'` in the frame it sent every tick waved again after every
-  wave. `ActorRig` and `ActorModel` now compare against the value the driver
-  last sent: the wave plays once. To repeat a gesture through the frame, send
-  `null` in between, or call `playGesture`, which plays every time. **If you
-  re-sent the same gesture on its own to play it again, send `null` first or
-  use `playGesture`.**
-- **`renderActorSVG` shows the frame's live channels at rest (PW-08).** It
-  used to draw the art and nothing the rig writes onto it, so a server render
-  looked straight ahead, brows level and spine upright whatever the frame
-  said, and the page jumped when the client rig took over. It now bakes in
-  gaze (the irises, and the head turning after them), `browRaise`, `yaw` (the
-  2.5D slide and the shading), the emotion's posture and a locomotion's lean:
-  the SVG matches the rig settled on the same frame, checked hook by hook for
-  every character. Out-of-range numbers are held to the rig's ranges too.
-  Blinks, breathing, the gait cycle, gestures and the idle loop stay
-  rig-only. **Snapshots of static renders change** for any frame with a
-  non-neutral emotion, gaze, brows, yaw or locomotion.
-- **`<CharacterActor>` server-renders the character (PW-07).** It used to
-  render an empty `<div>` until the rig mounted, so a server-rendered page
-  showed nothing there and then the character popped in. It now holds the
-  static SVG of its `frame` until then, which the rig matches when it takes
-  over, and the rig mounts already on that frame instead of easing in from
-  neutral. `ssr={false}` restores the empty `<div>`. **Markup snapshots of the
-  component change.**
-- **`<CharacterActor>` callback props are live (PW-07).** `onFrame` used to be
-  the function from the first render, kept until the character, size or
-  `blink` changed.
 
 **Added**
 
@@ -280,11 +240,6 @@
   It is an approximate map of written letters, not of sounds. Persian output is
   unchanged; Latin letters inside Persian text, previously skipped, now move
   the mouth.
-- **Twelve gestures:** `cheer`, `highfive`, `hug`, `stretch`, `bow`, `dance`,
-  `wiggle`, `giggle`, `peek`, `stomp`, `tilt` and `sneeze`, on every character
-  and in both renderers. `dance`, `peek` and `stomp` need footing (`idle` or
-  `walk`). Laki does `cheer`, `highfive`, `stretch` and `sneeze` with its whole
-  body. If you switch exhaustively over `Gesture`, add the new names.
 - `playGesture(g, { onEnd })` on `ActorRig`, `ActorModel` and `ThreeActor`.
   `onEnd` is called once with `'done'`, `'blocked'`, `'skipped'` or
   `'interrupted'`. New types `GestureEnd` and `PlayGestureOptions`.
@@ -296,7 +251,7 @@
   `interpolation`, as well as the existing ones. `emotions` and `motion`
   change live, and the rest rebuild the rig onto the current frame. `rigRef`
   also takes a callback ref.
-- `useActor()` in `pixel-wizards-charachters/react`: a handle with `rigRef` to
+- `useActor()` in `actorpals/react`: a handle with `rigRef` to
   pass to `<CharacterActor>`, the mounted `rig`, and `apply`, `speak`,
   `playGesture` (with `onEnd`), `blink` and `finish`, which go to whichever
   rig is mounted. New type `ActorHandle`.
@@ -312,9 +267,8 @@
   no `onSettled`, gesture `onEnd`, second `onInvalidFrame` or pose-source tick
   follows. A line being spoken ends `'stopped'`. `ActorModel.setCharacter()`
   after `dispose()` does nothing.
-- `Performer.destroy()` inside a reaction's `onEnd` no longer calls that
-  `onEnd` twice or starts what was asked next, and inside its own tick no
-  longer throws.
+- `<CharacterActor>` callback props are live: `onFrame` used to be the function
+  from the first render, kept until the character, size or `blink` changed.
 - Restarting a gesture while it played no longer stops the restart early. The
   first run's end timer used to clear the animation partway through the
   second.
@@ -324,9 +278,6 @@
 - An `undefined` or `null` channel value no longer throws or breaks the rig, in
   2D, 3D or React. `speak()` with something that is not text does nothing, and
   a `size` that is not a positive number uses the default.
-- `onEnd` now reports `'done'` in real browsers. Chrome rewrites the inline
-  `animation` value, so every finished gesture used to report `'interrupted'`
-  and keep its animation.
 - A gesture carries on where it was through an emotion or facing change.
 - A destroyed rig starts no timer or animation frame, and a second `mount()`
   leaves nothing from the first behind, in `ActorRig` and `ThreeActor`.
@@ -339,7 +290,13 @@
   `characterRoster` takes `idSuffix`. `<CharacterActor>` and both pickers set
   it themselves.
 - A mounted rig and the vanilla picker work under `style-src 'self'`. See
-  [Strict CSP](README.md#strict-csp) for what does not.
+  [Strict CSP](docs/accessibility.md#strict-csp) for what does not.
+
+**Tooling and documentation**
+
+- Documentation is a short README and guides in [`docs/`](docs/getting-started.md).
+- A product page (`site/`, built by `npm run site`), and `npm run check:docs`,
+  `check:shim` and `check:site`.
 
 ## 1.7.1
 
@@ -889,16 +846,6 @@ recorded in the catalogue rather than dropped.
 
 Tooling and a studio. The library gained the pieces needed to *look* at what it
 already did — and looking found real gaps, which are listed here with the rest.
-
-### Roozi walks with weight
-
-Roozi's `walk` now lifts one foot at a time and keeps the other where it was
-put, shifts over the standing foot, turns the shoulders against the hips, lets
-head, ears and tail arrive late, and eases in and out. Seen from the side in 3D
-it takes real steps; to move him across the screen without the feet sliding,
-travel 70 art units a second (0.35 × `size` pixels) at `speed: 1`. New
-`CharacterSpec.walkStyle: 'weighted'` asks for it; the other characters walk as
-before.
 
 ### Sampling an action outside the browser
 

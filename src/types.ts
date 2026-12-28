@@ -1,5 +1,5 @@
 /**
-* PixelWizardsCharachters — core types.
+* actorpals — core types.
  *
  * A character is a puppet. An {@link ActorFrame} is one moment of performance:
  * a connected AI emits a stream of frames while a story plays, and the rig
@@ -21,15 +21,13 @@ export type EmotionName =
 /**
  * Viseme groups (phoneme families that share a mouth shape).
  *
- * Five shapes, not the eleven this library shipped before. `e`, `i`, `o`,
- * `f`, `sh` and `s` were each measurably indistinguishable from a survivor at
- * a child's viewing size once `rest`/`mbp` — the one pair that was a genuine
- * defect, not a design choice — got its own fix; see `VISEMES` in
- * `visemes.ts` for the measurements and the merge each dropped name took.
+ * The first five are the basic set, and every character draws them. The other
+ * six are the fuller set, drawn by a character with `mouths: 'full'`; elsewhere
+ * each shows its nearest basic shape. See `VISEMES` in `visemes.ts`.
  */
 export type VisemeName =
   | 'rest' | 'aa' | 'mbp' | 'u' | 'l'
-  /** drawn by a character with `mouths: 'full'`; others show a neighbour */
+  /** the fuller set */
   | 'e' | 'i' | 'o' | 'fv' | 's' | 'sh'
 
 /**
@@ -427,7 +425,7 @@ export interface CharacterSpec {
   motion?: MotionOverrides
   /**
    * This character's 3D body for the three.js renderer
-   * (`pixel-wizards-charachters/three`), as primitives per layer in the same
+   * (`actorpals/three`), as primitives per layer in the same
    * art space as the SVG. Optional: a character without it is SVG-only. See
    * `src/body3d.ts`.
    */

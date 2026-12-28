@@ -12,7 +12,7 @@ model files for them in this repository.
 | What | Where | What it is |
 |---|---|---|
 | 2D art | `src/characters/index.ts`, one `CharacterSpec` per character | Procedural SVG: `render()` returns SVG markup (gradients, paths, ellipses) in a 200×200 box, split into rig layers (head, torso, arms…). This is the original drawing and the authority for every view below. |
-| 3D model | the same spec's `body3d` | Primitives (spheres, capsules, boxes…) per layer, which `pixel-wizards-charachters/three` builds with three.js and skins with the 2D art. The front matches the drawing. Sides and back are the renderer's extrapolation; no artist drew them. |
+| 3D model | the same spec's `body3d` | Primitives (spheres, capsules, boxes…) per layer, which `actorpals/three` builds with three.js and skins with the 2D art. The front matches the drawing. Sides and back are the renderer's extrapolation; no artist drew them. |
 | Static render | `renderActorSVG(spec, frame)` | Standalone SVG of one frame, at rest. |
 | Emotions | `src/emotions.ts` (`EMOTIONS`) | 12: neutral, happy, excited, thinking, encouraging, sad, surprised, sleepy, love, confused, proud, shy. They move the eyes, lids, brows, gaze and posture. **The resting mouth is the same in every emotion**, and there is **no "worried"**. |
 
@@ -25,7 +25,7 @@ come from `renderActorSVG` and are only re-framed; the turnaround comes from
 ```sh
 npm install                          # once: dev dependencies (Playwright, three)
 npx playwright install chromium      # once, if Chromium is not installed yet
-npm run export:flow                  # build, render all 10 characters, validate
+npm run export:flow                  # build, render all 15 characters, validate
 ```
 
 The run takes about 2 minutes. Options go after `--`:

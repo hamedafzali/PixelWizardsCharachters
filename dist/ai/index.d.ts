@@ -1,5 +1,5 @@
 /**
- * `pixel-wizards-charachters/ai` — let an AI direct the characters.
+ * `actorpals/ai` — let an AI direct the characters.
  *
  * A separate entry: nothing else imports it. It never calls a model or the
  * network; you do, and hand it what comes back.

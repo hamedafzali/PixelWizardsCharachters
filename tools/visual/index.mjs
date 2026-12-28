@@ -18,6 +18,7 @@ import { existsSync } from 'node:fs'
 import { extname, join, normalize, dirname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import { installedChromeArgs } from '../../scripts/chrome.mjs'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const args = process.argv.slice(2)
@@ -59,27 +60,13 @@ async function serve() {
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() }
 }
 
-/**
- * On a Mac, installed Chrome copies itself at every start, and a start that finds
- * the copy unfinished crashes. The last name turns that off. The others are what
- * Playwright 1.62 passes itself, which a second `--disable-features` would drop.
- */
-const NO_CLONE = `--disable-features=${[
-  'AvoidUnnecessaryBeforeUnloadCheckSync', 'BoundaryEventDispatchTracksNodeRemoval', 'DestroyProfileOnBrowserClose',
-  'DialMediaRouteProvider', 'GlobalMediaControls', 'HttpsUpgrades',
-  'LensOverlay', 'MediaRouter', 'PaintHolding',
-  'ThirdPartyStoragePartitioning', 'BlockOriginHeaderModificationOnRedirect', 'Translate',
-  'AutoDeElevate', 'OptimizationHints', 'msForceBrowserSignIn',
-  'msEdgeUpdateLaunchServicesPreferredVersion', 'MacAppCodeSignClone',
-].join(',')}`
-
 const channel = process.env.VISUAL_CHANNEL ?? (process.env.CI ? undefined : 'chrome')
 
 const launch = () => chromium.launch({
   channel,
   // Software GL and sRGB, so the graphics card and the display do not decide the pixels.
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--force-color-profile=srgb', '--disable-gpu-rasterization',
-    ...(channel && process.platform === 'darwin' ? [NO_CLONE] : [])],
+    ...installedChromeArgs(channel)],
 })
 
 function casesFor(kind, info) {

@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8">
+<style>
+html,body{margin:0}
+#stage{display:grid;width:max-content;background:linear-gradient(#e9f3ff,#fdf3e7);font:600 13px ui-rounded,system-ui,sans-serif;color:#33415c}
+.cell{display:flex;flex-direction:column;align-items:center}
+.host *{transition:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<div id="stage"></div>
+<script type="module">
+import * as pw from '/dist/index.js'
+import * as three from '/dist/three/index.js'
+
+const actors = []
+const stage = document.getElementById('stage')
+
+window.media = {
+  slugs: Object.keys(pw.CHARACTERS),
+  /** Lay out one actor for each `[slug, kind, yaw]`, with its name under it if asked. */
+  setup(cast, { columns, size, gap = 0, names = false }) {
+    stage.style.gridTemplateColumns = `repeat(${columns}, ${size + gap}px)`
+    stage.style.padding = '14px 8px'
+    stage.style.rowGap = '10px'
+    for (const [i, [slug, kind, yaw = 0]] of cast.entries()) {
+      Math.random = pw.seeded(i + 1)
+      const spec = pw.CHARACTERS[slug]
+      const cell = stage.appendChild(Object.assign(document.createElement('div'), { className: 'cell' }))
+      const host = cell.appendChild(Object.assign(document.createElement('div'), { className: 'host' }))
+      host.style.cssText = `width:${size}px;height:${size}px`
+      if (names) cell.append(spec.name)
+      const Actor = kind === '3d' ? three.ThreeActor : pw.ActorRig
+      const actor = new Actor(spec, { size, blink: false, random: pw.seeded(i + 1), ...(kind === '3d' ? { fallback: false, maxPixelRatio: 2 } : {}) }).mount(host)
+      actor.apply({ emotion: 'neutral', yaw })
+      actors.push(actor)
+    }
+  },
+  ready: () => actors.every((a) => !a.actor || a.actor.object.visible),
+  play(i, name) { actors[i].apply({ emotion: 'happy', intensity: 1 }); actors[i].playGesture(name) },
+  rest: (i) => actors[i].apply({ emotion: 'neutral' }),
+  /** Time passes without drawing; only the frame that is kept is painted. */
+  hush(on) { for (const a of actors) if (a.actor) { if (on) a.draw = () => {}; else delete a.draw } },
+}
+</script>

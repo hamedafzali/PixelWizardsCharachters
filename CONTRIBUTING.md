@@ -12,8 +12,14 @@ npm run typecheck
 npm run check:dist     # builds, then fails if the committed dist/ differs
 npm run check:pack     # what `npm publish` would ship: entries, leaks, size budget
 npm run check:consumer # imports the built entries with no DOM (any Node 18+)
+npm run check:docs     # type-checks and runs every sample in README.md and docs/ (needs Chrome)
+npm run check:shim     # packs and tests the old-name package (scripts/build-shim.mjs)
+npm run site           # builds the product page into out/site
+npm run check:site     # builds it and drives it in Chrome; SHOTS=dir keeps screenshots
 npm run sheet          # regenerates the contact sheets into out/ (gitignored)
 npm run baseline       # shows what moved against tools/baselines/geometry.json
+npm run visual         # compares every character with approved pictures (macOS references only, needs Chrome)
+npm run media          # redraws the pictures in docs/media (needs Chrome and ffmpeg)
 npm run mutate         # breaks the library on purpose, checks the guards notice
 npm run demo           # builds, then serves examples/studio (2D and 3D) on a local port
 ```
@@ -301,11 +307,12 @@ asserts this, because that is the shape that broke blink parenting twice.
 
 ### Roster categories
 
-The ten-character roster spans five categories, and the same `ActorFrame`
+The fifteen-character roster spans five categories, and the same `ActorFrame`
 contract is expected to drive all of them without a character-specific
 escape hatch:
 
-- **Animals** — `roozi`, `pashmak`, `laki`, `tondpa`, `boomi`, `khersi`. The
+- **Animals** — `roozi`, `pashmak`, `laki`, `tondpa`, `boomi`, `khersi`, `dino`,
+  `nilu`, `fili`. The
   largest group, and the one the original `ActorFrame` shape (emotion, gaze,
   visemes, `walk`/`fly` gaits) was designed against.
 - **Fantasy creature** — `simorgh`. Layer-rig converted as of v1.3.0
@@ -313,7 +320,7 @@ escape hatch:
   feathers get their own `tail` layer) — see "The wing-hook convention"
   above and the v1.3.0 CHANGELOG entry for why the tail pivot sits level
   with the wings rather than at the fan's own visual centre.
-- **Human kid** — `ava`, the one character with a drawn neck/collar line
+- **Human kids** — `ava`, `kian`, `nova`. They have a drawn neck/collar line
   rather than an animal's continuous head-to-body form (see "The head/torso
   pivot rule" above).
 - **Vehicles with faces** — `charkhi`, so far the only member. No wheels,
@@ -409,7 +416,7 @@ the whole roster).
 
 Three ways to split the data, if it comes to that:
 
-1. **Per-character subpath exports** (`pixel-wizards-charachters/characters/laki`),
+1. **Per-character subpath exports** (`actorpals/characters/laki`),
    via `package.json`'s `exports` map — real static tree-shaking, additive,
    doesn't touch the existing `CHARACTERS` import.
 2. **Runtime `loadCharacter(slug)`** via dynamic `import()` — probably the

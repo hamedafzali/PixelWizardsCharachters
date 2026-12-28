@@ -60,7 +60,7 @@ server.on('error', (err) => {
 
 server.listen(port, () => {
   const url = `http://localhost:${server.address().port}${entry}`
-  console.log(`\n  🎭  PixelWizardsCharachters studio → ${url}\n  (Ctrl+C to stop)\n`)
+  console.log(`\n  🎭  actorpals studio → ${url}\n  (Ctrl+C to stop)\n`)
   // Headless runs (the browser smoke tests) start this server too, and must
   // not pop a window on the developer's desktop.
   if (process.env.NO_OPEN) return

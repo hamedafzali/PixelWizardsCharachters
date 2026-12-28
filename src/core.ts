@@ -3,8 +3,8 @@
  * `./characters`, and a bundler drops the rest.
  *
  * ```ts
- * import { ActorRig, registerCharacters } from 'pixel-wizards-charachters/core'
- * import { roozi } from 'pixel-wizards-charachters/characters'
+ * import { ActorRig, registerCharacters } from 'actorpals/core'
+ * import { roozi } from 'actorpals/characters'
  * ```
  *
  * `registerCharacters` is only needed for `apply({ character })` to switch by name.

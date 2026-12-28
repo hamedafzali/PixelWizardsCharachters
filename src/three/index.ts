@@ -1,5 +1,5 @@
 /**
- * `pixel-wizards-charachters/three` — the three.js renderer.
+ * `actorpals/three` — the three.js renderer.
  *
  * A separate entry so the core package stays dependency-free: only code that
  * imports this path needs `three` installed. A character renders here if its

@@ -29,7 +29,7 @@ function warnUnknown(character) {
     if (warned.has(character) || isProduction())
         return;
     warned.add(character);
-    console.warn(`[pixel-wizards-charachters] <CharacterActor character=${JSON.stringify(character)}> ` +
+    console.warn(`[actorpals] <CharacterActor character=${JSON.stringify(character)}> ` +
         'is not a built-in character, so nothing is rendered. See CHARACTER_SLUGS for the names.');
 }
 export function CharacterActor({ character, frame, emotions, size = 160, blink = true, className, style, ssr = true, rigRef, onFrame, onSettled, onGestureBlocked, onInvalidFrame, reducedMotion, motion, micro, interpolation, }) {

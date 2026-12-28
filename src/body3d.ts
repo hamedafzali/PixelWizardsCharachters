@@ -4,7 +4,7 @@
  * This is the three.js renderer's counterpart of `render()`'s SVG layers, and it
  * follows the same rules: one entry per {@link LayerName}, each with a pivot,
  * and a layer exists only if the joint does. Nothing here imports three.js —
- * the core package stays dependency-free, and `pixel-wizards-charachters/three`
+ * the core package stays dependency-free, and `actorpals/three`
  * is what turns this into meshes.
  *
  * ## Coordinates

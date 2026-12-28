@@ -92,7 +92,7 @@ test('every one-shot begins and ends at rest, with its keys in order', () => {
   }
 })
 
-test('a running loop never steps, over two periods, for all ten characters', () => {
+test('a running loop never steps, over two periods, for every character', () => {
   for (const slug of SLUGS) {
     for (const name of Object.keys(STATES)) {
       const b = bench(slug)

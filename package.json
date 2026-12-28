@@ -1,5 +1,5 @@
 {
-  "name": "pixel-wizards-charachters",
+  "name": "actorpals",
   "version": "1.7.1",
   "description": "Data-driven, AI-drivable animated children's characters for the web — emotion, gaze, gestures, locomotion and Persian and English viseme lip-sync as one JSON frame. Zero runtime dependencies; React and three.js (3D renderer) optional.",
   "repository": {
@@ -98,9 +98,14 @@
     "check:dist": "node scripts/check-dist.mjs",
     "check:pack": "node scripts/check-pack.mjs",
     "check:consumer": "node scripts/check-consumer.mjs",
-    "check:readme": "npm run build && node scripts/check-readme.mjs",
+    "check:readme": "npm run build && node scripts/check-docs.mjs",
+    "check:docs": "npm run build && node scripts/check-docs.mjs",
+    "check:shim": "npm run build && node scripts/check-shim.mjs",
+    "site": "npm run build && node scripts/build-site.mjs",
+    "check:site": "npm run site && node scripts/check-site.mjs",
     "check:bundlers": "npm run build && node scripts/check-bundlers.mjs",
     "visual": "npm run build && node tools/visual/index.mjs",
+    "media": "npm run build && node tools/media/index.mjs",
     "sheet": "npm run build && node tools/sheet.mjs",
     "export:flow": "npm run build && node tools/flow-export/index.mjs",
     "mutate": "node tools/mutate.mjs",

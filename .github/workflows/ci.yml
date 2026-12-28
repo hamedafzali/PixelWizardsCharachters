@@ -31,8 +31,13 @@ jobs:
       - run: node --test "test/*.test.mjs"
       # Bundles small apps against dist/ and runs them: what `sideEffects` drops.
       - run: npm run check:bundlers
-      # Type-checks every sample in README.md, as pasted.
-      - run: npm run check:readme
+      # Type-checks every sample in README.md and docs/, then runs each one in
+      # Chrome from an installed tarball.
+      - run: npm run check:docs
+      # The old package name, packed and installed beside the new one.
+      - run: npm run check:shim
+      # Builds the product page and drives it in Chrome.
+      - run: npm run check:site
       - run: npm run check:pack
 
   # What a consumer on the oldest `engines` Node runs: the built entry points,

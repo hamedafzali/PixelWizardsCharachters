@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{name}}: a ready-made cast for children's learning apps</title>
+<meta name="description" content="A ready-made cast of animated characters for children's web apps. SVG or 3D, TypeScript, optional React, no network requests.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#try">Skip to the demo</a>
+<header class="bar">
+  <a class="brand" href="#top">{{name}}</a>
+  <nav aria-label="Sections">
+    <a href="#try">Try it</a>
+    <a href="#start">Quick start</a>
+    <a href="#limits">Limits</a>
+    <a href="#guides">Docs</a>
+  </nav>
+  <div class="bar-tools">
+    <button type="button" id="pause" class="tool" aria-pressed="false">Pause</button>
+    <button type="button" id="still" class="tool" aria-pressed="false">Still</button>
+    <button type="button" id="theme" class="tool" aria-pressed="false">Dark</button>
+  </div>
+</header>
+
+<main id="top">
+<div class="play">
+  <section class="intro" aria-labelledby="hero-h">
+    <h1 id="hero-h">A ready-made cast for children's learning apps.</h1>
+    <p class="lead">Animated characters that change mood, gesture, cheer a right answer and mouth your words, in SVG or 3D. Send a small frame of data and they perform it.</p>
+  </section>
+
+  <div class="stage-col">
+    <div class="view" id="try" tabindex="-1" role="group" aria-label="Renderer to show">
+      <button type="button" data-view="2d">SVG</button>
+      <button type="button" data-view="3d">3D</button>
+      <button type="button" data-view="both">Both</button>
+    </div>
+    <div class="stage" id="stage">
+      <figure id="fig2d"><div class="host" id="host2d" role="img"></div><figcaption>SVG</figcaption></figure>
+      <figure id="fig3d"><div class="host" id="host3d" role="img"></div><figcaption id="cap3d">3D (three.js)</figcaption></figure>
+    </div>
+    <div class="moments" role="group" aria-label="Try a moment">
+      <button type="button" class="primary" data-moment="correct">Right answer</button>
+      <button type="button" data-moment="try">Try again</button>
+      <button type="button" data-moment="speak">Speak</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <pre class="live"><code id="live"></code></pre>
+  </div>
+
+  <div class="more">
+    <div class="install">
+      <code id="install-code">npm install {{name}}</code>
+      <button type="button" class="copy" data-copy="install-code">Copy</button>
+    </div>
+    <ul class="facts">
+      <li>No accounts, no network requests</li>
+      <li>TypeScript, React optional</li>
+      <li>Follows reduced motion</li>
+      <li><a href="docs/effects.html">Effects</a> and <a href="docs/ai.html">AI control</a>, if you want them</li>
+      <li>MIT-licensed code</li>
+    </ul>
+    <!-- SLOT: art-licence -->
+
+    <noscript><p class="notice">The live demo needs JavaScript. The <a href="docs/getting-started.html">getting started guide</a> does not.</p></noscript>
+
+    <section class="panel" aria-labelledby="try-h">
+      <h2 id="try-h">All the controls</h2>
+      <p class="sub">Every control calls the library. The code by the stage shows the call.</p>
+      <fieldset>
+        <legend>Character <span class="count" id="count"></span></legend>
+        <div id="picker"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Lesson moments</legend>
+        <p class="hint">A <code>Performer</code> loops a state and answers with reactions.</p>
+        <div class="chips" id="states"></div>
+        <div class="chips reactions" id="reactions"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Say something</legend>
+        <label for="line">Text to mouth (English or Persian)</label>
+        <textarea id="line" rows="2" dir="auto">Well done! Shall we read one more page?</textarea>
+        <div class="chips">
+          <button type="button" id="speak" class="primary">Speak</button>
+          <button type="button" id="stop">Stop</button>
+          <button type="button" id="timed">Play timed words</button>
+        </div>
+        <p class="karaoke" id="karaoke" dir="auto"></p>
+        <p class="hint">There is no sound: the library moves the mouth and your app plays the audio. The timed line uses example timings, in the shape a speech service returns.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Mood</legend>
+        <div class="chips" id="emotions"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Gestures</legend>
+        <div class="chips" id="gestures"></div>
+      </fieldset>
+    </section>
+  </div>
+</div>
+
+<section id="start" aria-labelledby="start-h">
+  <h2 id="start-h">Quick start</h2>
+  <p class="sub">Install, paste, and a character is on screen.</p>
+  <div class="tabs" role="tablist" aria-label="Quick start">{{tabs}}</div>
+  {{panels}}
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <h2 id="limits-h">What it does not do</h2>
+  <div class="cards">
+    <article><h3>It makes no sound</h3><p>Mouth shapes come from text or from timings you pass in, not from the audio. From text, English is a rough letter-by-letter guess, and Persian timing is approximate because short vowels are not written.</p></article>
+    <article><h3>Web only</h3><p>There is no native, Unity or game-engine runtime, and the package ships ES modules only.</p></article>
+    <article><h3>Labels are yours</h3><p>The drawing has no role or name of its own. Add them to the element you mount into, and show the words a character says.</p></article>
+    <article><h3>3D has a ceiling</h3><p>Each 3D character holds a WebGL context and browsers cap them per page. Keep about 8 live; draw the rest in SVG.</p></article>
+  </div>
+  <h3 class="tight">Browser support</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">What</th><th scope="col">Needs</th><th scope="col">If it is missing</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">SVG characters</th><td>ES2020, ES modules, SVG and CSS animation</td><td>Old browsers are not supported or tested</td></tr>
+      <tr><th scope="row">3D</th><td>WebGL, plus three.js 0.160 or later</td><td>The SVG character is drawn in its place</td></tr>
+      <tr><th scope="row">React components</th><td>React 18 or later</td><td>Use <code>ActorRig</code> directly</td></tr>
+      <tr><th scope="row">Server rendering</th><td>Node 18 or later</td><td>Mount on the client only</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">The project's CI is set up to run browser tests in Chromium, Firefox and WebKit. No minimum browser versions have been established, so test on the devices your learners use.</p>
+</section>
+
+<section id="guides" aria-labelledby="guides-h">
+  <h2 id="guides-h">Documentation</h2>
+  <ul class="guides">{{guides}}</ul>
+</section>
+</main>
+
+<footer>
+  <!-- SLOT: art-licence -->
+  <p>{{name}} {{version}}. Code under the MIT licence. This page loads nothing from other sites and stores nothing.</p>
+</footer>
+<script src="main.js"></script>
+</body>
+</html>

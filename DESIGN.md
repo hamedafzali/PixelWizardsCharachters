@@ -83,7 +83,7 @@ layer — sampled by the rig's existing tick loop and fed through the same pose
 composer as posture and gesture.
 
 ```ts
-import { GAITS, LocomotionDriver, samplePhase } from 'pixel-wizards-charachters'
+import { GAITS, LocomotionDriver, samplePhase } from 'actorpals'
 
 GAITS.walk.rate        // 2 cycles/s at speed 1
 GAITS.walk.tracks      // { nearLeg, farLeg, nearArm, farArm, root }
@@ -177,7 +177,7 @@ diminishing counter → rest), then compiles one `@keyframes` rule. New gestures
 inherit both for free.
 
 ```ts
-import { buildAction } from 'pixel-wizards-charachters'
+import { buildAction } from 'actorpals'
 
 buildAction('myGesture', { dur: 0.9, poses: [{ y: -26, sx: 0.95, sy: 1.08 }, { y: 0 }] })
 ```
