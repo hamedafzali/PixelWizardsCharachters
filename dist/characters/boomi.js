@@ -32,7 +32,7 @@ function talon(x) {
         `<path d="${d}" fill="none" stroke="#f5a400" stroke-width="4.4" stroke-linecap="round"/>`);
 }
 export const boomi = {
-    meetDrop: 6,
+    meetDrop: 12,
     slug: 'boomi', name: 'Boomi', role: 'Letters',
     eyes: { x: [78, 122], y: 84, r: 14.5 }, lidColor: '#d4ddff', browColor: '#2f2a8a',
     lid: LID,

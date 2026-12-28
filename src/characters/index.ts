@@ -127,6 +127,7 @@ export const roozi: CharacterSpec = {
   },
   slug: 'roozi', name: 'Roozi', role: 'Words',
   clapDrop: 11,
+  meetDrop: 20,
   eyes: { x: [83, 117], y: 74, r: 11 }, lidColor: '#fca750', browColor: '#8a3a12',
   mouths: 'full',
   lipColor: '#f6cfae',

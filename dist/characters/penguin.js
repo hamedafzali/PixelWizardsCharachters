@@ -61,6 +61,7 @@ function curl() {
 export const penguin = {
     ...PENGUIN, role: 'Music',
     clapDrop: 8,
+    meetDrop: 20,
     eyes: { x: [85, 115], y: 66, r: 10 }, lidColor: '#f3f8ff', browColor: '#1d3557',
     gaits: ['walk'],
     stacking: { front: ['farArm'] },

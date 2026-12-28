@@ -2,10 +2,17 @@
 
 ## Unreleased
 
+**Wheels that turn**
+
+- In 3D, Charkhi's and Robo's wheels turn while they roll, the way they head.
+  Robo's front and side wheels gained three small bolts each, so that it shows.
+  They are still under reduced motion, and the 2D drawing is as it was.
+- A sculpt mesh takes an optional `axle`.
+
 **Faces stay clear in 3D**
 
 - A new optional character field, `meetDrop`, lowers where hands or wings close
-  in a `clap` or `hug`. Khersi, Boomi and Simorgh use it.
+  in a `clap` or `hug`. Roozi, Dino, Nilu, Khersi, Boomi and Simorgh use it.
 - A character turned to `left` waves with its far arm held further from its head.
 - Turned `left` or `right`, a `cheer` holds the arm on the viewer's side out and
   back, so that it no longer covers an eye.

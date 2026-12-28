@@ -23,6 +23,20 @@ const disc = (at: V3, radius: number, depth: number, edge = 1, yaw?: number): Sc
 const part = (name: string, color: string, shapes: SculptShape[], more: Partial<SculptMesh> = {}): SculptMesh =>
   ({ name, color, shapes, cell: 1.2, outline: 0.6, ...more })
 
+/**
+ * Three bolts round a wheel's hub, so that its turning shows: the tyre and hub
+ * are plain discs. `side` is −1 or 1 for a flank wheel, 0 for a front one.
+ */
+function wheelBolts(name: string, x: number, side: -1 | 0 | 1): SculptMesh {
+  const at: V3 = side ? [x, 171.5, 0] : [x, 171.5, 23]
+  const shapes = [0, 120, 240].map((deg) => {
+    const a = (deg * Math.PI) / 180
+    const u = 5.3 * Math.sin(a), v = -5.3 * Math.cos(a)
+    return side ? disc([x + side * 2.2, 171.5 + v, u], 1.3, 0.7, 0.5, 90) : disc([x + u, 171.5 + v, 23.2], 1.3, 0.7, 0.5)
+  })
+  return part(name, BEZEL, shapes, { cell: 0.7, outline: 0, axle: { at, along: side ? 'x' : 'z' } })
+}
+
 const screen: SculptMesh[] = [
   // first, so the face sits on it
   part('glass', GLASS, [slab([100, 70.75, 27], [39.5, 26.5, 2.6], 14, 1.6)], {
@@ -64,6 +78,8 @@ const torso: SculptMesh[] = [
     ...[81, 100, 119].flatMap((x) => [disc([x, 171.5, 23], 2.8, 1.2), disc([x, 171.5, -23], 2.8, 1.2)]),
     disc([64, 171.5, 0], 2.8, 1.2, 1, 90), disc([136, 171.5, 0], 2.8, 1.2, 1, 90),
   ], { cell: 0.9, outline: 0 }),
+  ...[81, 100, 119].map((x, i) => wheelBolts(`wheel-bolts${i}`, x, 0)),
+  wheelBolts('wheel-bolts-left', 66, -1), wheelBolts('wheel-bolts-right', 134, 1),
   // the back: a hatch with vents
   part('hatch', DEEP, [slab([100, 134, -23.5], [21, 16, 2], 7, 1.2)], { cell: 1.8, gloss: 0.2 }),
 ]

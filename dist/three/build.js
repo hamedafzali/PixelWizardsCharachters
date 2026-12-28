@@ -244,6 +244,7 @@ function buildBody(spec, b) {
         shadow,
         has,
         disposers,
+        axles: [],
         dispose: () => {
             for (const o of owned)
                 o.dispose();

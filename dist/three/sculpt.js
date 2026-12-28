@@ -428,6 +428,18 @@ function* sculptSteps(built, spec) {
                 made.set(m, (shared = { beside, geo }));
             }
             const geo = own(shared.geo);
+            if (m.axle) {
+                const at = new THREE.Vector3(...world(m.axle.at));
+                const axle = new THREE.Group();
+                axle.name = `axle-${m.name}`;
+                axle.position.copy(at);
+                const inner = new THREE.Group();
+                inner.position.copy(at).negate();
+                axle.add(inner);
+                parent.add(axle);
+                built.axles.push({ node: axle, along: m.axle.along });
+                parent = inner;
+            }
             const mesh = new THREE.Mesh(geo, own(material(m, b.tone)));
             mesh.name = `skin-${m.name}`;
             parent.add(mesh);

@@ -189,6 +189,11 @@ export interface SculptMesh {
    * the other part's surface and its edge line fades, so the two read as one.
    */
   join?: { to: LayerName; at: [number, number, number]; r: number }
+  /**
+   * A wheel's axle: a point on it and the axis it runs along. The mesh turns
+   * about it while the character rolls.
+   */
+  axle?: { at: [number, number, number]; along: 'x' | 'z' }
 }
 
 /** See {@link Body3DSpec.tone}. Triples are RGB shares, 0..1. */

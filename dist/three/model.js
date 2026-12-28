@@ -47,6 +47,9 @@ const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
 const SIDE_DEG = 45;
 const HEADING_DEG = { left: -SIDE_DEG, right: SIDE_DEG, front: 0 };
 const TURN_SECONDS = 0.4;
+const WHEEL_TURNS = 1;
+const WHEEL_TURNS_MAX = 3;
+const WHEEL_EASE = 0.12;
 export class ActorModel {
     constructor(spec, opts = {}) {
         this.headingGoal = 'front';
@@ -70,6 +73,8 @@ export class ActorModel {
         this.moodKey = '';
         this.moodT = 0;
         this.fallbackPhase = 0;
+        this.wheelRate = 0;
+        this.wheelDir = 1;
         this.shut = 0;
         this.pendingBlink = null;
         this.lid = 0;
@@ -298,6 +303,7 @@ export class ActorModel {
         this.writePosture(this.targetPosture());
         if (!this.drivenGait())
             this.tickLocomotion(1);
+        this.wheelRate = 0;
         this.settle();
     }
     setCharacter(spec) {
@@ -337,6 +343,7 @@ export class ActorModel {
         }
         this.tickTurn(dt);
         this.tickLocomotion(dt);
+        this.tickWheels(dt);
         const m = this.micro.tick(dt, this.frame);
         this.set('torso', 'micro', m.torso);
         this.set('head', 'micro', m.head);
@@ -411,6 +418,27 @@ export class ActorModel {
         else {
             this.fallbackPhase = 0;
             this.set('root', 'locoFallback', {});
+        }
+    }
+    tickWheels(dt) {
+        const rolling = this.drivenGait() === 'roll';
+        if (!rolling && this.wheelRate === 0)
+            return;
+        const turns = Math.min(WHEEL_TURNS_MAX, WHEEL_TURNS * Math.max(0.3, this.frame.speed));
+        const way = this.headingGoal === 'front' ? this.frame.facing : this.headingGoal;
+        const dir = way === 'left' ? -1 : 1;
+        const k = 1 - Math.exp(-dt / WHEEL_EASE);
+        this.wheelDir = this.wheelRate === 0 ? dir : this.wheelDir + (dir - this.wheelDir) * k;
+        this.wheelRate += ((rolling ? turns * Math.PI * 2 : 0) - this.wheelRate) * k;
+        if (!rolling && this.wheelRate < 0.1)
+            this.wheelRate = 0;
+        const step = this.wheelRate * dt;
+        const z = -step * this.wheelDir * Math.sign(this.built.object.scale.x);
+        for (const { node, along } of this.built.axles) {
+            if (along === 'z')
+                node.rotation.z += z;
+            else
+                node.rotation.x += step;
         }
     }
     tickMood(dt) {

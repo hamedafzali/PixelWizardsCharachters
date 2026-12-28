@@ -54,6 +54,7 @@ export const dino = {
         wave: raised(36, 11, 0, 1.15),
         point: level(36),
     },
+    meetDrop: 14,
     slug: 'dino', name: 'Dino', role: 'Science',
     eyes: { x: [84, 116], y: 66, r: 10.5 }, lidColor: '#35bfa9', browColor: '#146a66',
     mouths: 'full',

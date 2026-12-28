@@ -114,6 +114,8 @@ export interface BuiltModel {
   dispose: () => void
   /** extra cleanup registered by later passes (the 2D skin); run by `dispose` */
   disposers: Array<() => void>
+  /** what turns while the character rolls, filled in by the sculpt pass */
+  axles: Array<{ node: THREE.Object3D; along: 'x' | 'z' }>
 }
 
 /**
@@ -392,6 +394,7 @@ function buildBody(spec: CharacterSpec, b: Body3DSpec): BuiltModel {
     shadow,
     has,
     disposers,
+    axles: [],
     dispose: () => {
       for (const o of owned) o.dispose()
       for (const d of disposers.splice(0)) d()

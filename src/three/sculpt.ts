@@ -486,6 +486,19 @@ function* sculptSteps(built: BuiltModel, spec: CharacterSpec): Generator<void, v
         made.set(m, (shared = { beside, geo }))
       }
       const geo = own(shared.geo)
+      if (m.axle) {
+        // as the jaw: a group turning about the axle, its meshes still in art-world space
+        const at = new THREE.Vector3(...world(m.axle.at))
+        const axle = new THREE.Group()
+        axle.name = `axle-${m.name}`
+        axle.position.copy(at)
+        const inner = new THREE.Group()
+        inner.position.copy(at).negate()
+        axle.add(inner)
+        parent.add(axle)
+        built.axles.push({ node: axle, along: m.axle.along })
+        parent = inner
+      }
       const mesh = new THREE.Mesh(geo, own(material(m, b.tone)))
       mesh.name = `skin-${m.name}`
       parent.add(mesh)

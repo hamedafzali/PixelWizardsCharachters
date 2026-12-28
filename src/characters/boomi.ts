@@ -55,7 +55,7 @@ function talon(x: number): string {
  * shared fill, so no neck line shows.
  */
 export const boomi: CharacterSpec = {
-  meetDrop: 6,
+  meetDrop: 12,
   slug: 'boomi', name: 'Boomi', role: 'Letters',
   eyes: { x: [78, 122], y: 84, r: 14.5 }, lidColor: '#d4ddff', browColor: '#2f2a8a',
   lid: LID,

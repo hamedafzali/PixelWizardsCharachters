@@ -222,7 +222,9 @@ function aim(rig: ArmRig, key: ArmKey, crossing = false, meet = key !== 'rest' &
   // A wing reads by its width; drawn out long it reads as a stick again.
   const longest = rig.broad ? 1.15 : 1.5
   const lift = key.lift ?? 0
-  const down = meet ? rig.meetDrop ?? 0 : 0
+  // The two drops are not added up: the lower one counts.
+  const low = 'low' in key && key.low === true ? rig.drop ?? 0 : 0
+  const down = meet ? Math.max(0, (rig.meetDrop ?? 0) - low) : 0
   let slide = key.slide ?? 0
   // A wing crossing the front starts from the same depth on both sides, as a
   // reach does: the far one's shoulder sits well behind the chest.

@@ -102,7 +102,8 @@ function aim(rig, key, crossing = false, meet = key !== 'rest' && 'meet' in key 
     const { side } = rig;
     const longest = rig.broad ? 1.15 : 1.5;
     const lift = key.lift ?? 0;
-    const down = meet ? rig.meetDrop ?? 0 : 0;
+    const low = 'low' in key && key.low === true ? rig.drop ?? 0 : 0;
+    const down = meet ? Math.max(0, (rig.meetDrop ?? 0) - low) : 0;
     let slide = key.slide ?? 0;
     if (crossing)
         slide += Math.max(0, 0.35 * rig.chest - rig.pivot.z);

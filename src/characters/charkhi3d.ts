@@ -99,7 +99,7 @@ function hub(name: string, cx: number, z: number, side: boolean): SculptMesh {
   const bolt = (deg: number, d: number): V3 => {
     const a = (deg * Math.PI) / 180
     const u = d * Math.sin(a), v = -d * Math.cos(a)
-    return side ? [at[0] + out * 2.6, 172 + v, at[2] + u] : [cx + u, 172 + v, at[2] + face * 2.6]
+    return side ? [at[0] + out * 2.6, at[1] + v, at[2] + u] : [cx + u, 172 + v, at[2] + face * 2.6]
   }
   return {
     name,
@@ -107,6 +107,7 @@ function hub(name: string, cx: number, z: number, side: boolean): SculptMesh {
     cell: 1.2,
     gloss: 0.6,
     tone: METAL,
+    axle: { at, along: side ? 'x' : 'z' },
     line: '#4a515b',
     outline: 0.6,
     shapes: [{ at, r: side ? [3.2, 8.6, 8.6] : [10, 10, 3.2] }],

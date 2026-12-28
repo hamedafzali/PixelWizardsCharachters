@@ -197,6 +197,14 @@ export interface SculptMesh {
         at: [number, number, number];
         r: number;
     };
+    /**
+     * A wheel's axle: a point on it and the axis it runs along. The mesh turns
+     * about it while the character rolls.
+     */
+    axle?: {
+        at: [number, number, number];
+        along: 'x' | 'z';
+    };
 }
 /** See {@link Body3DSpec.tone}. Triples are RGB shares, 0..1. */
 export interface Tone3D {

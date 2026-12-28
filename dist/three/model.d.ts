@@ -87,6 +87,9 @@ export declare class ActorModel {
     private moodKey;
     private moodT;
     private fallbackPhase;
+    /** wheels: radians per second now, and which way they roll on screen, −1 left .. 1 right */
+    private wheelRate;
+    private wheelDir;
     private blinkIn;
     /** seconds the lids stay shut; > 0 while blinking */
     private shut;
@@ -183,6 +186,12 @@ export declare class ActorModel {
     private has;
     private drivenGait;
     private tickLocomotion;
+    /**
+     * Turn the wheels of a rolling character. A wheel seen face on (axle z) turns
+     * the way it would to carry the body where it heads, or faces when heading
+     * front; one on the flank (axle x) rolls forward.
+     */
+    private tickWheels;
     private tickMood;
     /** Start a one-shot gesture, planned exactly as the SVG rig plans it. */
     playGesture(g: Gesture, opts?: PlayGestureOptions): void;

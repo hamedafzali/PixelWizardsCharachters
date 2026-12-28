@@ -82,6 +82,7 @@ function curl(): Array<[number, number, number, number]> {
 export const penguin: CharacterSpec = {
   ...PENGUIN, role: 'Music',
   clapDrop: 8,
+  meetDrop: 20,
   eyes: { x: [85, 115], y: 66, r: 10 }, lidColor: '#f3f8ff', browColor: '#1d3557',
   gaits: ['walk'],
   // The far flipper comes round the front, so a clap meets on the belly.

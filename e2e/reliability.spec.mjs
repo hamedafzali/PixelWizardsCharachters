@@ -801,3 +801,64 @@ test('a gesture leaves a sad arm and comes back to it without a jump', async ({ 
   expect(Math.abs(result.sad.peak - result.neutral.peak)).toBeLessThan(0.5)
   expect(errors).toEqual([])
 })
+
+test('3D: a hug and a clap leave the muzzle in sight', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors = await open(page)
+  // Charkhi has no arms, and Fili's near arm is his trunk.
+  const slugs = await page.evaluate(() => Object.keys(window.pw.CHARACTERS).filter((s) => s !== 'charkhi' && s !== 'fili'))
+  for (const slug of slugs) {
+    const low = await page.evaluate(async (slug) => {
+      const T = await import('three')
+      const { CHARACTERS, GESTURES } = window.pw
+      const host = document.createElement('div')
+      document.body.append(host)
+      const actor = new window.three.ThreeActor(CHARACTERS[slug], { size: 200, blink: false, micro: { amount: 0 } })
+      actor.mount(host)
+      actor.apply({ emotion: 'happy', intensity: 0.6 })
+      actor.finish()
+      const { model, camera } = actor
+      const seen = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true }
+      const meshes = (root, want = () => true) => {
+        const out = []
+        root.traverse((o) => { if (o.isMesh && want(o) && seen(o)) out.push(o) })
+        return out
+      }
+      const heads = () => meshes(model.object, (o) => o.name === 'skin-head')
+      // The sculpted body arrives after the mount; the plain one is no measure of it.
+      for (let i = 0; i < 200 && !heads().length; i++) await new Promise((r) => setTimeout(r, 50))
+      const ray = new T.Raycaster()
+      const eye = camera.getWorldPosition(new T.Vector3())
+      const out = {}
+      for (const gesture of ['hug', 'clap']) {
+        const { dur } = GESTURES[gesture].parts[0].action
+        model.stopGesture()
+        for (let i = 0; i < 60; i++) model.tick(0.016)
+        model.playGesture(gesture)
+        out[gesture] = 1
+        for (let k = 1, at = 0; k <= 9; k++) {
+          for (; at < (dur * k) / 10; at += 0.016) model.tick(0.016)
+          model.object.updateWorldMatrix(true, true)
+          const head = heads()
+          const arms = ['nearArm', 'farArm'].flatMap((l) => meshes(model.parts.joints.get(l).node))
+          let face = 0
+          let hidden = 0
+          for (let x = -24; x <= 24; x += 4) for (let y = -8; y <= 18; y += 3) {
+            const to = model.parts.face.mouth.node.localToWorld(new T.Vector3(x, y, 0))
+            ray.set(eye, to.sub(eye).normalize())
+            const skin = ray.intersectObjects(head, false)[0]
+            if (!skin) continue
+            face += 1
+            if (ray.intersectObjects(arms, false)[0]?.distance < skin.distance) hidden += 1
+          }
+          out[gesture] = Math.min(out[gesture], face && arms.length ? 1 - hidden / face : 0)
+        }
+      }
+      actor.destroy()
+      host.remove()
+      return out
+    }, slug)
+    for (const [gesture, share] of Object.entries(low)) expect.soft(share, `${slug} ${gesture}`).toBeGreaterThan(0.9)
+  }
+  expect(errors).toEqual([])
+})

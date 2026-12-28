@@ -122,6 +122,11 @@ const SIDE_DEG = 45
 const HEADING_DEG: Record<Heading, number> = { left: -SIDE_DEG, right: SIDE_DEG, front: 0 }
 /** How long a turn to a new heading takes, seconds. */
 const TURN_SECONDS = 0.4
+/** Wheel turns per second at `speed: 1`, and the most they make: faster reads as going backwards. */
+const WHEEL_TURNS = 1
+const WHEEL_TURNS_MAX = 3
+/** How quickly wheels take up a new speed or direction, seconds. */
+const WHEEL_EASE = 0.12
 
 export class ActorModel {
   private headingGoal: Heading = 'front'
@@ -157,6 +162,9 @@ export class ActorModel {
   private moodKey = ''
   private moodT = 0
   private fallbackPhase = 0
+  /** wheels: radians per second now, and which way they roll on screen, −1 left .. 1 right */
+  private wheelRate = 0
+  private wheelDir = 1
   private blinkIn: number
   /** seconds the lids stay shut; > 0 while blinking */
   private shut = 0
@@ -435,6 +443,7 @@ export class ActorModel {
     this.writePosture(this.targetPosture())
     // a stride still fading out is over
     if (!this.drivenGait()) this.tickLocomotion(1)
+    this.wheelRate = 0
     this.settle()
   }
 
@@ -481,6 +490,7 @@ export class ActorModel {
     }
     this.tickTurn(dt)
     this.tickLocomotion(dt)
+    this.tickWheels(dt)
     const m = this.micro.tick(dt, this.frame)
     this.set('torso', 'micro', m.torso)
     this.set('head', 'micro', m.head)
@@ -558,6 +568,31 @@ export class ActorModel {
     } else {
       this.fallbackPhase = 0
       this.set('root', 'locoFallback', {})
+    }
+  }
+
+  /**
+   * Turn the wheels of a rolling character. A wheel seen face on (axle z) turns
+   * the way it would to carry the body where it heads, or faces when heading
+   * front; one on the flank (axle x) rolls forward.
+   */
+  private tickWheels(dt: number): void {
+    const rolling = this.drivenGait() === 'roll'
+    if (!rolling && this.wheelRate === 0) return
+    const turns = Math.min(WHEEL_TURNS_MAX, WHEEL_TURNS * Math.max(0.3, this.frame.speed))
+    const way = this.headingGoal === 'front' ? this.frame.facing : this.headingGoal
+    const dir = way === 'left' ? -1 : 1
+    const k = 1 - Math.exp(-dt / WHEEL_EASE)
+    // from a standstill there is no old direction to come round from
+    this.wheelDir = this.wheelRate === 0 ? dir : this.wheelDir + (dir - this.wheelDir) * k
+    this.wheelRate += ((rolling ? turns * Math.PI * 2 : 0) - this.wheelRate) * k
+    if (!rolling && this.wheelRate < 0.1) this.wheelRate = 0
+    const step = this.wheelRate * dt
+    // the facing mirror would reverse what is seen of a turn about z
+    const z = -step * this.wheelDir * Math.sign(this.built.object.scale.x)
+    for (const { node, along } of this.built.axles) {
+      if (along === 'z') node.rotation.z += z
+      else node.rotation.x += step
     }
   }
 
