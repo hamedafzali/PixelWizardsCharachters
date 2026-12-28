@@ -41,7 +41,7 @@ export const khersi = {
             'lyr-nearArm': [{ rot: -30 }, { rot: -28 }, { rot: 96 }, { rot: 102 }, { rot: 98 }, { rot: 102 }, { rot: 0 }],
         },
         wave: {
-            'lyr-nearArm': [{ rot: -132 }, { rot: -104 }, { rot: -138 }, { rot: -104 }, { rot: 0 }],
+            'lyr-nearArm': [{ rot: -110 }, { rot: -82 }, { rot: -116 }, { rot: -84 }, { rot: 0 }],
         },
     },
     body3d: {

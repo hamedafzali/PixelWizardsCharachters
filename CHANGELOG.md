@@ -86,6 +86,8 @@
   `sneeze` and the head posture of an emotion turn its head.
 - Several pivots and eye and mouth positions of these four have moved. An app
   that places things over them should check them.
+- Tondpa has longer arms (arm pivots `[77, 130]` and `[123, 130]`), and Tondpa
+  and Khersi wave beside the face, not across it.
 
 **Turning sideways**
 

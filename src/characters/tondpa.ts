@@ -10,13 +10,13 @@ const EDGE = 'stroke="#8c9bb6" stroke-width="1.5" stroke-linejoin="round"'
 function arm(side: 1 | -1): string {
   const x = (v: number): number => 100 + (v - 100) * side
   const fur =
-    `M${x(111)} 133C${x(112)} 125 ${x(123)} 124 ${x(128)} 131L${x(136)} 147C${x(140)} 156 ${x(135)} 163 ${x(128)} 162` +
-    `C${x(120)} 162 ${x(117)} 156 ${x(119)} 148C${x(118)} 142 ${x(114)} 138 ${x(112)} 136Z`
+    `M${x(116)} 131C${x(117)} 123 ${x(128)} 122 ${x(133)} 129L${x(143)} 153C${x(147)} 162 ${x(142)} 170 ${x(135)} 169` +
+    `C${x(127)} 169 ${x(124)} 163 ${x(126)} 154C${x(125)} 148 ${x(119)} 140 ${x(117)} 136Z`
   return (
     `<path d="${fur}" fill="url(#tpB)"/><path d="${fur}" fill="url(#tpCo)"/>` +
     (side < 0 ? `<path d="${fur}" fill="url(#tpFar)"/>` : '') +
-    `<path d="M${x(128)} 131L${x(136)} 147C${x(140)} 156 ${x(135)} 163 ${x(128)} 162C${x(120)} 162 ${x(117)} 156 ${x(119)} 148C${x(118.5)} 144 ${x(117)} 141.5 ${x(115)} 139.5" fill="none" ${EDGE} stroke-linecap="round"/>` +
-    `<path d="M${x(125)} 157v5M${x(131)} 156v5" stroke="#8c9bb6" stroke-width="1.1" stroke-linecap="round"/>`
+    `<path d="M${x(133)} 129L${x(143)} 153C${x(147)} 162 ${x(142)} 170 ${x(135)} 169C${x(127)} 169 ${x(124)} 163 ${x(126)} 154C${x(125.5)} 149.5 ${x(123.5)} 145.5 ${x(121)} 142.5" fill="none" ${EDGE} stroke-linecap="round"/>` +
+    `<path d="M${x(132)} 164v5M${x(138)} 163v5" stroke="#8c9bb6" stroke-width="1.1" stroke-linecap="round"/>`
   )
 }
 
@@ -57,17 +57,27 @@ export const tondpa: CharacterSpec = {
     encouraging: { spine: -3, headDrop: -2, ears: -3, tail: -18 },
   },
   stacking: { front: ['farArm', 'nearArm'] },
+  // The head is wider than the shoulders, so raised paws are held out beside it
+  // rather than lifted over it.
   gestureArms: {
     clap: {
-      'lyr-farArm': clapBeats({ rot: -72 }, { rot: -40 }),
-      'lyr-nearArm': clapBeats({ rot: 72 }, { rot: 40 }),
+      'lyr-farArm': clapBeats({ rot: -65 }, { rot: -36 }),
+      'lyr-nearArm': clapBeats({ rot: 65 }, { rot: 36 }),
     },
     hug: {
-      'lyr-farArm': [{ rot: 30 }, { rot: 28 }, { rot: -86 }, { rot: -92 }, { rot: -88 }, { rot: -92 }, { rot: 0 }],
-      'lyr-nearArm': [{ rot: -30 }, { rot: -28 }, { rot: 86 }, { rot: 92 }, { rot: 88 }, { rot: 92 }, { rot: 0 }],
+      'lyr-farArm': [{ rot: 30 }, { rot: 28 }, { rot: -80 }, { rot: -86 }, { rot: -82 }, { rot: -86 }, { rot: 0 }],
+      'lyr-nearArm': [{ rot: -30 }, { rot: -28 }, { rot: 80 }, { rot: 86 }, { rot: 82 }, { rot: 86 }, { rot: 0 }],
     },
     wave: {
-      'lyr-nearArm': [{ rot: -140 }, { rot: -110 }, { rot: -146 }, { rot: -110 }, { rot: 0 }],
+      'lyr-nearArm': [{ rot: -104 }, { rot: -76 }, { rot: -110 }, { rot: -78 }, { rot: 0 }],
+    },
+    cheer: {
+      'lyr-farArm': [{ rot: 108 }, { rot: 88 }, { rot: 112 }, { rot: 90 }, { rot: 108 }, { rot: 0 }],
+      'lyr-nearArm': [{ rot: -108 }, { rot: -88 }, { rot: -112 }, { rot: -90 }, { rot: -108 }, { rot: 0 }],
+    },
+    stretch: {
+      'lyr-farArm': [{ rot: 60 }, { rot: 102 }, { rot: 108 }, { rot: 106 }, { rot: 52 }, { rot: 0 }],
+      'lyr-nearArm': [{ rot: -60 }, { rot: -102 }, { rot: -108 }, { rot: -106 }, { rot: -52 }, { rot: 0 }],
     },
   },
   body3d: {
@@ -77,10 +87,10 @@ export const tondpa: CharacterSpec = {
         parts: [{ shape: 'sphere', at: [144, 156, -22], size: [14, 14, 13], color: '#ffffff' }],
       },
       farArm: {
-        pivot: [82, 132, 10],
+        pivot: [77, 130, 10],
         parts: [
-          { shape: 'capsule', at: [76, 144, 24], size: [6.5, 16, 6.5], rot: [0, 0, -20], color: '#d6dde8' },
-          { shape: 'sphere', at: [73, 154, 28], size: [8, 7, 7], color: '#eef2f7' },
+          { shape: 'capsule', at: [70, 146, 24], size: [6.5, 19, 6.5], rot: [0, 0, -22], color: '#d6dde8' },
+          { shape: 'sphere', at: [65, 160, 28], size: [8, 7, 7], color: '#eef2f7' },
         ],
       },
       farLeg: {
@@ -99,10 +109,10 @@ export const tondpa: CharacterSpec = {
         parts: [{ shape: 'sphere', at: [127, 178, 14], size: [21, 8, 14], color: '#eef2f7' }],
       },
       nearArm: {
-        pivot: [118, 132, 10],
+        pivot: [123, 130, 10],
         parts: [
-          { shape: 'capsule', at: [124, 144, 24], size: [6.5, 16, 6.5], rot: [0, 0, 20], color: '#e4eaf1' },
-          { shape: 'sphere', at: [127, 154, 28], size: [8, 7, 7], color: '#fdfdff' },
+          { shape: 'capsule', at: [130, 146, 24], size: [6.5, 19, 6.5], rot: [0, 0, 22], color: '#e4eaf1' },
+          { shape: 'sphere', at: [135, 160, 28], size: [8, 7, 7], color: '#fdfdff' },
         ],
       },
       earL: {
@@ -151,7 +161,7 @@ export const tondpa: CharacterSpec = {
       <radialGradient id="tpH" cx="42%" cy="26%" r="82%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e8edf4"/><stop offset="1" stop-color="#bcc8d9"/></radialGradient>
       <radialGradient id="tpB" gradientUnits="userSpaceOnUse" cx="90" cy="128" r="66"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e0e6ef"/><stop offset="1" stop-color="#b6c2d5"/></radialGradient>
       <radialGradient id="tpCo" gradientUnits="userSpaceOnUse" cx="100" cy="138" r="50"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a4560" stop-opacity=".12"/></radialGradient>
-      <linearGradient id="tpFar" gradientUnits="userSpaceOnUse" x1="82" y1="132" x2="72" y2="156"><stop offset="0" stop-color="#4a5a7e" stop-opacity="0"/><stop offset="1" stop-color="#4a5a7e" stop-opacity=".12"/></linearGradient>
+      <linearGradient id="tpFar" gradientUnits="userSpaceOnUse" x1="77" y1="130" x2="64" y2="161"><stop offset="0" stop-color="#4a5a7e" stop-opacity="0"/><stop offset="1" stop-color="#4a5a7e" stop-opacity=".12"/></linearGradient>
       <linearGradient id="tpF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbe2ec"/></linearGradient>
       <radialGradient id="tpEar" cx="50%" cy="22%" r="82%"><stop offset="0" stop-color="#ffd0e6"/><stop offset="1" stop-color="#f78cbf"/></radialGradient>
       <radialGradient id="tpIris" cx="36%" cy="26%" r="80%"><stop offset="0" stop-color="#7a86a8"/><stop offset=".55" stop-color="#3f4a68"/><stop offset="1" stop-color="#1c2338"/></radialGradient>`,
@@ -163,7 +173,7 @@ export const tondpa: CharacterSpec = {
           origin: [138, 158],
           art: `<path d="M134 148Q137 139 145 143Q154 139 156 149Q165 152 160 160Q164 170 153 170Q149 178 141 172Q132 174 133 165Z" fill="url(#tpH)" ${EDGE}/>`,
         },
-        farArm: { origin: [82, 132], art: arm(-1) },
+        farArm: { origin: [77, 130], art: arm(-1) },
         farLeg: { origin: [86, 172], art: foot(-1) },
         torso: {
           origin: [100, 176],
@@ -173,7 +183,7 @@ export const tondpa: CharacterSpec = {
             `<ellipse cx="100" cy="150" rx="40" ry="34" fill="url(#tpCo)"/>`,
         },
         nearLeg: { origin: [114, 172], art: foot(1) },
-        nearArm: { origin: [118, 132], art: arm(1) },
+        nearArm: { origin: [123, 130], art: arm(1) },
         // Each ear pivots at its base, inside the head, so only the tip travels.
         earL: {
           origin: [84, 58],
