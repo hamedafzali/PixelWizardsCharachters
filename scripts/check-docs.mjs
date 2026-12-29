@@ -73,7 +73,7 @@ console.log(`${typed.length} TypeScript samples compile.`)
 
 // --- 4. commands, links, names (no browser needed) ------------------------
 
-const installable = [pkg.name, 'react', 'react-dom', 'three', 'pixel-wizards-charachters@^2',
+const installable = [pkg.name, 'react', 'react-dom', 'three', 'pixel-wizards-charachters@^2', `${pkg.name}@beta`,
   `./${pkg.name}-${pkg.version}.tgz`] // the tarball of the beta kit, so its guide cannot name an old one
 const commands = samples.filter((s) => s.lang === 'bash')
 for (const s of commands) {

@@ -10,11 +10,10 @@ the most useful thing you can tell us, even if you solved it.
 
 ## Install
 
-You need Node 18 or later. In your own app, or an empty project, copy
-`actorpals-2.0.0-beta.1.tgz` (it is beside this guide) next to `package.json`, then:
+You need Node 18 or later. In your own app, or an empty project:
 
 ```bash
-npm install ./actorpals-2.0.0-beta.1.tgz
+npm install actorpals@beta
 ```
 
 For the 3D characters, also:
@@ -24,8 +23,15 @@ npm install three
 ```
 
 Imports are the normal ones, such as `import { ActorRig } from 'actorpals'`.
-Where a guide says `npm install actorpals`, use the command above instead: the
-package is not on npm yet. Please keep a beta out of apps that real children use.
+Where a guide says `npm install actorpals`, use `actorpals@beta` instead. Please
+keep a beta out of apps that real children use.
+
+If you were sent the beta as a folder, you can also install without the npm
+registry. Copy the `.tgz` file beside this guide next to your `package.json`:
+
+```bash
+npm install ./actorpals-2.0.0-beta.1.tgz
+```
 
 ## What to try
 
