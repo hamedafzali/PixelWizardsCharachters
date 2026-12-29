@@ -154,7 +154,7 @@ test('with no WebGL, the studio 3D view falls back to the SVG rig', async ({ pag
   expect(errors).toEqual([])
 })
 
-test('a static render lands every part where the settled rig puts it', async ({ page }) => {
+test('a static render lands every part where the settled rig puts it', async ({ page, browserName }) => {
   // jsdom can compare the transforms the two write, but not where they put the
   // art: the outer carriers pivot about an origin the rig's stylesheet sets,
   // and a standalone SVG has no stylesheet (PW-08). So compare boxes.
@@ -204,11 +204,12 @@ test('a static render lands every part where the settled rig puts it', async ({ 
     }
     return worst
   }, frames)
-  expect(worst.d, `largest box difference, at ${worst.at}`).toBeLessThan(0.5)
+  // Firefox reports a rotated group's box up to a pixel wide of its contents.
+  expect(worst.d, `largest box difference, at ${worst.at}`).toBeLessThan(browserName === 'firefox' ? 1 : 0.5)
   expect(errors).toEqual([])
 })
 
-test('the studio performance controls work from the keyboard and drive both views', async ({ page }) => {
+test('the studio performance controls work from the keyboard and drive both views', async ({ page, browserName }) => {
   const errors = await open(page, '/examples/studio.html?c=simorgh')
   const bad = []
   page.on('response', (r) => { if (r.status() >= 400) bad.push(r.url()) })
@@ -223,7 +224,8 @@ test('the studio performance controls work from the keyboard and drive both view
 
   // Tab from the last state to the first reaction, and run it.
   await page.locator('#states [data-s="sleeping"]').focus()
-  await page.keyboard.press('Tab')
+  // Safari's Tab skips buttons unless the user changes a setting; Option+Tab does not.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(page.locator('#reactions button').first()).toBeFocused()
   expect(await page.locator('#reactions button').first().evaluate((b) => getComputedStyle(b).outlineStyle)).not.toBe('none')
   await page.keyboard.press('Space')

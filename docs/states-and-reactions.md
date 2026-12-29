@@ -229,6 +229,11 @@ cut and the character keeps its size. Leave about a quarter of the height free
 above it, or it passes over what is there, and do not put `overflow: hidden`
 close around it. With `overflow: false` a `ThreeActor` keeps to its box and cuts.
 
+A `ThreeActor`'s canvas also reaches past the sides of its box. Near the edge of
+a phone screen that can make the page scroll sideways. Put `overflow-x: clip` on
+an element around it that is as wide as the page: unlike `hidden`, it does not
+cut what rises above.
+
 ## Effects and AI control
 
 Hearts, stars, confetti and the other [effects](effects.md) play over an actor

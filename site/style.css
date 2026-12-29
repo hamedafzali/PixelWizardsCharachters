@@ -138,4 +138,6 @@ footer { border-top: 1px solid var(--line); text-align: center; color: var(--sof
   html { scroll-padding-top: 8px; }
   .stage { top: 0; }
 }
+/* Fingers need more room than a mouse. */
+@media (pointer: coarse) { button { min-width: 44px; min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

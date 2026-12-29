@@ -6,8 +6,10 @@
 <title>AI direction, offline</title>
 <link rel="icon" href="data:,">
 <style>
+  *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,sans-serif;background:#fdf7ee;color:#2b2440}
-  main{max-width:960px;margin:0 auto;padding:16px}
+  /* The 3D canvas is wider than its box; near a narrow screen's edge it would scroll the page sideways. */
+  main{max-width:960px;margin:0 auto;padding:16px;overflow-x:clip}
   h1{font-size:20px;margin:0 0 4px}
   p{margin:4px 0 12px}
   .stage{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -20,7 +22,9 @@
   button:focus-visible{outline:3px solid #e8a100;outline-offset:2px}
   button.main{background:#5b46c9;border-color:#5b46c9;color:#fff}
   pre{background:#2b2440;color:#f4efff;border-radius:12px;padding:12px;font-size:12px;height:190px;overflow:auto;white-space:pre-wrap}
-  @media (max-width:640px){.stage{grid-template-columns:1fr}}
+  @media (max-width:640px){.stage{grid-template-columns:minmax(0,1fr)}}
+  /* Touch: finger-sized, and 16px text so that iOS does not zoom into a field. */
+  @media (pointer:coarse){button,select{min-height:44px;min-width:44px} select{font-size:16px}}
 </style>
 <script type="importmap">
 { "imports": { "three": "../node_modules/three/build/three.module.js" } }

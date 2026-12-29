@@ -1,16 +1,17 @@
 /**
- * Drive the built product page in Chrome: from a file and over HTTP, at phone,
+ * Drive the built product page in a real browser: from a file and over HTTP, at phone,
  * tablet and desktop widths, light and dark, by keyboard and with reduced
  * motion. Fails on a console error, a request to anywhere else, sideways
  * scrolling, a missing label or a control that does nothing.
  *
- * `npm run check:site` (PORT to choose a port; SHOTS=dir to keep screenshots)
+ * `npm run check:site` (PORT to choose a port; SHOTS=dir to keep screenshots;
+ * BROWSER=firefox or webkit in place of installed Chrome)
  */
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { chromium } from 'playwright'
+import * as playwright from 'playwright'
 import { installedChromeArgs } from './chrome.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -30,16 +31,24 @@ await new Promise((resolve) => server.listen(Number(process.env.PORT) || 0, '127
 const origin = `http://127.0.0.1:${server.address().port}`
 const served = origin + '/index.html'
 
-const browser = await chromium.launch({ channel: 'chrome', args: installedChromeArgs('chrome') })
+const engine = process.env.BROWSER ?? 'chrome'
+const browser = await (engine === 'chrome'
+  ? playwright.chromium.launch({ channel: 'chrome', args: installedChromeArgs('chrome') })
+  : playwright[engine].launch())
+/** Safari's Tab skips buttons unless the user changes a setting; Option+Tab does not. */
+const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab'
 const failures = []
 let passed = 0
 const check = (ok, what) => { if (ok) passed++; else failures.push(what) }
+
+/** Driver chatter; Firefox on a context the library gives up on purpose; Firefox on three.js rounding a canvas by a pixel. */
+const EXPECTED = /GPU stall|GL Driver|WebGL context was lost|smaller than the viewport rect/
 
 async function open(name, { url = served, width = 1440, height = 900, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, ...options })
   const page = await context.newPage()
   const problems = []
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && problems.push(m.text()))
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !EXPECTED.test(m.text()) && problems.push(m.text()))
   page.on('pageerror', (e) => problems.push(e.message))
   page.on('request', (r) => {
     const u = r.url()
@@ -92,6 +101,22 @@ for (const width of [390, 900, 1440]) {
     }
     await done()
   }
+}
+
+// A phone, touched: buttons a finger can hit, and a tap that does what a click does.
+for (const width of [320, 390]) {
+  const name = `touch-${width}`
+  const { page, done } = await open(name, { width, height: 700, hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true, deviceScaleFactor: 3 }) })
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    const small = await page.locator('button:visible').evaluateAll((all) => all
+      .filter((b) => b.offsetWidth < 44 || b.offsetHeight < 44).map((b) => `${b.textContent.trim()} ${b.offsetWidth}x${b.offsetHeight}`))
+    check(!small.length, `${name}: too small to tap: ${small.join(', ')}`)
+  } else check(engine === 'firefox', `${name}: not a touch screen, so nothing was measured`)
+  check(await overflow(page) <= 0, `${name}: scrolls sideways by ${await overflow(page)}px`)
+  await page.locator('[data-moment="correct"]').tap()
+  check((await page.textContent('#live')).includes("react('correct'"), `${name}: a tap did nothing`)
+  await shot(page, name, false)
+  await done()
 }
 
 // Short screens: no part of the page is stuck where it cannot be reached.
@@ -153,7 +178,8 @@ for (const [kind, url] of [['http', served], ['file', pathToFileURL(join(site, '
   await page.click('#pause')
   await page.click('#theme')
   check(await page.getAttribute('html', 'data-theme') === 'dark', `${kind}: theme did not change`)
-  if (kind === 'http') {
+  // Only Chrome lets a test read the clipboard.
+  if (kind === 'http' && engine === 'chrome') {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
     await page.click('[data-copy="install-code"]')
     check((await page.evaluate(() => navigator.clipboard.readText())).startsWith('npm install '), 'http: install line not copied')
@@ -171,11 +197,11 @@ for (const [kind, url] of [['http', served], ['file', pathToFileURL(join(site, '
 // Keyboard only.
 {
   const { page, done } = await open('keyboard')
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(TAB)
   check(await page.evaluate(() => document.activeElement.classList.contains('skip')), 'keyboard: first Tab is not the skip link')
   const seen = []
   for (let i = 0; i < 90; i++) {
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(TAB)
     const at = await page.evaluate(() => {
       const e = document.activeElement
       const style = getComputedStyle(e)

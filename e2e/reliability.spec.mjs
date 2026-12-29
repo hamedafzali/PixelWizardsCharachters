@@ -426,6 +426,8 @@ test('3D: onFrame may destroy the actor as it returns to 3D', async ({ page }) =
     await ctx.lose()
     armed = true
     await ctx.restore()
+    // The return re-paints the skin, which a busy machine takes its time over.
+    for (let i = 0; i < 200 && actor.backend === 'svg'; i++) await new Promise((r) => setTimeout(r, 50))
     await new Promise((r) => setTimeout(r, 300))
     return { backend: actor.backend, left: host.childElementCount }
   })
@@ -736,6 +738,8 @@ test('2D: nothing that rises above the box is cut off', async ({ page }) => {
         for (const el of host.querySelectorAll('path,ellipse,circle,rect')) {
           if (el.closest('defs,clipPath,mask') || !el.getClientRects().length) continue
           const m = el.getScreenCTM()
+          // A part scaled flat (the open eye's lid) paints nothing, and Firefox gives it a matrix from elsewhere.
+          if (!el.getBoundingClientRect().height) continue
           for (let i = 0, n = el.getTotalLength(); i <= 60; i++) {
             top = Math.min(top, el.getPointAtLength((n * i) / 60).matrixTransform(m).y)
           }
