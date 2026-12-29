@@ -500,7 +500,7 @@ test('with no WebGL the real module falls back to SVG, and the view says so', as
     const at = (id) => page.document.getElementById(id)
     assert.ok(at('host').querySelector('svg'), 'no 2D rig')
     assert.ok(at('host3d').querySelector('svg'), 'no fallback rig in the 3D view')
-    assert.match(at('label3d').textContent, /SVG fallback/)
+    assert.match(at('label3d').textContent, /SVG \(no WebGL\)/)
     assert.equal(at('resetView').hidden, true)
     assert.equal(at('picker').querySelector('.is-selected').dataset.slug, 'charkhi')
   } finally {

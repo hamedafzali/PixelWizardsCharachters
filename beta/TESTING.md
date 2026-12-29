@@ -26,11 +26,16 @@ Imports are the normal ones, such as `import { ActorRig } from 'actorpals'`.
 Where a guide says `npm install actorpals`, use `actorpals@beta` instead. Please
 keep a beta out of apps that real children use.
 
+The library is free for noncommercial use only (see the
+[licence section](../README.md#licence)). As a tester you may also try the beta in
+a commercial project, to test and evaluate it, until 2.0.0 is released. Shipping a
+commercial product with it needs a commercial licence.
+
 If you were sent the beta as a folder, you can also install without the npm
 registry. Copy the `.tgz` file beside this guide next to your `package.json`:
 
 ```bash
-npm install ./actorpals-2.0.0-beta.1.tgz
+npm install ./actorpals-2.0.0-beta.2.tgz
 ```
 
 ## What to try

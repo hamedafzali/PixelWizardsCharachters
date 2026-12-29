@@ -3,7 +3,7 @@
 Skip anything that does not apply. Please leave out passwords, API keys and
 anything that identifies a child.
 
-**Version:** 2.0.0-beta.1
+**Version:** 2.0.0-beta.2
 
 ## Your setup
 

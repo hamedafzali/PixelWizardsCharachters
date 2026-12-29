@@ -145,8 +145,17 @@ test('renders and animates under style-src \'self\'', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+/** Whether this engine, here, can create the WebGL2 context three.js needs. */
+const hasWebGL2 = (page) => page.evaluate(() => {
+  const gl = document.createElement('canvas').getContext('webgl2')
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  return !!gl
+})
+
 /** Mount `n` ThreeActors and record their fallbacks; skips where there is no WebGL. */
 async function actors(page, n, options = {}) {
+  // With the fallback off, mounting throws where there is no WebGL.
+  if (options.fallback === false) test.skip(!(await hasWebGL2(page)), 'no WebGL here')
   await page.evaluate(([n, options]) => {
     const { ThreeActor } = window.three
     window.mountActor = () => {
@@ -829,6 +838,7 @@ test('a gesture leaves a sad arm and comes back to it without a jump', async ({ 
 test('3D: a hug and a clap leave the muzzle in sight', async ({ page }) => {
   test.setTimeout(180_000)
   const errors = await open(page)
+  test.skip(!(await hasWebGL2(page)), 'no WebGL here')
   // Charkhi has no arms, and Fili's near arm is his trunk.
   const slugs = await page.evaluate(() => Object.keys(window.pw.CHARACTERS).filter((s) => s !== 'charkhi' && s !== 'fili'))
   for (const slug of slugs) {

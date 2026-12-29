@@ -1,6 +1,8 @@
 # Migrating from 1.7.1 to 2.0
 
-Two things change: the package name, and how some things look and behave. The
+Three things change: the licence, the package name, and how some things look and
+behave. **2.0 is free for noncommercial use only; commercial use needs a paid
+licence** (see [Licence](https://github.com/hamedafzali/PixelWizardsCharachters/blob/main/README.md#licence)). 1.x stays under MIT. The
 entry points, character slugs, `ca-` CSS classes, `ActorFrame` fields, and the
 emotion, gesture and viseme names of 1.7.1 all keep working. No export of 1.7.1
 was removed. If you installed 1.7.0 from npm, the same applies: 1.7.1 was never

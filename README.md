@@ -52,6 +52,7 @@ No bundler, or want 3D? See [Getting started](docs/getting-started.md).
 
 ## Know before you choose it
 
+- **Commercial use is not free.** See [Licence](#licence).
 - **Speech is mouth movement only.** You play the audio. Mouth shapes come from
   the written text (Persian or English) or from timings you pass in, not from the
   sound itself. English from text is a rough letter-by-letter approximation.
@@ -76,4 +77,18 @@ No bundler, or want 3D? See [Getting started](docs/getting-started.md).
 | [Motion and tuning](docs/motion.md) | easing and the spring motion engine |
 | [Migrating to 2.0](docs/migrating-to-2.md) | from `pixel-wizards-charachters` 1.x |
 
-[Changelog](CHANGELOG.md) · [Design notes](https://github.com/hamedafzali/PixelWizardsCharachters/blob/main/DESIGN.md) · Code: MIT <!-- SLOT: art-licence -->
+[Changelog](CHANGELOG.md) · [Design notes](https://github.com/hamedafzali/PixelWizardsCharachters/blob/main/DESIGN.md)
+
+## Licence
+
+[PolyForm Noncommercial 1.0.0](https://github.com/hamedafzali/PixelWizardsCharachters/blob/main/LICENSE),
+for the code and the characters.
+
+- **Free** for noncommercial use: personal and hobby projects, study, schools,
+  charities and public institutions.
+- **Commercial use needs a paid licence**, for companies and individuals alike.
+  To ask for one, [open an issue](https://github.com/hamedafzali/PixelWizardsCharachters/issues).
+  Issues are public, so leave out business details.
+
+This is a summary; the licence text is what counts. Versions up to and including
+2.0.0-beta.1 were published under MIT and stay under it.

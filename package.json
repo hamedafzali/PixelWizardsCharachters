@@ -1,6 +1,6 @@
 {
   "name": "actorpals",
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0-beta.2",
   "description": "Data-driven, AI-drivable animated children's characters for the web — emotion, gaze, gestures, locomotion and Persian and English viseme lip-sync as one JSON frame. Zero runtime dependencies; React and three.js (3D renderer) optional.",
   "repository": {
     "type": "git",
@@ -137,7 +137,7 @@
     "3d",
     "webgl"
   ],
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "author": "hamed.afzali <afzali.hamed@gmail.com>",
   "peerDependencies": {
     "react": ">=18",

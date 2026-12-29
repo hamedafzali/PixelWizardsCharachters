@@ -1,15 +1,18 @@
 # Changelog
 
-## 2.0.0 (in beta: 2.0.0-beta.1)
+## 2.0.0 (in beta: 2.0.0-beta.2)
 
 Read [Migrating to 2.0](docs/migrating-to-2.md) first. Everything here is
 measured against 1.7.1, which was tagged but never published to npm; its only
-change from the published 1.7.0 is a faster redraw. No export of 1.7.1 was removed, and its entry points,
-character slugs, `ca-` classes, `ActorFrame` fields, and emotion, gesture and
+change from the published 1.7.0 is a faster redraw. No export of 1.7.1 was
+removed, and its entry points, character slugs, `ca-` classes, `ActorFrame` fields, and emotion, gesture and
 viseme names keep working.
 
 **Breaking changes**
 
+- **The licence is now PolyForm Noncommercial 1.0.0**, from 2.0.0-beta.2.
+  Commercial use needs a paid licence (see [Licence](README.md#licence)). Versions
+  up to and including 2.0.0-beta.1 were published under MIT and stay under it.
 - **The package is now `actorpals`.** It was `pixel-wizards-charachters`. Change
   the import specifiers and nothing else, or stay on the old name, whose 2.0.0
   re-exports the new one.

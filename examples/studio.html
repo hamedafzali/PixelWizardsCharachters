@@ -843,7 +843,7 @@ async function loadThree() {
       label.textContent = '3D · drag to orbit'
       document.getElementById('resetView').hidden = false
     } else {
-      label.textContent = 'SVG fallback — no WebGL here'
+      label.textContent = 'SVG (no WebGL)'
     }
   } catch (err) {
     view?.destroy()
