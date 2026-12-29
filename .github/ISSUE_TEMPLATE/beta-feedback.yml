@@ -1,0 +1,48 @@
+name: Beta feedback
+description: Something that broke, confused you or looked wrong in the 2.0 beta.
+title: "[beta] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please leave out API keys, and names, photos or recordings of children.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 2.0.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback is it?
+      options:
+        - Something broke
+        - A guide was unclear or wrong
+        - A character looked or moved wrong
+        - Something is missing
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got. Error text and screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Framework, bundler, browser and device.
+      placeholder: React 19 with Vite, Safari on an iPhone 15
+  - type: dropdown
+    id: impact
+    attributes:
+      label: How bad is it?
+      options:
+        - It blocks me
+        - Annoying
+        - Small

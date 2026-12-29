@@ -14,6 +14,7 @@ npm run check:pack     # what `npm publish` would ship: entries, leaks, size bud
 npm run check:consumer # imports the built entries with no DOM (any Node 18+)
 npm run check:docs     # type-checks and runs every sample in README.md and docs/ (needs Chrome)
 npm run check:shim     # packs and tests the old-name package (scripts/build-shim.mjs)
+npm run beta           # builds the folder to send to beta testers into out/beta
 npm run site           # builds the product page into out/site
 npm run check:site     # builds it and drives it in Chrome; SHOTS=dir keeps screenshots
 npm run sheet          # regenerates the contact sheets into out/ (gitignored)

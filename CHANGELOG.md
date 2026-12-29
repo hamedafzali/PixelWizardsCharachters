@@ -1,9 +1,10 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.0 (in beta: 2.0.0-beta.1)
 
 Read [Migrating to 2.0](docs/migrating-to-2.md) first. Everything here is
-measured against 1.7.1. No export of 1.7.1 was removed, and its entry points,
+measured against 1.7.1, which was tagged but never published to npm; its only
+change from the published 1.7.0 is a faster redraw. No export of 1.7.1 was removed, and its entry points,
 character slugs, `ca-` classes, `ActorFrame` fields, and emotion, gesture and
 viseme names keep working.
 

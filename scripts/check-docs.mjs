@@ -1,5 +1,5 @@
 /**
- * Check README.md and every guide in docs/, as a reader would use them:
+ * Check README.md, every guide in docs/ and the beta testers' guide, as a reader would use them:
  *
  * 1. every `ts` and `tsx` sample type-checks, as a module of its own, exactly
  *    as pasted;
@@ -26,7 +26,7 @@ import { installedChromeArgs } from './chrome.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-const docs = ['README.md', ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).sort().map((f) => `docs/${f}`)]
+const docs = ['README.md', ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).sort().map((f) => `docs/${f}`), 'beta/TESTING.md', 'beta/FEEDBACK.md']
 const problems = []
 
 const samples = []
@@ -73,7 +73,8 @@ console.log(`${typed.length} TypeScript samples compile.`)
 
 // --- 4. commands, links, names (no browser needed) ------------------------
 
-const installable = [pkg.name, 'react', 'react-dom', 'three', 'pixel-wizards-charachters@^2']
+const installable = [pkg.name, 'react', 'react-dom', 'three', 'pixel-wizards-charachters@^2',
+  `./${pkg.name}-${pkg.version}.tgz`] // the tarball of the beta kit, so its guide cannot name an old one
 const commands = samples.filter((s) => s.lang === 'bash')
 for (const s of commands) {
   for (const line of s.code.split('\n')) {

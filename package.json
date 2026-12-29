@@ -1,6 +1,6 @@
 {
   "name": "actorpals",
-  "version": "1.7.1",
+  "version": "2.0.0-beta.1",
   "description": "Data-driven, AI-drivable animated children's characters for the web — emotion, gaze, gestures, locomotion and Persian and English viseme lip-sync as one JSON frame. Zero runtime dependencies; React and three.js (3D renderer) optional.",
   "repository": {
     "type": "git",
@@ -77,6 +77,9 @@
     "README.md",
     "CHANGELOG.md"
   ],
+  "publishConfig": {
+    "tag": "beta"
+  },
   "sideEffects": [
     "./dist/builtins.js",
     "./dist/index.js",
@@ -101,6 +104,7 @@
     "check:readme": "npm run build && node scripts/check-docs.mjs",
     "check:docs": "npm run build && node scripts/check-docs.mjs",
     "check:shim": "npm run build && node scripts/check-shim.mjs",
+    "beta": "npm run build && node scripts/build-beta.mjs",
     "site": "npm run build && node scripts/build-site.mjs",
     "check:site": "npm run site && node scripts/check-site.mjs",
     "check:bundlers": "npm run build && node scripts/check-bundlers.mjs",

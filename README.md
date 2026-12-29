@@ -74,6 +74,6 @@ No bundler, or want 3D? See [Getting started](docs/getting-started.md).
 | [Custom characters](docs/custom-characters.md) | draw your own |
 | [Performance](docs/performance.md) | smaller bundles, many characters on a page |
 | [Motion and tuning](docs/motion.md) | easing and the spring motion engine |
-| [Migrating to 2.0](docs/migrating-to-2.md) | from `pixel-wizards-charachters` 1.7.1 |
+| [Migrating to 2.0](docs/migrating-to-2.md) | from `pixel-wizards-charachters` 1.x |
 
 [Changelog](CHANGELOG.md) · [Design notes](https://github.com/hamedafzali/PixelWizardsCharachters/blob/main/DESIGN.md) · Code: MIT <!-- SLOT: art-licence -->

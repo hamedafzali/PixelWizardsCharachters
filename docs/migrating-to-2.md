@@ -3,7 +3,8 @@
 Two things change: the package name, and how some things look and behave. The
 entry points, character slugs, `ca-` CSS classes, `ActorFrame` fields, and the
 emotion, gesture and viseme names of 1.7.1 all keep working. No export of 1.7.1
-was removed.
+was removed. If you installed 1.7.0 from npm, the same applies: 1.7.1 was never
+published there, and only made redrawing faster.
 
 ## 1. Change the package name
 
